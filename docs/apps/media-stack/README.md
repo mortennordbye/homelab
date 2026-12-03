@@ -76,7 +76,7 @@ nothing stops or removes a torrent early:
 | Layer | Setting |
 | ----- | ------- |
 | Prowlarr, per indexer (synced to Sonarr, Radarr, Radarr 4K) | seed ratio and time set per indexer. Ratio limits are 5 or none, never a time limit |
-| qBittorrent, global | no ratio, seeding time or inactivity limit. Queueing off, so every torrent seeds |
+| qBittorrent, global | no ratio, seeding time or inactivity limit. Queueing on with 10 active downloads, and slow torrents do not count. Active uploads and active torrents are unlimited (`-1`), so every torrent still seeds. The OpenVPN tunnel caps the total speed, so more parallel downloads only make each one slower |
 | Sonarr | "Remove Completed" on: removes a torrent only after qBittorrent stopped it at ratio 5 |
 | Radarr, Radarr 4K | "Remove Completed" off |
 | All arrs | "Remove Failed" off |
