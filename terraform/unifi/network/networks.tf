@@ -85,9 +85,11 @@ resource "unifi_network" "camera" {
     leasetime = "24h0m0s"
   }
 
+  # Off: the Camera zone isolates it, and the isolation policy would sit above
+  # the logged blocks in firewall.tf.
   multicast_dns      = false
   igmp_snooping      = false
-  network_isolation  = true
+  network_isolation  = false
   internet_access    = false
   lte_lan            = false
   setting_preference = "manual"

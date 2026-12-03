@@ -28,6 +28,18 @@ Known gaps that the team agreed to leave for later. Each entry has four parts: *
 - **Unblock:** Grafana 13.3.1 ([issue](https://github.com/grafana/grafana/issues/136913), [fix](https://github.com/grafana/grafana/pull/136929)). Roll it out and delete the `homelab-temp` folder and its dashboards. Then confirm that the `homelab` Repository is healthy, that the dashboards are back in the Homelab folder, and that SPOG has no Live architecture row. Delete `homelab-temp` only after the new version runs, so the dashboards are missing for the shortest time.
 - **Where:** Grafana image tag in `k8s/talos/infra/kube-prometheus-stack/`, `k8s/talos/infra/kube-prometheus-stack/git-sync.yaml`, `grafana/`.
 
+### Camera zone reaches the whole gateway
+- **What:** the `Camera` zone keeps the controller default toward the Gateway zone (allow all), so a hacked camera reaches the console UI, SSH and DNS on `10.3.30.1`. Allow only DHCP, DNS, NTP and the Protect ports, then block and log the rest.
+- **Why deferred:** the Protect ports a G6 Instant uses were not measured. A wrong rule stops recording.
+- **Unblock:** a week of flow data from the camera to `10.3.30.1` in UniFi Insights, then the policies in `firewall.tf` and a check that recording and live view still work.
+- **Where:** `terraform/unifi/network/firewall.tf`, `docs/platform/network/unifi.md#camera-zone`.
+
+### DHCP pool on Trusted covers the Cilium VIPs
+- **What:** the Trusted DHCP pool (`.6` to `.254`) includes the LB-IPAM pool `10.3.10.96/29`. A VIP that answers no ping, such as the UDP-only syslog VIP `.98`, can be handed to a client. Start the pool above `.103`, or give the VIP range its own block.
+- **Why deferred:** noticed in the camera network review. It existed before, and a pool change renumbers clients.
+- **Unblock:** pick the new pool start and check that no client outside the reservations sits in the excluded range.
+- **Where:** `terraform/unifi/network/networks.tf` (`unifi_network.trusted`), `k8s/talos/infra/cilium/`.
+
 ## Platform
 
 ### Non-root image for verksted

@@ -98,14 +98,13 @@ resource "unifi_wlan" "guest" {
   no2ghz_oui     = true
 }
 
-# Hidden; only the cameras join it.
+# Only the cameras join it. Broadcast: the Protect app cannot join a hidden SSID reliably.
 resource "unifi_wlan" "camera" {
   name          = "Eden-Camera"
   network_id    = unifi_network.camera.id
   user_group_id = local.default_user_group
   security      = "wpapsk"
   passphrase    = var.wifi_passphrases["camera"]
-  hide_ssid     = true
 
   pmf_mode = "optional"
 
