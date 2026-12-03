@@ -107,6 +107,15 @@ spec:
         - matchLabels:
             "k8s:io.kubernetes.pod.namespace": monitoring
             "k8s:app.kubernetes.io/name": prometheus
+    # The Loki ruler sends alerts.
+    - fromEndpoints:
+        - matchLabels:
+            "k8s:io.kubernetes.pod.namespace": monitoring
+            "k8s:app.kubernetes.io/name": loki
+      toPorts:
+        - ports:
+            - port: "9093"
+              protocol: TCP
     # Traefik forwards Proxmox's webhook posts (HTTPRoute alertmanager).
     - fromEndpoints:
         - matchLabels:

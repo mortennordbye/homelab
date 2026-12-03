@@ -1,0 +1,24 @@
+# Loki alert rules on the UniFi system log that unpoller pushes.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: loki-rules-unifi
+  labels:
+    loki_rule: "1"
+data:
+  unifi.yaml: |
+    groups:
+      - name: unifi-security
+        rules:
+          # Home Assistant's UniFi integration signs in on its own and is expected.
+          - alert: UniFiConsoleAccess
+            expr: |
+              sum by (message) (
+                count_over_time({job="unpoller", category="AUDIT"} | json | event="ADMIN_ACCESS" | message!~"Home Assistant accessed .*" [5m])
+              ) > 0
+            labels:
+              severity: critical
+            annotations:
+              summary: "UniFi console access: {{ $labels.message }}"
+              description: "Someone signed in to the UniFi console. If it was not you, follow the runbook."
+              runbook_url: https://docs.nordbye.it/platform/observability/runbooks/#unificonsoleaccess

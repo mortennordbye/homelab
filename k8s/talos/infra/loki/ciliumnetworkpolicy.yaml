@@ -57,6 +57,13 @@ spec:
     # Rules sidecar watches ConfigMaps.
     - toEntities:
         - kube-apiserver
+    # The ruler sends alerts.
+    - toEndpoints:
+        - matchLabels:
+            "k8s:io.kubernetes.pod.namespace": monitoring
+            "k8s:app.kubernetes.io/name": alertmanager
+      toPorts:
+        - ports: [{ port: "9093", protocol: TCP }]
     # Filesystem storage only; no S3/MinIO egress needed.
 ---
 # Alloy: a DaemonSet that collects logs and metrics from every node and pushes them to Loki.
