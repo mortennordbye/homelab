@@ -13,12 +13,17 @@ resource "tailscale_acl" "tailnet" {
       }
     }
 
-    # Tailscale's default open policy: every tailnet member reaches everything.
-    # Tighten when non-admin users join (family devices scoped to Home Assistant).
+    # No grant has the router tag as src: a compromised router reaches no tailnet device.
+    # A new member reaches the LAN only through a grant added for them.
     grants = [
       {
-        src = ["*"]
-        dst = ["*"]
+        src = ["autogroup:admin"]
+        dst = var.advertised_routes
+        ip  = ["*"]
+      },
+      {
+        src = ["autogroup:member"]
+        dst = ["autogroup:self"]
         ip  = ["*"]
       }
     ]

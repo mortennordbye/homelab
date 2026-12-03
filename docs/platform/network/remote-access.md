@@ -27,6 +27,13 @@ tagged `tag:subnet-router`).
 the access grants, and the Tailscale SSH rule. Policy changes happen in
 Terraform. A console edit is drift, and the next apply overwrites it.
 
+The grants give admins (`autogroup:admin`) every port on the advertised routes
+(`10.3.10.0/24`), and give each member their own devices (`autogroup:self`). No
+grant has `tag:subnet-router` as its source, so the router reaches no tailnet
+device. A new member reaches nothing on the LAN until a grant names them. Home
+Assistant shares the internal gateway `10.3.10.102` with the other
+`local.bigd.no` apps, so a grant to Home Assistant by IP also opens those apps.
+
 Split DNS sends `local.bigd.no` to the UniFi gateway (`10.3.10.1`) for tailnet
 clients, so internal hostnames work remotely.
 
