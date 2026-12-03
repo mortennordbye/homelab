@@ -2,7 +2,7 @@
 
 Cilium is the CNI. It announces the LoadBalancer VIPs on L2 from the pool
 `10.3.10.100/29`: `10.3.10.100` Argo CD, `10.3.10.101` public Traefik gateway,
-`10.3.10.102` private Traefik gateway, `10.3.10.103` Plex, `10.3.10.99` innestemme (the /29 spans .96 to .103). Public
+`10.3.10.102` private Traefik gateway, `10.3.10.103` Plex, `10.3.10.99` innestemme, `10.3.10.98` Alloy syslog from the UniFi gateway (the /29 spans .96 to .103). Public
 hostnames are in Cloudflare (`terraform/cloudflare/*`, external-dns). Internal
 `local.bigd.no` names are aliases to the private gateway in
 `terraform/unifi/dns/records.tf`. A new internal app needs an entry there.

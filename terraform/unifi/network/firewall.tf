@@ -148,3 +148,29 @@ resource "unifi_firewall_policy" "tv_to_jarvis" {
     port               = "443"
   }
 }
+
+# Logged copies of the Block All defaults into the camera zone. Each block reaches
+# Loki through remote syslog and alerts as CameraNetworkBlocked.
+resource "unifi_firewall_policy" "block_to_camera" {
+  for_each = {
+    internal = data.unifi_firewall_zone.internal.id
+    iot      = data.unifi_firewall_zone.iot.id
+    hotspot  = data.unifi_firewall_zone.hotspot.id
+  }
+
+  name       = "Block ${each.key} -> Camera"
+  action     = "BLOCK"
+  protocol   = "all"
+  ip_version = "BOTH"
+  logging    = true
+
+  source = {
+    zone_id         = each.value
+    matching_target = "ANY"
+  }
+
+  destination = {
+    zone_id         = unifi_firewall_zone.camera.id
+    matching_target = "ANY"
+  }
+}

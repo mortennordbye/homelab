@@ -20,7 +20,7 @@ terraform apply
 
 - `unifi_api_key`: a Network API key from the console at
   `/network/default/integrations` (Create New API Key, shown once).
-- `wifi_passphrases` (`trusted`, `iot`, `guest`) and `ddns_cloudflare_tokens`
+- `wifi_passphrases` (`trusted`, `iot`, `guest`, `camera`) and `ddns_cloudflare_tokens`
   (`bigd.no`, `nordbye.it`): the values the controller already has. The provider
   writes them on every update, so a wrong value disconnects an SSID or stops the
   DDNS updates.
