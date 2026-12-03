@@ -104,6 +104,15 @@ the unused server `10.3.10.98:1514`. The provider cannot clear it, because it dr
 an empty `ip`. The value is harmless, because nothing is sent to it. To clear it,
 search for "syslog" in the UniFi Network settings.
 
+### Intrusion prevention
+
+The IPS runs in Notify and Block (`ips_mode = "ips"` in `settings.tf`) on Trusted,
+IoT, Guest and Camera. Most detections are scans and exploit tries from the internet
+against the public Traefik gateway (`10.3.10.101`) and Plex (`10.3.10.103`). Each
+detection is in Loki as `{job="unpoller", category="SECURITY"} | json | event="THREAT_DETECTED"`.
+If a real visitor is blocked, find its source IP there and add it to the IPS
+allow list. Set `ips_mode = "ids"` to go back to notify only.
+
 ### Honeypot
 
 The IPS honeypot answers on `.5` in each network: `10.3.10.5`, `10.3.20.5`,
