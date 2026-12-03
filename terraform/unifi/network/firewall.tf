@@ -1,10 +1,10 @@
 # User-defined zone policies. The controller's predefined policies (the
-# Block All defaults between zones) are not managed here. Every policy below
-# opens one hole in one of them, so each must name one host and port.
+# Block All defaults between zones) are not managed here. Each ALLOW below opens
+# one hole in one of them, so it must name one host and port.
 #
 # The provider cannot set `index`: a new policy is appended to its zone pair,
-# and only the console can reorder them. Order does not matter for allow-only
-# policies.
+# and only the console can reorder them. An ALLOW added into or out of the Camera
+# zone lands below the logged BLOCK and never matches.
 
 locals {
   home_assistant = "10.3.10.15"
@@ -32,6 +32,10 @@ data "unifi_firewall_zone" "iot" {
 
 data "unifi_firewall_zone" "hotspot" {
   name = "Hotspot"
+}
+
+data "unifi_firewall_zone" "vpn" {
+  name = "Vpn"
 }
 
 # Home Assistant connects out to ESPHome (6053), Hue, Sonos and the rest, so
@@ -149,28 +153,54 @@ resource "unifi_firewall_policy" "tv_to_jarvis" {
   }
 }
 
-# Logged copies of the Block All defaults into the camera zone. Each block reaches
-# Loki through remote syslog and alerts as CameraNetworkBlocked.
-resource "unifi_firewall_policy" "block_to_camera" {
-  for_each = {
-    internal = data.unifi_firewall_zone.internal.id
-    iot      = data.unifi_firewall_zone.iot.id
-    hotspot  = data.unifi_firewall_zone.hotspot.id
+# Logged copies of the Block All defaults around the camera zone, in both
+# directions. Each block reaches Loki through remote syslog. The alert matches the
+# policy name, so keep the names stable.
+locals {
+  camera_peers = {
+    internal = { zone_id = data.unifi_firewall_zone.internal.id, label = "Internal" }
+    iot      = { zone_id = data.unifi_firewall_zone.iot.id, label = "IoT" }
+    guest    = { zone_id = data.unifi_firewall_zone.hotspot.id, label = "Guest" }
+    vpn      = { zone_id = data.unifi_firewall_zone.vpn.id, label = "VPN" }
   }
+}
 
-  name       = "Block ${each.key} -> Camera"
+resource "unifi_firewall_policy" "block_to_camera" {
+  for_each = local.camera_peers
+
+  name       = "Block ${each.value.label} -> Camera"
   action     = "BLOCK"
   protocol   = "all"
   ip_version = "BOTH"
   logging    = true
 
   source = {
-    zone_id         = each.value
+    zone_id         = each.value.zone_id
     matching_target = "ANY"
   }
 
   destination = {
     zone_id         = unifi_firewall_zone.camera.id
+    matching_target = "ANY"
+  }
+}
+
+resource "unifi_firewall_policy" "block_from_camera" {
+  for_each = local.camera_peers
+
+  name       = "Block Camera -> ${each.value.label}"
+  action     = "BLOCK"
+  protocol   = "all"
+  ip_version = "BOTH"
+  logging    = true
+
+  source = {
+    zone_id         = unifi_firewall_zone.camera.id
+    matching_target = "ANY"
+  }
+
+  destination = {
+    zone_id         = each.value.zone_id
     matching_target = "ANY"
   }
 }

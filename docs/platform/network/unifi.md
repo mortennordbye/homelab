@@ -13,11 +13,12 @@ are a separate stack, see [`dns.md`](dns.md).
 | Trusted | untagged | `10.3.10.0/24` | Internal | Eden-Trusted (2.4 and 5 GHz) |
 | IoT | 20 | `10.3.20.0/24` | Unsecure Zone | Eden-IoT (2.4 GHz only) |
 | Guest | 1000 | `192.168.100.0/24` | Hotspot | Eden-Guest (guest, L2 isolation) |
-| Camera | 30 | `10.3.30.0/24` | Camera | Eden-Camera (hidden, L2 isolation) |
+| Camera | 30 | `10.3.30.0/24` | Camera | Eden-Camera (L2 isolation) |
 
 Every network but Camera gives its clients Home Assistant (`10.3.10.15`, AdGuard add-on) as
-the DNS server. Camera has no internet access and resolves through the gateway. The primary WAN uses it too. DHCP pools run from `.6` to `.254`. The
-three SSIDs are WPA2 with WPA3 transition and optional PMF.
+the DNS server, and the primary WAN uses it too. Camera has no internet access and
+resolves through the gateway. DHCP pools run from `.6` to `.254`. The four SSIDs are
+WPA2 with WPA3 transition and optional PMF.
 
 `Internet 1` is the active WAN (DHCP, weighted, priority 1). `Internet 2` is
 declared but disabled, failover-only.
@@ -58,7 +59,7 @@ Wi-Fi address from the same window into `clients.tf`.
 [![UniFi site: the internet reaches the Cloud Gateway Fiber on ports 80, 443, 32400 and 51820, which forwards to Traefik and Plex on the Trusted network; IoT devices are blocked from Trusted except DNS and 8123 to Home Assistant and per-device holes from the LG TV and Voice PE to the cluster; Guest gets internet only](../../assets/diagrams/network-unifi.svg)](../../assets/diagrams/network-unifi.svg)
 
 The predefined Block All policies of the controller isolate IoT from Trusted. They
-are not managed here. Every policy in `firewall.tf` is a hole through that block:
+are not managed here. Every ALLOW policy in `firewall.tf` is a hole through that block:
 
 | Policy | From | To |
 | --- | --- | --- |
@@ -80,12 +81,20 @@ native network in `devices.tf`.
 
 ### Camera zone
 
-The cameras are on their own network and zone, `Camera`. The Block All defaults
-already isolate it. `firewall.tf` adds a logged `BLOCK` policy from Internal, IoT
-and Hotspot into it, so each try to reach a camera goes to remote syslog. Protect
-runs on the gateway, so the cameras need no other peer. The Protect app and Home
-Assistant get the video from the console, not from a camera. Never add an allow
-into this zone. Use the console's API for anything that needs the cameras.
+The cameras are on their own network and zone, `Camera`. Only a device whose one
+peer is Protect belongs here, a doorbell included. The Block All defaults already
+isolate the zone. `firewall.tf` adds logged `BLOCK` policies in both directions
+between Camera and Internal, IoT, Guest (Hotspot) and VPN, so each try to reach a
+camera, and each try by a camera to reach out, goes to remote syslog. The policy
+names (`Block Internal -> Camera`, `Block Camera -> IoT`, ...) are the alert's key.
+`network_isolation` is off, because the zone does the isolation. Camera to Gateway
+stays at the controller default (allow), so Protect, DHCP, DNS and NTP work.
+
+The Protect app and Home Assistant get the video from the console, not from a
+camera. Never add an allow into this zone. Use the console's API for anything that
+needs the cameras. Each camera gets a reservation in `clients.tf` with
+`network = "camera"`. A wired camera also needs a `port_override` with Camera as
+native network in `devices.tf`.
 
 Remote syslog goes to Alloy on the VIP `10.3.10.98:1514` (UDP)
 (`k8s/talos/infra/loki/alloy-syslog-service.yaml`). Loki stores it as
@@ -128,12 +137,14 @@ key would put the key that every peer trusts into tfvars and state.
   send an empty management address.
 - `unifi_device` manages only the ports declared in `port_override`. Other ports
   keep their console settings. A removed block does not reset its port.
-- Zones are data sources by name. The Default user group and the "All APs" group
-  are hardcoded IDs (no data source exists). When "Unsecure Zone",
-  "Internal" or "Hotspot" is renamed in the console, the plan breaks until the name
-  is updated here.
+- The predefined zones are data sources by name, and `Camera` is a resource. The
+  Default user group is a hardcoded ID (no data source exists). "All APs" comes
+  from the `unifi_ap_group` data source. When "Unsecure Zone", "Internal",
+  "Hotspot" or "Vpn" is renamed in the console, the plan breaks until the name is
+  updated here.
 - `index` on firewall policies is read-only. A new policy is added at the end of its
-  zone pair. With allow-only policies the order does not matter.
+  zone pair. An ALLOW added into or out of the Camera zone therefore lands below the
+  logged BLOCK and never matches.
 - Terraform sees only what it manages. Objects created in the console stay
   invisible to `plan`.
 
