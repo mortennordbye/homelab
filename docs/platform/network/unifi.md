@@ -13,9 +13,10 @@ are a separate stack, see [`dns.md`](dns.md).
 | Trusted | untagged | `10.3.10.0/24` | Internal | Eden-Trusted (2.4 and 5 GHz) |
 | IoT | 20 | `10.3.20.0/24` | Unsecure Zone | Eden-IoT (2.4 GHz only) |
 | Guest | 1000 | `192.168.100.0/24` | Hotspot | Eden-Guest (guest, L2 isolation) |
+| Camera | 30 | `10.3.30.0/24` | Camera | Eden-Camera (hidden, L2 isolation) |
 
-Every network gives its clients Home Assistant (`10.3.10.15`, AdGuard add-on) as
-the DNS server. The primary WAN uses it too. DHCP pools run from `.6` to `.254`. The
+Every network but Camera gives its clients Home Assistant (`10.3.10.15`, AdGuard add-on) as
+the DNS server. Camera has no internet access and resolves through the gateway. The primary WAN uses it too. DHCP pools run from `.6` to `.254`. The
 three SSIDs are WPA2 with WPA3 transition and optional PMF.
 
 `Internet 1` is the active WAN (DHCP, weighted, priority 1). `Internet 2` is
@@ -76,6 +77,19 @@ that device (`CLIENT` plus MAC) and destination port. Never add a network-to-net
 allow. That opens the whole Trusted side again. A device moved from Wi-Fi to cable
 gets a new MAC, so its policy must change too, and its switch port needs the IoT
 native network in `devices.tf`.
+
+### Camera zone
+
+The cameras are on their own network and zone, `Camera`. The Block All defaults
+already isolate it. `firewall.tf` adds a logged `BLOCK` policy from Internal, IoT
+and Hotspot into it, so each try to reach a camera goes to remote syslog. Protect
+runs on the gateway, so the cameras need no other peer. The Protect app and Home
+Assistant get the video from the console, not from a camera. Never add an allow
+into this zone. Use the console's API for anything that needs the cameras.
+
+Remote syslog goes to Alloy on the VIP `10.3.10.98:1514` (UDP)
+(`k8s/talos/infra/loki/alloy-syslog-service.yaml`). Loki stores it as
+`{job="unifi-syslog"}`.
 
 ## Port forwards and remote access
 

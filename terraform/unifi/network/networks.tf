@@ -63,6 +63,40 @@ resource "unifi_network" "iot" {
   }
 }
 
+# The cameras' own zone: the controller's Block All defaults isolate it from every
+# other zone, and firewall.tf logs each block. Protect on the gateway is the only peer.
+resource "unifi_firewall_zone" "camera" {
+  name = "Camera"
+}
+
+resource "unifi_network" "camera" {
+  name             = "Camera"
+  purpose          = "corporate"
+  firewall_zone_id = unifi_firewall_zone.camera.id
+  vlan             = 30
+  subnet           = "10.3.30.1/24"
+
+  # No DNS override: the cameras resolve through the gateway, because the zone
+  # blocks Home Assistant's AdGuard.
+  dhcp_server = {
+    enabled   = true
+    start     = "10.3.30.6"
+    stop      = "10.3.30.254"
+    leasetime = "24h0m0s"
+  }
+
+  multicast_dns      = false
+  igmp_snooping      = false
+  network_isolation  = true
+  internet_access    = false
+  lte_lan            = false
+  setting_preference = "manual"
+
+  ipv6 = {
+    interface_type = "none"
+  }
+}
+
 resource "unifi_network" "guest" {
   name             = "Guest"
   purpose          = "guest"

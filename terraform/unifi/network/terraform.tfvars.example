@@ -10,6 +10,7 @@ wifi_passphrases = {
   trusted = ""
   iot     = ""
   guest   = ""
+  camera  = ""
 }
 ddns_cloudflare_tokens = {
   "bigd.no"    = ""

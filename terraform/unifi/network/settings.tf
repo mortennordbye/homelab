@@ -45,8 +45,11 @@ resource "unifi_setting" "site" {
     state = "off"
   }
 
+  # Alloy's syslog VIP, k8s/talos/infra/loki/alloy-syslog-service.yaml.
   syslog = {
     enabled          = true
+    ip               = "10.3.10.98"
+    port             = 1514
     log_all_contents = true
     debug            = false
 

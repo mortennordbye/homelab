@@ -31,7 +31,8 @@ The overview and the network flow of the whole homelab, and how to read and chan
 ## Network
 
 - Cilium is the CNI. It announces the LoadBalancer VIPs on L2: Argo CD, the public and
-  private Traefik gateways, Plex and innestemme. The addresses are in
+  private Traefik gateways, Plex, innestemme, and Alloy's syslog listener for the UniFi
+  gateway. The cameras sit on their own UniFi network and zone. The addresses are in
   [`../platform/network/README.md`](../platform/network/README.md). Cilium itself is in
   [`../platform/network/cilium.md`](../platform/network/cilium.md).
 - Traefik serves HTTP through Gateway API

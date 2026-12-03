@@ -11,12 +11,12 @@ variable "unifi_api_url" {
 }
 
 variable "wifi_passphrases" {
-  description = "WPA passphrases keyed by SSID role: trusted, iot, guest. A value different from the console's rotates that SSID's password on apply."
+  description = "WPA passphrases keyed by SSID role: trusted, iot, guest, camera. A value different from the console's rotates that SSID's password on apply."
   type        = map(string)
   sensitive   = true
 
   validation {
-    condition     = alltrue([for k in ["trusted", "iot", "guest"] : !contains(["", "REPLACE_ME"], lookup(var.wifi_passphrases, k, ""))])
+    condition     = alltrue([for k in ["trusted", "iot", "guest", "camera"] : !contains(["", "REPLACE_ME"], lookup(var.wifi_passphrases, k, ""))])
     error_message = "Still a placeholder or empty; paste the current value from the console."
   }
 }

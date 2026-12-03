@@ -1,4 +1,4 @@
-# UniFi site: the three networks, what lives on each, the firewall holes between them and the WAN entry points. See platform/network/unifi.md.
+# UniFi site: the four networks, what lives on each, the firewall holes between them and the WAN entry points. See platform/network/unifi.md.
 direction: down
 vars: {
   di: https://raw.githubusercontent.com/homarr-labs/dashboard-icons/main/svg
@@ -29,7 +29,7 @@ trusted: "Trusted: untagged, 10.3.10.0/24" {
   class: group
   label.near: bottom-left
   cluster: "Talos cluster .31-.36\nTraefik .101, Plex .103" {class: card; width: 150; icon: ${di}/kubernetes.svg}
-  ha: "Home Assistant .15\nDNS for all networks" {class: card; width: 150; icon: ${di}/home-assistant.svg}
+  ha: "Home Assistant .15\nDNS, not for Camera" {class: card; width: 150; icon: ${di}/home-assistant.svg}
   nas: "NAS .10, PBS .11\nhyper1-3 .12-.14" {class: card; width: 150; icon: ${di}/synology.svg}
 }
 
@@ -46,6 +46,12 @@ guest: "Guest: VLAN 1000, 192.168.100.0/24" {
   guests: "Eden-Guest clients\nL2 isolation" {class: card; width: 150; icon: ${ify}/tabler/users.svg?color=%23a1ada3&height=64}
 }
 
+camera: "Camera: VLAN 30, 10.3.30.0/24, no internet" {
+  class: group
+  label.near: bottom-left
+  g6: "G6 Instant, Eden-Camera\nonly Protect on the gateway" {class: card; width: 150; icon: ${ify}/tabler/camera.svg?color=%23a1ada3&height=64}
+}
+
 internet -> gateway: "80, 443, 32400, 51820"
 gateway -> guest.guests: "internet only"
 gateway -> trusted.cluster: "Traefik, Plex"
@@ -53,3 +59,4 @@ trusted.ha -> iot.esp: "any"
 iot.esp -> trusted.ha: "DNS, 8123"
 iot.tv -> trusted.cluster: "32400, 443"
 iot.voice -> trusted.cluster: "9090"
+trusted.cluster -> camera.g6: "blocked, logged" {style: {stroke: "#c09955"; stroke-dash: 4}}

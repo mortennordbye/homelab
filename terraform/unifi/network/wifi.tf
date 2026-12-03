@@ -97,3 +97,35 @@ resource "unifi_wlan" "guest" {
   group_rekey    = 0
   no2ghz_oui     = true
 }
+
+# Hidden; only the cameras join it.
+resource "unifi_wlan" "camera" {
+  name          = "Eden-Camera"
+  network_id    = unifi_network.camera.id
+  user_group_id = local.default_user_group
+  security      = "wpapsk"
+  passphrase    = var.wifi_passphrases["camera"]
+  hide_ssid     = true
+
+  pmf_mode = "optional"
+
+  ap_group = {
+    ids = [data.unifi_ap_group.all.id]
+  }
+
+  wpa = {
+    mode = "wpa2"
+  }
+
+  wpa3 = {
+    support    = true
+    transition = true
+  }
+
+  l2_isolation   = true
+  wlan_band      = "both"
+  wlan_bands     = ["2g", "5g"]
+  bss_transition = true
+  group_rekey    = 0
+  no2ghz_oui     = true
+}
