@@ -18,8 +18,9 @@ data:
     wget -q -O /dev/null --retry-connrefused --tries=30 --waitretry=5 --save-cookies $c --keep-session-cookies --post-data "username=$QBT_USER&password=$QBT_PASS" http://127.0.0.1:8080/api/v2/auth/login &&
     wget -q -O /dev/null --load-cookies $c --post-data "json={\"listen_port\":{{PORT}}}" http://127.0.0.1:8080/api/v2/app/setPreferences;
     s=$?; rm -f $c; exit $s'
-  # Allow cluster pod network and service network for internal communication
-  FIREWALL_OUTBOUND_SUBNETS: "10.0.0.0/8"
+  # Pods, services, and the LAN gateway VIP in hostAliases. Not 10.0.0.0/8: PIA's
+  # port-forwarding API sits on 10.x inside the tunnel and would leave through eth0.
+  FIREWALL_OUTBOUND_SUBNETS: "10.244.0.0/16,10.96.0.0/12,10.3.10.0/24"
   # Allow incoming connections for qBittorrent (8080) and Prowlarr (9696)
   FIREWALL_INPUT_PORTS: "8080,9696"
   # Route DNS through the VPN tunnel with gluetun's internal DoT resolver.
