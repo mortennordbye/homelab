@@ -1,4 +1,5 @@
 # Loki alert rules on the UniFi system log that unpoller pushes.
+# CameraNetworkBlocked matches the policy names in terraform/unifi/network/firewall.tf.
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -22,3 +23,24 @@ data:
               summary: "UniFi console access: {{ $labels.message }}"
               description: "Someone signed in to the UniFi console. If it was not you, follow the runbook."
               runbook_url: https://docs.nordbye.it/platform/observability/runbooks/#unificonsoleaccess
+          - alert: CameraNetworkBlocked
+            expr: |
+              sum by (message) (
+                count_over_time({job="unpoller", category="SECURITY"} | json | event="BLOCKED_BY_FIREWALL" | message=~".* by the Block (.+ -> Camera|Camera -> .+) Firewall Policy\\." [5m])
+              ) > 0
+            labels:
+              severity: critical
+            annotations:
+              summary: "Camera network block: {{ $labels.message }}"
+              description: "A device tried to reach the camera network, or a camera tried to reach out. Follow the runbook."
+              runbook_url: https://docs.nordbye.it/platform/observability/runbooks/#cameranetworkblocked
+          # The two alerts above are blind while unpoller sends nothing. The log is
+          # never quiet for 2 hours in normal use.
+          - alert: UniFiEventsMissing
+            expr: absent_over_time({job="unpoller"}[3h])
+            labels:
+              severity: critical
+            annotations:
+              summary: "No UniFi events in Loki for 3 hours"
+              description: "unpoller sends no UniFi system log, so console sign-ins and camera blocks do not alert. Follow the runbook."
+              runbook_url: https://docs.nordbye.it/platform/observability/runbooks/#unifieventsmissing

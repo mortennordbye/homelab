@@ -35,7 +35,7 @@ Known gaps that the team agreed to leave for later. Each entry has four parts: *
 - **Where:** `terraform/unifi/network/firewall.tf`, `docs/platform/network/unifi.md#camera-zone`.
 
 ### DHCP pool on Trusted covers the Cilium VIPs
-- **What:** the Trusted DHCP pool (`.6` to `.254`) includes the LB-IPAM pool `10.3.10.96/29`. A VIP that answers no ping, such as the UDP-only syslog VIP `.98`, can be handed to a client. Start the pool above `.103`, or give the VIP range its own block.
+- **What:** the Trusted DHCP pool (`.6` to `.254`) includes the LB-IPAM pool `10.3.10.96/29`. A free VIP address, or a VIP that answers no ping, can be handed to a client. Start the pool above `.103`, or give the VIP range its own block.
 - **Why deferred:** noticed in the camera network review. It existed before, and a pool change renumbers clients.
 - **Unblock:** pick the new pool start and check that no client outside the reservations sits in the excluded range.
 - **Where:** `terraform/unifi/network/networks.tf` (`unifi_network.trusted`), `k8s/talos/infra/cilium/`.

@@ -84,9 +84,10 @@ native network in `devices.tf`.
 The cameras are on their own network and zone, `Camera`. Only a device whose one
 peer is Protect belongs here, a doorbell included. The Block All defaults already
 isolate the zone. `firewall.tf` adds logged `BLOCK` policies in both directions
-between Camera and Internal, IoT, Guest (Hotspot) and VPN, so each try to reach a
-camera, and each try by a camera to reach out, goes to remote syslog. The policy
-names (`Block Internal -> Camera`, `Block Camera -> IoT`, ...) are the alert's key.
+between Camera and Internal, IoT, Guest (Hotspot) and VPN. The gateway writes each
+block to the UniFi system log as `BLOCKED_BY_FIREWALL`, unpoller copies it to Loki,
+and the `CameraNetworkBlocked` alert fires. The policy names
+(`Block Internal -> Camera`, `Block Camera -> IoT`, ...) are the alert's key.
 `network_isolation` is off, because the zone does the isolation. Camera to Gateway
 stays at the controller default (allow), so Protect, DHCP, DNS and NTP work.
 
@@ -96,9 +97,9 @@ needs the cameras. Each camera gets a reservation in `clients.tf` with
 `network = "camera"`. A wired camera also needs a `port_override` with Camera as
 native network in `devices.tf`.
 
-Remote syslog goes to Alloy on the VIP `10.3.10.98:1514` (UDP)
-(`k8s/talos/infra/loki/alloy-syslog-service.yaml`). Loki stores it as
-`{job="unifi-syslog"}`.
+Classic remote syslog (`syslog` in `settings.tf`) has no server. UniFi Network 11
+sends nothing over it, not even logged blocks. The system log reaches Loki only
+through unpoller (`save_syslog`), polled once a minute.
 
 ## Port forwards and remote access
 

@@ -45,11 +45,11 @@ resource "unifi_setting" "site" {
     state = "off"
   }
 
-  # Alloy's syslog VIP, k8s/talos/infra/loki/alloy-syslog-service.yaml.
+  # No remote server: Network 11 sends nothing over classic remote syslog. The
+  # UniFi system log reaches Loki through unpoller instead.
   syslog = {
     enabled          = true
-    ip               = "10.3.10.98"
-    port             = 1514
+    ip               = ""
     log_all_contents = true
     debug            = false
 
