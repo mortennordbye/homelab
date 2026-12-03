@@ -104,6 +104,13 @@ the unused server `10.3.10.98:1514`. The provider cannot clear it, because it dr
 an empty `ip`. The value is harmless, because nothing is sent to it. To clear it,
 search for "syslog" in the UniFi Network settings.
 
+### Honeypot
+
+The IPS honeypot answers on `.5` in each network: `10.3.10.5`, `10.3.20.5`,
+`192.168.100.5` and `10.3.30.5` (`ips.honeypot` in `settings.tf`). These addresses are
+outside the DHCP pools and nothing real uses them. A device that contacts one is
+scanning the network from inside. Never give a device one of these addresses.
+
 ## Port forwards and remote access
 
 | Forward | WAN port | Target |
