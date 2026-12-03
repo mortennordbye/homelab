@@ -34,11 +34,23 @@ same container. It uses an empty `backend "azurerm" {}` that a gitignored `backe
 fills ([`version.tf`](../../../terraform/azure/state/version.tf)). Its README has the
 two-stage bootstrap.
 
-The backend blocks carry no credentials, so the `azurerm` backend authenticates with the
-Azure CLI login the shell has. The `azurerm` provider in `azure/state` sets `use_cli = true`
-for the same reason. That login (`az login`, in the
-[`azure/state` README](../../../terraform/azure/state/README.md)) is done by hand before you
-run Terraform. Nothing in the repo automates it.
+The backend blocks carry no credentials. Two logins can fill them:
+
+- `scripts/tf` runs `terraform` as the service principal `homelab-terraform-state`. It reads
+  the credentials from the Secrets Manager secret `terraform-state-principal` and sets the
+  `ARM_*` variables. The principal has `Storage Blob Data Contributor` on the state storage
+  account and no other Azure role, so it works for every stack whose providers do not call
+  Azure. Use it in place of `terraform`, for example
+  `scripts/tf -chdir=terraform/unifi/network plan`.
+- `azure/state` manages Azure itself, so it needs a human login. Its `azurerm` provider sets
+  `use_cli = true`. Run `az login` by hand in the repo. A `chpwd` hook in `~/.zshrc` sets
+  `AZURE_CONFIG_DIR=~/.azure-homelab` inside the repo, so this login stays apart from any
+  work login.
+
+The principal's secret expires after two years. To rotate it, run
+`terraform apply -replace=azuread_application_password.tfstate` in `azure/state`. Then
+write the new `tfstate_principal` output into the Secrets Manager secret, as the
+[`azure/state` README](../../../terraform/azure/state/README.md) shows.
 
 ## Local files
 

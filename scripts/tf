@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# Runs terraform with the state service principal from Secrets Manager, so the azurerm
+# backend needs no az login. azure/state itself still needs a human az login.
+set -euo pipefail
+creds=$(BWS_ACCESS_TOKEN=$(bws-token) bws secret get da8a8c35-63ea-422a-8055-b51500be05cb --output json | jq -r .value)
+ARM_CLIENT_ID=$(jq -r .client_id <<<"$creds")
+ARM_CLIENT_SECRET=$(jq -r .client_secret <<<"$creds")
+ARM_TENANT_ID=$(jq -r .tenant_id <<<"$creds")
+ARM_SUBSCRIPTION_ID=$(jq -r .subscription_id <<<"$creds")
+# Data-plane auth: the role has blob access only, not the storage account keys.
+export ARM_CLIENT_ID ARM_CLIENT_SECRET ARM_TENANT_ID ARM_SUBSCRIPTION_ID ARM_USE_AZUREAD=true
+exec terraform "$@"

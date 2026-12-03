@@ -57,6 +57,17 @@ State file paths:
 - Container: `tfstate` (private)
 - Lifecycle: old versions deleted after 30 days, deleted blobs kept for 7 days
 
+## State service principal
+
+`principal.tf` creates `homelab-terraform-state` for `scripts/tf`
+([`docs/platform/cluster/terraform.md`](../../../docs/platform/cluster/terraform.md)).
+After the first apply, and after each rotation, copy its credentials into Secrets Manager:
+
+```bash
+BWS_ACCESS_TOKEN=$(bws-token) bws secret edit da8a8c35-63ea-422a-8055-b51500be05cb \
+  --value "$(terraform output -raw tfstate_principal)" >/dev/null
+```
+
 ## Verify
 
 ```bash
