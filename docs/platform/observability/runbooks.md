@@ -428,6 +428,21 @@ The app is unreachable on the LAN and over Tailscale, even if its pods are runni
 Remove a host from the `internal-sites` Probe when it moves to KEDA scale to zero. Otherwise
 the probe keeps it awake.
 
+### UniFiConsoleAccess
+
+Someone signed in to the UniFi console (Network or Protect). The Loki ruler reads the
+`ADMIN_ACCESS` events that unpoller copies from the gateway's system log. The alert text
+holds the account and the source IP. Home Assistant's own sign-ins do not alert.
+
+If it was you, do nothing. If not, act at once. The console holds the camera recordings.
+
+1. In UniFi OS, open Settings > Admins & Users. Remove the account, or reset its password.
+2. Sign out all sessions of your ui.com account, and change its password. Check that MFA is
+   still on.
+3. Check the AUDIT events for what the account did:
+   `{job="unpoller", category="AUDIT"} | json` in Grafana Explore.
+4. If the source IP is on the LAN, find the device in UniFi and take it off the network.
+
 ## User journeys
 
 ### UserJourneyFailing

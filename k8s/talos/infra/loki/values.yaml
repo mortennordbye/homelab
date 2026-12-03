@@ -18,6 +18,19 @@ loki:
         period: 720h
     unordered_writes: true
   
+  # Rules come from ConfigMaps labelled loki_rule, through the rules sidecar.
+  rulerConfig:
+    wal:
+      dir: /var/loki/ruler-wal
+    storage:
+      type: local
+      local:
+        directory: /rules
+    # Not /rules: the ruler's scratch copy must not land in the sidecar's folder.
+    rule_path: /var/loki/rules-temp
+    alertmanager_url: http://kube-prometheus-stack-alertmanager.monitoring.svc:9093
+    enable_api: true
+
   commonConfig:
     replication_factor: 1
     path_prefix: /var/loki
@@ -73,6 +86,9 @@ singleBinary:
     whenDeleted: Retain
 
 sidecar:
+  rules:
+    # Local ruler storage reads <directory>/<tenant>/; "fake" is the tenant with auth off.
+    folder: /rules/fake
   resources:
     requests:
       cpu: 10m

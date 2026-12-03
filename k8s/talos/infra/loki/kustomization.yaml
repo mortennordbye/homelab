@@ -5,6 +5,7 @@ namespace: monitoring
 
 resources:
   - ciliumnetworkpolicy.yaml
+  - unifi-rules.yaml
 
 helmCharts:
 
