@@ -1,8 +1,10 @@
-# The controller's Default user group and "All APs" group; the provider has no
-# data source for either.
+# The controller's Default user group; the provider has no data source for it.
 locals {
-  default_user_group = "68e6e1cf62bce7649414de8f"
-  all_aps            = "68e6e1cf62bce7649414de94"
+  default_user_group = "c2e159f8-1f47-44ff-a856-197f094873b6"
+}
+
+data "unifi_ap_group" "all" {
+  name = "All APs"
 }
 
 resource "unifi_wlan" "trusted" {
@@ -15,7 +17,7 @@ resource "unifi_wlan" "trusted" {
   pmf_mode = "optional"
 
   ap_group = {
-    ids = [local.all_aps]
+    ids = [data.unifi_ap_group.all.id]
   }
 
   wpa = {
@@ -45,7 +47,7 @@ resource "unifi_wlan" "iot" {
   pmf_mode = "optional"
 
   ap_group = {
-    ids = [local.all_aps]
+    ids = [data.unifi_ap_group.all.id]
   }
 
   wpa = {
@@ -75,7 +77,7 @@ resource "unifi_wlan" "guest" {
   pmf_mode = "optional"
 
   ap_group = {
-    ids = [local.all_aps]
+    ids = [data.unifi_ap_group.all.id]
   }
 
   wpa = {
