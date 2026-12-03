@@ -443,6 +443,31 @@ If it was you, do nothing. If not, act at once. The console holds the camera rec
    `{job="unpoller", category="AUDIT"} | json` in Grafana Explore.
 4. If the source IP is on the LAN, find the device in UniFi and take it off the network.
 
+### CameraNetworkBlocked
+
+The UniFi firewall blocked traffic into or out of the camera network. The alert text
+names the device, the target and the policy, for example
+`MacBook Pro was blocked from accessing 10.3.30.10 by the Block Internal -> Camera Firewall Policy.`
+Nothing on another network has a reason to talk to a camera
+([camera zone](../network/unifi.md#camera-zone)).
+
+- `Block <zone> -> Camera`: a device tried to reach a camera. If it was your own test,
+  do nothing. If not, treat the device as hacked: find it in UniFi, take it off the
+  network, and check what else it reached.
+- `Block Camera -> <zone>`: a camera tried to reach out. A camera talks only to
+  Protect, so treat the camera as hacked. Unplug it or block it in UniFi, then check
+  for a firmware update in Protect before you connect it again.
+- More context: `{job="unpoller", category="SECURITY"} | json` in Grafana Explore.
+
+### UniFiEventsMissing
+
+Loki has no UniFi system log from unpoller for 3 hours. While this fires,
+`UniFiConsoleAccess` and `CameraNetworkBlocked` cannot fire.
+
+- `kubectl -n monitoring logs deploy/unpoller`: a failed sign-in to the gateway, or
+  push errors to Loki.
+- The `unpoller` account on the console must still exist and have read access.
+
 ## User journeys
 
 ### UserJourneyFailing

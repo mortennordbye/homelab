@@ -154,8 +154,8 @@ resource "unifi_firewall_policy" "tv_to_jarvis" {
 }
 
 # Logged copies of the Block All defaults around the camera zone, in both
-# directions. Each block reaches Loki through remote syslog. The alert matches the
-# policy name, so keep the names stable.
+# directions. unpoller copies each block from the UniFi system log to Loki, and
+# the CameraNetworkBlocked alert matches the policy name: keep the names stable.
 locals {
   camera_peers = {
     internal = { zone_id = data.unifi_firewall_zone.internal.id, label = "Internal" }

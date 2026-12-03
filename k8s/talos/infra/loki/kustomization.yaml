@@ -6,7 +6,6 @@ namespace: monitoring
 resources:
   - ciliumnetworkpolicy.yaml
   - unifi-rules.yaml
-  - alloy-syslog-service.yaml
 
 helmCharts:
 

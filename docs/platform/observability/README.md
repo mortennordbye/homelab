@@ -208,7 +208,8 @@ Traefik.
 
 Prometheus rules → Alertmanager → Discord. The Loki ruler also sends alerts to Alertmanager,
 from rule ConfigMaps labelled `loki_rule` in `k8s/talos/infra/loki/` (for example
-`unifi-rules.yaml`, which alerts on UniFi console sign-ins). Routing
+`unifi-rules.yaml`, which alerts on UniFi console sign-ins and on blocks around the
+camera network). Routing
 (`k8s/talos/infra/kube-prometheus-stack/values.yaml`):
 
 - `alertname=Watchdog` (always firing) → `heartbeat`: a POST to the Cloudflare watchdog

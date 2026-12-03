@@ -80,20 +80,6 @@ alloy:
         forward_to = [loki.write.local.receiver]
       }
 
-      // 4d. The UniFi gateway's remote syslog, through the VIP in alloy-syslog-service.yaml.
-      //     Logged firewall blocks around the camera network arrive here.
-      loki.source.syslog "unifi" {
-        listener {
-          address       = "0.0.0.0:1514"
-          protocol      = "udp"
-          syslog_format = "rfc3164"
-          labels        = {
-            job = "unifi-syslog",
-          }
-        }
-        forward_to = [loki.write.local.receiver]
-      }
-
       // 5. Send to Loki
       loki.write "local" {
         endpoint {
@@ -238,10 +224,6 @@ alloy:
       port: 4318
       targetPort: 4318
       protocol: TCP
-    - name: syslog
-      port: 1514
-      targetPort: 1514
-      protocol: UDP
 
   resources:
     requests:
