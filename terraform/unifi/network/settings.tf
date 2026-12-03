@@ -86,13 +86,23 @@ resource "unifi_setting" "site" {
     ips_mode                                = "ids"
     advanced_filtering_preference           = "manual"
     content_filtering_blocking_page_enabled = true
-    honeypot_enabled                        = false
+    honeypot_enabled                        = true
     memory_optimized                        = true
     restrict_torrents                       = false
     enabled_networks = [
       unifi_network.trusted.id,
       unifi_network.iot.id,
       unifi_network.guest.id,
+      unifi_network.camera.id,
+    ]
+    # .5 in each network: outside the DHCP pools (.6 and up), and nothing real uses
+    # it. Any contact is a scan from inside and alerts as UniFiHoneypotTouched.
+    honeypot = [
+      for net in [unifi_network.trusted, unifi_network.iot, unifi_network.guest, unifi_network.camera] : {
+        ip_address = cidrhost(net.subnet, 5)
+        network_id = net.id
+        version    = "v4"
+      }
     ]
     enabled_categories = [
       "emerging-activex",
