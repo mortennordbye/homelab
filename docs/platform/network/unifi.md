@@ -97,9 +97,12 @@ needs the cameras. Each camera gets a reservation in `clients.tf` with
 `network = "camera"`. A wired camera also needs a `port_override` with Camera as
 native network in `devices.tf`.
 
-Classic remote syslog (`syslog` in `settings.tf`) has no server. UniFi Network 11
+Classic remote syslog (`syslog` in `settings.tf`) is not used. UniFi Network 11
 sends nothing over it, not even logged blocks. The system log reaches Loki only
-through unpoller (`save_syslog`), polled once a minute.
+through unpoller (`save_syslog`), polled once a minute. The controller still holds
+the unused server `10.3.10.98:1514`. The provider cannot clear it, because it drops
+an empty `ip`, so clear it in the console under Settings > CyberSecure > Traffic
+Logging.
 
 ## Port forwards and remote access
 

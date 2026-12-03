@@ -45,11 +45,10 @@ resource "unifi_setting" "site" {
     state = "off"
   }
 
-  # No remote server: Network 11 sends nothing over classic remote syslog. The
-  # UniFi system log reaches Loki through unpoller instead.
+  # ip and port are not declared: the provider drops an empty ip, so it cannot
+  # clear a server. Network 11 sends nothing over this path; unpoller carries the log.
   syslog = {
     enabled          = true
-    ip               = ""
     log_all_contents = true
     debug            = false
 
