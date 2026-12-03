@@ -459,10 +459,22 @@ Nothing on another network has a reason to talk to a camera
   for a firmware update in Protect before you connect it again.
 - More context: `{job="unpoller", category="SECURITY"} | json` in Grafana Explore.
 
+### UniFiHoneypotTouched
+
+A device contacted a honeypot address (`.5` in each network,
+[honeypot](../network/unifi.md#honeypot)). No real service uses these addresses, so the
+device scans the network. The alert text names the device.
+
+1. If it was your own test or a network scanner you ran, do nothing.
+2. If not, treat the device as hacked. Find it in UniFi by name or MAC, and block it or
+   take it off the network.
+3. Look for other events from it:
+   `{job="unpoller", category="SECURITY"} | json` in Grafana Explore.
+
 ### UniFiEventsMissing
 
 Loki has no UniFi system log from unpoller for 3 hours. While this fires,
-`UniFiConsoleAccess` and `CameraNetworkBlocked` cannot fire.
+`UniFiConsoleAccess`, `CameraNetworkBlocked` and `UniFiHoneypotTouched` cannot fire.
 
 - `kubectl -n monitoring logs deploy/unpoller`: a failed sign-in to the gateway, or
   push errors to Loki.

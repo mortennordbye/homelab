@@ -34,7 +34,19 @@ data:
               summary: "Camera network block: {{ $labels.message }}"
               description: "A device tried to reach the camera network, or a camera tried to reach out. Follow the runbook."
               runbook_url: https://docs.nordbye.it/platform/observability/runbooks/#cameranetworkblocked
-          # The two alerts above are blind while unpoller sends nothing. The log is
+          # The honeypot on .5 in every network (terraform/unifi/network/settings.tf).
+          - alert: UniFiHoneypotTouched
+            expr: |
+              sum by (message) (
+                count_over_time({job="unpoller", category="SECURITY"} | json | event="HONEYPOT_HIT_DETECTED" [5m])
+              ) > 0
+            labels:
+              severity: critical
+            annotations:
+              summary: "Honeypot touched: {{ $labels.message }}"
+              description: "A device contacted a honeypot address, so it scans the network from inside. Follow the runbook."
+              runbook_url: https://docs.nordbye.it/platform/observability/runbooks/#unifihoneypottouched
+          # The alerts above are blind while unpoller sends nothing. The log is
           # never quiet for 2 hours in normal use.
           - alert: UniFiEventsMissing
             expr: absent_over_time({job="unpoller"}[3h])
