@@ -83,7 +83,9 @@ resource "unifi_setting" "site" {
   # The provider does not model ad blocking and DNS filtering, so they stay as
   # set in the console; a partial write leaves them in place.
   ips = {
-    ips_mode                                = "ids"
+    # Notify and Block. A false positive drops a real visitor of Traefik or Plex;
+    # the THREAT_DETECTED events in Loki name the source to allow.
+    ips_mode                                = "ips"
     advanced_filtering_preference           = "manual"
     content_filtering_blocking_page_enabled = true
     honeypot_enabled                        = true
