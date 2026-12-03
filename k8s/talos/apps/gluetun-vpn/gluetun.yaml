@@ -74,6 +74,8 @@ spec:
           envFrom:
             - secretRef:
                 name: pia-credentials
+            - secretRef:
+                name: qbittorrent-creds
             - configMapRef:
                 name: gluetun-config
           ports:

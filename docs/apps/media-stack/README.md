@@ -33,6 +33,14 @@ Prowlarr, qBittorrent and Gluetun share one pod. All their traffic leaves throug
 the PIA VPN. Prowlarr reaches FlareSolverr in `arr-stack` for indexers behind a
 browser challenge.
 
+Gluetun connects with OpenVPN (AES-128-GCM) to a PIA server in Norway that supports
+port forwarding (`gluetun-config.yaml`). PIA gives a new forwarded port on each
+reconnect. Gluetun's `VPN_PORT_FORWARDING_UP_COMMAND` then logs in to qBittorrent on
+`127.0.0.1:8080` and sets the port as qBittorrent's listening port. The login comes
+from the `qbittorrent-creds` ExternalSecret, the same items as the exporter's login.
+If the WebUI password changes, both follow. Check: Gluetun's log shows
+`port forwarded is <port>`, and qBittorrent's listening port is the same number.
+
 [![Request flow from Seerr through the arr apps and the VPN pod to the media share and Plex](../../assets/diagrams/media-stack-flow.svg)](../../assets/diagrams/media-stack-flow.svg)
 
 Plex libraries: `Movies` (`/movies`), `Movies 4K` (`/movies-4k`), `TV Shows` (`/tv`),
