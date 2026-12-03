@@ -6,7 +6,18 @@ metadata:
 data:
   VPN_SERVICE_PROVIDER: "private internet access"
   VPN_TYPE: "openvpn"
-  SERVER_REGIONS: "Netherlands"
+  SERVER_REGIONS: "Norway"
+  OPENVPN_CIPHERS: "aes-128-gcm"
+  # Peers can connect in only through a forwarded port. PIA hands out a new port on
+  # each reconnect, so the hook sets it in qBittorrent every time.
+  PORT_FORWARD_ONLY: "on"
+  VPN_PORT_FORWARDING: "on"
+  # The password stays in the env: a literal here would show in Gluetun's log.
+  VPN_PORT_FORWARDING_UP_COMMAND: >-
+    /bin/sh -c 'c=/tmp/qbt.cookie;
+    wget -q -O /dev/null --retry-connrefused --tries=30 --waitretry=5 --save-cookies $c --keep-session-cookies --post-data "username=$QBT_USER&password=$QBT_PASS" http://127.0.0.1:8080/api/v2/auth/login &&
+    wget -q -O /dev/null --load-cookies $c --post-data "json={\"listen_port\":{{PORT}}}" http://127.0.0.1:8080/api/v2/app/setPreferences;
+    s=$?; rm -f $c; exit $s'
   # Allow cluster pod network and service network for internal communication
   FIREWALL_OUTBOUND_SUBNETS: "10.0.0.0/8"
   # Allow incoming connections for qBittorrent (8080) and Prowlarr (9696)

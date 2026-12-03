@@ -5,6 +5,7 @@ resources:
   - namespace.yaml
   - volsync.yaml
   - pia-secret.yaml
+  - qbittorrent-secret.yaml
   - gluetun-config.yaml
   - pvcs.yaml
   - nfs-volumes.yaml
