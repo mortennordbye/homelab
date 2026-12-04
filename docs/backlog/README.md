@@ -10,6 +10,24 @@ Known gaps that the team agreed to leave for later. Each entry has four parts: *
 - **Unblock:** the owner buys the drive. Until then, `NasVolumeFillingUp` and `PersistentVolumeFillingUp` fire on each large download batch. All PVCs on `shared-data` report the whole volume.
 - **Where:** DSM Storage Manager, `docs/apps/media-stack/README.md` (Tdarr), the NAS alert rules in `k8s/talos/infra/kube-prometheus-stack/`.
 
+### ArrQueueStuck counts the whole queue as one state
+- **What:** exportarr v2.3.0 sends one `queue_total` series per scrape. It carries the labels of the last queue item and the total count as the value. `ArrQueueStuck` fires with the full queue size when the last item is `importBlocked`, and misses blocked items that are not last.
+- **Why deferred:** the fix is on exportarr `main` (v3, #428) and is not released. No image tag has it.
+- **Unblock:** an exportarr v3 release. Bump all six exportarr images, then check that `radarr_queue_total` has one series per state.
+- **Where:** `k8s/talos/apps/arr-stack/exportarr.yaml`, the `ArrQueueStuck` rule in `k8s/talos/infra/kube-prometheus-stack/homelab-alerts.yaml`.
+
+### PBS backup stream has no post-quantum key exchange
+- **What:** upgrade PBS 3 to PBS 4 (Debian 13, OpenSSL 3.5), so `:8007` negotiates `X25519MLKEM768`. Today it offers only X25519, so recorded backup traffic is open to harvest now, decrypt later.
+- **Why deferred:** a major PBS upgrade on the backup target needs the owner and a maintenance window.
+- **Unblock:** the owner approves the upgrade. After it, `openssl s_client -connect pbs.local.bigd.no:8007 -groups X25519MLKEM768` must show the hybrid group, and one backup and one restore must pass.
+- **Where:** `terraform/proxmox/pbs/`, `docs/platform/post-quantum/README.md`.
+
+### Synology DSM and SSH have no post-quantum key exchange
+- **What:** DSM `:5001` and SSH to the NAS negotiate only classical groups (X25519, curve25519).
+- **Why deferred:** DSM ships its own OpenSSH 8.2 and TLS stack. Only a Synology update can fix it.
+- **Unblock:** a DSM release with OpenSSL 3.5 or OpenSSH 10. Check again with the commands in `docs/platform/post-quantum/README.md`.
+- **Where:** DSM, `docs/platform/post-quantum/README.md`.
+
 ### Immutable snapshots for the k8s-volumes share
 - **What:** decide if `k8s-volumes` gets immutable Btrfs snapshots like `k8s-backups`, and data checksumming. Synology allows checksumming only on a new share.
 - **Why deferred:** the backup work shipped with this question open. The backups themselves are protected on `k8s-backups`.
@@ -47,6 +65,18 @@ Known gaps that the team agreed to leave for later. Each entry has four parts: *
 - **Where:** `terraform/unifi/network/networks.tf` (`unifi_network.trusted`), `k8s/talos/infra/cilium/`.
 
 ## Platform
+
+### Post-quantum readiness is not monitored
+- **What:** a probe that reports per endpoint whether the TLS handshake negotiates `X25519MLKEM768`, and a critical alert when a safe endpoint falls back to a classical group. Today the inventory is a manual check.
+- **Why deferred:** blackbox-exporter reports the TLS version and cipher but not the group, so the probe is a new component (an OpenSSL 3.5 CronJob). It needs a plan first.
+- **Unblock:** a plan page for the probe, the panel and the alert, approved by the owner.
+- **Where:** `k8s/talos/infra/blackbox-exporter/`, `docs/platform/post-quantum/README.md`.
+
+### Certificates still use classical signatures
+- **What:** move certificates to ML-DSA or hybrid signatures. Every certificate in the inventory is RSA, ECDSA or Ed25519.
+- **Why deferred:** no public CA issues ML-DSA certificates, and Let's Encrypt has no date. Signatures only need to be safe when they are checked, so this is less urgent than key exchange.
+- **Unblock:** a public CA and cert-manager support for ML-DSA certificates.
+- **Where:** `k8s/talos/infra/cert-manager/`, `docs/platform/post-quantum/README.md`.
 
 ### Non-root image for verksted
 - **What:** replace the `verksted-restricted` exception on the app image with an image that starts as non-root and drops all capabilities. The `docker:*-dind` sidecar keeps its exception.
