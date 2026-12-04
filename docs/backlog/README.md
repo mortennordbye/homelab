@@ -4,6 +4,12 @@ Known gaps that the team agreed to leave for later. Each entry has four parts: *
 
 ## Backups & monitoring
 
+### NAS Volume 1 is about 80 percent full
+- **What:** add a fourth drive to Storage Pool 1 and expand Volume 1. The DS1522+ has two free bays. Use the same model as the pool (Toshiba `MG10ACA20TE`, 20 TB) or a larger one. This adds about 18 TB. Before the purchase, check the Recycle Bins and Btrfs snapshots on `shared-data`, `k8s-volumes` and `k8s-backups`, and the `archived-*` folders under `/volume1/k8s-volumes/talos`.
+- **Why deferred:** the drive costs about 10,000 NOK. Tdarr cannot free much more space: seeding files stay, and only about 1.3 TB of H.264 remuxes that no longer seed are left. Tdarr skips them on purpose.
+- **Unblock:** the owner buys the drive. Until then, `NasVolumeFillingUp` and `PersistentVolumeFillingUp` fire on each large download batch. All PVCs on `shared-data` report the whole volume.
+- **Where:** DSM Storage Manager, `docs/apps/media-stack/README.md` (Tdarr), the NAS alert rules in `k8s/talos/infra/kube-prometheus-stack/`.
+
 ### Immutable snapshots for the k8s-volumes share
 - **What:** decide if `k8s-volumes` gets immutable Btrfs snapshots like `k8s-backups`, and data checksumming. Synology allows checksumming only on a new share.
 - **Why deferred:** the backup work shipped with this question open. The backups themselves are protected on `k8s-backups`.
