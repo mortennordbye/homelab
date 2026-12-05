@@ -95,6 +95,16 @@ spec:
                 secretKeyRef:
                   name: logeverylift-secret
                   key: GARMIN_KEY_ENCRYPTION_KEY
+            # Web push. All three or none (logeverylift src/lib/env.ts).
+            - name: VAPID_PUBLIC_KEY
+              value: "BDdXKy0dY4laSr1S9u7GWub2L-mXWc3GvlzzeSdo7ZEGzAmstfa7ChdOE3XjLxbXSDXvN39553pSZQxDu5bX2XA"
+            - name: VAPID_SUBJECT
+              value: "https://logeverylift.com"
+            - name: VAPID_PRIVATE_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: logeverylift-secret
+                  key: VAPID_PRIVATE_KEY
           readinessProbe:
             httpGet:
               path: /api/health
