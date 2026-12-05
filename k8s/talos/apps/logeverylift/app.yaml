@@ -105,6 +105,12 @@ spec:
                 secretKeyRef:
                   name: logeverylift-secret
                   key: VAPID_PRIVATE_KEY
+            # The adaptive coach. Without it the coach is off.
+            - name: ANTHROPIC_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: logeverylift-secret
+                  key: ANTHROPIC_API_KEY
           readinessProbe:
             httpGet:
               path: /api/health
