@@ -66,7 +66,7 @@ jobs:
         run: node scripts/render-status-card.mjs
 
       - name: Publish to status-data branch
-        uses: crazy-max/ghaction-github-pages@1d6ee9b181a81033a16bd707a1401afa978daab4 # v5
+        uses: crazy-max/ghaction-github-pages@80cf0dddcbee30a0e5f9da6af0402c3aef8d1856 # v5
         with:
           target_branch: status-data
           build_dir: dist
@@ -124,7 +124,7 @@ jobs:
         run: node scripts/render-star-history.mjs
 
       - name: Publish to stars-data branch
-        uses: crazy-max/ghaction-github-pages@1d6ee9b181a81033a16bd707a1401afa978daab4 # v5
+        uses: crazy-max/ghaction-github-pages@80cf0dddcbee30a0e5f9da6af0402c3aef8d1856 # v5
         with:
           target_branch: stars-data
           build_dir: dist
