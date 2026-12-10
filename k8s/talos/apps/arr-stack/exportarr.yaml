@@ -109,6 +109,8 @@ spec:
               value: "9707"
             - name: URL
               value: "http://sonarr:8989"
+            - name: ENABLE_ADDITIONAL_METRICS
+              value: "true"
             - name: APIKEY
               valueFrom:
                 secretKeyRef:
