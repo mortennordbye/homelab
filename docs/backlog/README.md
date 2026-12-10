@@ -46,12 +46,6 @@ Known gaps that the team agreed to leave for later. Each entry has four parts: *
 - **Unblock:** the owner confirms the key and the UPS, and runs one test restore from DSM. A staleness check needs a DSM API credential in Bitwarden.
 - **Where:** `docs/platform/backups/restore.md`, `docs/platform/backups/README.md`, `k8s/talos/infra/backup-check/`, `scripts/backup-secrets.sh`, DSM Hyper Backup.
 
-### Grafana Git Sync down until 13.3.1
-- **What:** upgrade Grafana to 13.3.1, remove the temporary dashboard copies, and check that Git Sync restores them. GitHub rejects the `nanogit/0` User-Agent. Grafana reports this as `secure.token: not authorized` and skips the sync, so changes under `grafana/` do not reach Grafana.
-- **Why deferred:** the fix is not released. Until then the 7 dashboards are imported through the API into the `homelab-temp` folder. They do not follow `main` and cannot save back to git.
-- **Unblock:** Grafana 13.3.1 ([issue](https://github.com/grafana/grafana/issues/136913), [fix](https://github.com/grafana/grafana/pull/136929)). Roll it out and delete the `homelab-temp` folder and its dashboards. Then confirm that the `homelab` Repository is healthy, that the dashboards are back in the Homelab folder, and that SPOG has no Live architecture row. Delete `homelab-temp` only after the new version runs, so the dashboards are missing for the shortest time.
-- **Where:** Grafana image tag in `k8s/talos/infra/kube-prometheus-stack/`, `k8s/talos/infra/kube-prometheus-stack/git-sync.yaml`, `grafana/`.
-
 ### Camera zone reaches the whole gateway
 - **What:** the `Camera` zone keeps the controller default toward the Gateway zone (allow all), so a hacked camera reaches the console UI, SSH and DNS on `10.3.30.1`. Allow only DHCP, DNS, NTP and the Protect ports, then block and log the rest.
 - **Why deferred:** the Protect ports a G6 Instant uses were not measured. A wrong rule stops recording.
