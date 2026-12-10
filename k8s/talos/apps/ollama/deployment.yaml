@@ -31,6 +31,9 @@ spec:
                     operator: In
                     values:
                       - hyper3
+                  # The 8Gi limit is more than a control-plane VM has: a loaded model OOM-kills kube-apiserver.
+                  - key: node-role.kubernetes.io/control-plane
+                    operator: DoesNotExist
       securityContext:
         runAsNonRoot: true
         runAsUser: 1000
