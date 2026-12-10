@@ -122,9 +122,15 @@ Check: `stoppedUP` or `missingFiles` in qBittorrent's torrent list should be emp
 ## Release filters
 
 The goal is media that plays correctly, not the highest quality tier. Recyclarr
-(`k8s/talos/apps/arr-stack/recyclarr.yaml`) runs every night. It syncs TRaSH custom
-formats and scores into the `HD - 720p/1080p` profile in Sonarr and Radarr, and into
-the `Any` profile in Sonarr. Radarr 4K is not managed.
+(`k8s/talos/apps/arr-stack/recyclarr.yaml`) runs as a server and syncs every night at
+04:30 (`settings.yml` in the same ConfigMap). It syncs TRaSH custom formats and scores
+into the `HD - 720p/1080p` profile in Sonarr and Radarr, and into the `Any` profile in
+Sonarr. Radarr 4K is not managed.
+
+- Run a sync by hand: `kubectl -n arr-stack exec deploy/recyclarr -- recyclarr sync`.
+  Add `--preview` to see the changes first.
+- A config error stops the server at start, so the pod does not become ready.
+- The sync state is on the `recyclarr-config` PVC.
 
 | Score | Custom formats | Effect |
 | ----- | -------------- | ------ |
