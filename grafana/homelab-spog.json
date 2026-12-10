@@ -15235,6 +15235,166 @@
           ]
         },
         {
+          "id": 9216,
+          "type": "stat",
+          "title": "Movies by resolution",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "gridPos": {
+            "h": 4,
+            "w": 12,
+            "x": 0,
+            "y": 42
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "none",
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "text",
+                    "value": null
+                  }
+                ]
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "colorMode": "value",
+            "graphMode": "none",
+            "justifyMode": "auto",
+            "orientation": "horizontal",
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "fields": "",
+              "values": false
+            },
+            "textMode": "value_and_name",
+            "text": {
+              "titleSize": 14,
+              "valueSize": 22
+            }
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+              },
+              "expr": "sum(radarr_movie_quality_total{quality=~\".*2160p.*\"})",
+              "instant": true,
+              "legendFormat": "4K",
+              "refId": "A"
+            },
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+              },
+              "expr": "sum(radarr_movie_quality_total{quality=~\".*1080p.*\"})",
+              "instant": true,
+              "legendFormat": "2K",
+              "refId": "B"
+            },
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+              },
+              "expr": "sum(radarr_movie_quality_total{quality=~\".*720p.*\"})",
+              "instant": true,
+              "legendFormat": "HD",
+              "refId": "C"
+            }
+          ]
+        },
+        {
+          "id": 9217,
+          "type": "stat",
+          "title": "Episodes by resolution",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "gridPos": {
+            "h": 4,
+            "w": 12,
+            "x": 12,
+            "y": 42
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "none",
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "text",
+                    "value": null
+                  }
+                ]
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "colorMode": "value",
+            "graphMode": "none",
+            "justifyMode": "auto",
+            "orientation": "horizontal",
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "fields": "",
+              "values": false
+            },
+            "textMode": "value_and_name",
+            "text": {
+              "titleSize": 14,
+              "valueSize": 22
+            }
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+              },
+              "expr": "sum(sonarr_episode_quality_total{quality=~\".*2160p.*\"})",
+              "instant": true,
+              "legendFormat": "4K",
+              "refId": "A"
+            },
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+              },
+              "expr": "sum(sonarr_episode_quality_total{quality=~\".*1080p.*\"})",
+              "instant": true,
+              "legendFormat": "2K",
+              "refId": "B"
+            },
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+              },
+              "expr": "sum(sonarr_episode_quality_total{quality=~\".*720p.*\"})",
+              "instant": true,
+              "legendFormat": "HD",
+              "refId": "C"
+            }
+          ]
+        },
+        {
           "id": 9210,
           "type": "timeseries",
           "title": "Queue size",
@@ -15246,7 +15406,7 @@
             "h": 8,
             "w": 12,
             "x": 0,
-            "y": 42
+            "y": 46
           },
           "fieldConfig": {
             "defaults": {
@@ -15307,7 +15467,7 @@
             "h": 8,
             "w": 12,
             "x": 12,
-            "y": 42
+            "y": 46
           },
           "fieldConfig": {
             "defaults": {
@@ -15377,7 +15537,7 @@
             "h": 8,
             "w": 12,
             "x": 0,
-            "y": 50
+            "y": 54
           },
           "fieldConfig": {
             "defaults": {
@@ -15447,7 +15607,7 @@
             "h": 8,
             "w": 12,
             "x": 12,
-            "y": 50
+            "y": 54
           },
           "fieldConfig": {
             "defaults": {
@@ -15508,7 +15668,7 @@
             "h": 8,
             "w": 12,
             "x": 0,
-            "y": 58
+            "y": 62
           },
           "fieldConfig": {
             "defaults": {
@@ -15569,7 +15729,7 @@
             "h": 8,
             "w": 12,
             "x": 12,
-            "y": 58
+            "y": 62
           },
           "fieldConfig": {
             "defaults": {
