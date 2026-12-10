@@ -239,12 +239,6 @@ Known gaps that the team agreed to leave for later. Each entry has four parts: *
 
 ## Cluster / infra
 
-### Talos admin client certificate expires 2026-12-29
-- **What:** renew the Talos admin client certificate with a `terraform apply` of `terraform/proxmox/hyper-cluster/k8s/talos`. The certificate in `talosconfig` (`O=os:admin`) is valid until 2026-12-29 15:01 UTC. After that, `talosctl` and the Talos resources in Terraform cannot reach the nodes. The plan already renews it: `talos_machine_secrets.cluster` gets a new client configuration, and every resource that uses it updates (1 to add, 9 to change, 1 to destroy). That includes `talos_machine_configuration_apply` on all 6 nodes, whose machine config shows as `known after apply`.
-- **Why deferred:** the apply touches all 6 nodes, and an apply needs the owner's yes.
-- **Unblock:** the owner approves the apply. Take an etcd snapshot first, apply, then check that `talosctl version` works with the new `talosconfig`, that all nodes are Ready, and that no node rebooted.
-- **Where:** `terraform/proxmox/hyper-cluster/k8s/talos/`, `talosconfig` (gitignored).
-
 ### Cap CPU turbo on the Proxmox hosts if the fans stay loud
 - **What:** `cpu.tf` sets the `powersave` governor with `balance_power`, which lowered the average CPU temperature 5-12 °C. Cores still burst to full turbo (3.8-4.0 GHz) when work queues, and the fans follow. A turbo cap, for example `intel_pstate/max_perf_pct` at 60 on hyper1 and hyper3, would keep them near 50-55 °C without the spikes.
 - **Why deferred:** the user chose to accept the current noise first. A cap slows heavy jobs (tdarr, Plex CPU transcodes) up to about 40% at peak. hyper2 has only 6 threads and was 79% busy after the governor change, so a cap there can saturate its control plane and worker.
