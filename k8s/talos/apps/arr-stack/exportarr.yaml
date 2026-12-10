@@ -151,9 +151,12 @@ spec:
     matchLabels:
       app: exportarr-sonarr
   endpoints:
+    # ENABLE_ADDITIONAL_METRICS reads every series on each scrape (about 30s).
+    # Keep the timeout above that, or the target goes down.
     - port: metrics
       path: /metrics
-      interval: 30s
+      interval: 2m
+      scrapeTimeout: 110s
 ---
 apiVersion: v1
 kind: Service
