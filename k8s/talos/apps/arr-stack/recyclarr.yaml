@@ -83,75 +83,151 @@ data:
             assign_scores_to:
               - name: HD - 720p/1080p
                 score: -2000
+  settings.yml: |
+    server:
+      schedule:
+        cron: "30 4 * * *"
 ---
-apiVersion: batch/v1
-kind: CronJob
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: recyclarr-api-key
+  namespace: arr-stack
+spec:
+  refreshInterval: 1h
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: bitwarden-secretsmanager
+  target:
+    name: recyclarr-api-key
+    creationPolicy: Owner
+  data:
+    - secretKey: RECYCLARR_API_KEY
+      remoteRef:
+        key: fe5f206b-9e3a-4582-9e95-b51c012a107c
+        conversionStrategy: Default
+        decodingStrategy: None
+        metadataPolicy: None
+---
+# Sync state (server.db) lives here, so a restart does not lose it.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: recyclarr-config
+  namespace: arr-stack
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: proxmox-local
+  resources:
+    requests:
+      storage: 1Gi
+---
+apiVersion: apps/v1
+kind: Deployment
 metadata:
   name: recyclarr
   namespace: arr-stack
+  annotations:
+    # subPath mounts do not follow ConfigMap edits, so restart on change.
+    reloader.stakater.com/auto: "true"
 spec:
-  schedule: "30 4 * * *"
-  timeZone: Europe/Oslo
-  concurrencyPolicy: Forbid
-  startingDeadlineSeconds: 3600
-  successfulJobsHistoryLimit: 1
-  failedJobsHistoryLimit: 1
-  jobTemplate:
+  replicas: 1
+  # Recreate: RWO PVC, and the server holds a lock file in /config.
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: recyclarr
+  template:
+    metadata:
+      labels:
+        app: recyclarr
     spec:
-      backoffLimit: 0
-      activeDeadlineSeconds: 900
-      template:
-        metadata:
-          labels:
-            app: recyclarr
-        spec:
-          restartPolicy: Never
-          enableServiceLinks: false
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: recyclarr
+          image: ghcr.io/recyclarr/recyclarr:9.0.0
+          env:
+            - name: TZ
+              value: Europe/Oslo
+            - name: RECYCLARR_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: recyclarr-api-key
+                  key: RECYCLARR_API_KEY
+            - name: SONARR_APIKEY
+              valueFrom:
+                secretKeyRef:
+                  name: exportarr-api-keys
+                  key: SONARR_APIKEY
+            - name: RADARR_APIKEY
+              valueFrom:
+                secretKeyRef:
+                  name: exportarr-api-keys
+                  key: RADARR_APIKEY
+          ports:
+            - containerPort: 7983
+              name: management
           securityContext:
-            runAsNonRoot: true
-            runAsUser: 1000
-            runAsGroup: 1000
-            seccompProfile:
-              type: RuntimeDefault
-          containers:
-            - name: recyclarr
-              image: ghcr.io/recyclarr/recyclarr:8.8.1
-              args:
-                - sync
-              env:
-                - name: SONARR_APIKEY
-                  valueFrom:
-                    secretKeyRef:
-                      name: exportarr-api-keys
-                      key: SONARR_APIKEY
-                - name: RADARR_APIKEY
-                  valueFrom:
-                    secretKeyRef:
-                      name: exportarr-api-keys
-                      key: RADARR_APIKEY
-              securityContext:
-                allowPrivilegeEscalation: false
-                capabilities:
-                  drop:
-                    - ALL
-              resources:
-                requests:
-                  cpu: 50m
-                  memory: 128Mi
-                limits:
-                  memory: 512Mi
-              volumeMounts:
-                - name: config
-                  mountPath: /config
-                - name: recyclarr-config
-                  mountPath: /config/recyclarr.yml
-                  subPath: recyclarr.yml
-          volumes:
+            readOnlyRootFilesystem: true
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              memory: 512Mi
+          # No port opens until the first TRaSH guide download is done.
+          startupProbe:
+            httpGet:
+              path: /livez
+              port: management
+            periodSeconds: 10
+            failureThreshold: 30
+          livenessProbe:
+            httpGet:
+              path: /livez
+              port: management
+            periodSeconds: 60
+            timeoutSeconds: 10
+            failureThreshold: 5
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: management
+            periodSeconds: 20
+            timeoutSeconds: 10
+          volumeMounts:
             - name: config
-              emptyDir: {}
+              mountPath: /config
+            - name: tmp
+              mountPath: /tmp
             - name: recyclarr-config
-              configMap:
-                name: recyclarr-config
+              mountPath: /config/recyclarr.yml
+              subPath: recyclarr.yml
+            - name: recyclarr-config
+              mountPath: /config/settings.yml
+              subPath: settings.yml
+      volumes:
+        - name: config
+          persistentVolumeClaim:
+            claimName: recyclarr-config
+        - name: tmp
+          emptyDir: {}
+        - name: recyclarr-config
+          configMap:
+            name: recyclarr-config
 ---
 apiVersion: "cilium.io/v2"
 kind: CiliumNetworkPolicy
@@ -192,7 +268,7 @@ spec:
         - ports:
             - port: "7878"
               protocol: TCP
-    # Recyclarr clones the TRaSH guide and its templates on every run.
+    # The server downloads the TRaSH guide at start and before each sync.
     - toFQDNs:
         - matchName: github.com
       toPorts:
