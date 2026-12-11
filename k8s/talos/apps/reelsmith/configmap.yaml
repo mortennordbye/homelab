@@ -36,9 +36,16 @@ data:
   # so a fourth platform registration needs no edit here. A brand that matches
   # no account freezes the sweep instead of deleting slots. One a day for the
   # second identity, which has one episode and no measured cadence yet.
+  #
+  # kind=trial is a lane of its own: it publishes only trial reposts, which are
+  # past winners posted again as Instagram Trial Reels for non-followers. It
+  # applies to the brand's Instagram destination only. The other slots never
+  # take a trial. Gateway 0.0.199 or later reads kind=; an older one refuses it
+  # at boot.
   GATEWAY_SLOTS: |
     08:10 Europe/Oslo jitter=15 brand=thenightlybuild
     12:10 Europe/Oslo jitter=15 brand=thenightlybuild
+    16:10 Europe/Oslo jitter=15 brand=thenightlybuild kind=trial
     08:10 Europe/Oslo jitter=15 brand=thewholequote
 
   # Named zone, not an offset, so slots keep their local hour across DST.
