@@ -94,14 +94,24 @@ spec:
 
         # Everything is healthy and there is nothing to post: the one
         # failure no other alert can see.
+        #
+        # Two kinds of empty slot are left out on purpose. dumbrenders videos
+        # are made by hand and queued with --adopt, so an empty day is normal.
+        # The kind=trial lane has no daily job filling it yet; take
+        # kind!="trial" out of this rule once it has one. Gateway 0.0.203 or
+        # later sets these labels. Keep namespace in the sum: Alertmanager
+        # routes reelsmith warnings to Discord on that label alone.
         - alert: ReelsmithQueueStarved
-          expr: increase(reelsmith_slots_starved_total[6h]) > 0
+          expr: |
+            sum by (namespace, brand, platform) (
+              increase(reelsmith_slots_starved_total{brand!="dumbrenders", kind!="trial"}[6h])
+            ) > 0
           for: 5m
           labels:
             severity: warning
           annotations:
             runbook_url: https://docs.nordbye.it/apps/reelsmith/#alerts
-            summary: 'reelsmith had {{ $value | printf "%.0f" }} slot(s) come due with nothing approved'
+            summary: 'reelsmith {{ $labels.brand }} {{ $labels.platform }} had {{ $value | printf "%.0f" }} slot(s) come due with nothing approved'
             description: |
               Render and enqueue a batch, or approve what is already queued, at reelsmith.local.bigd.no.
 
