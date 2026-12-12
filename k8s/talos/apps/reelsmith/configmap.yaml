@@ -37,7 +37,8 @@ data:
   # no account freezes the sweep instead of deleting slots. One a day for the
   # second identity, which has one episode and no measured cadence yet. One a
   # day for the third, dumbrenders, whose videos are made by hand and queued
-  # with --adopt and --enqueue. A day with nothing queued is skipped.
+  # with --adopt and --enqueue. A day with nothing queued is skipped. Its slot
+  # is kind=trial: IG_TRIAL=true in its .env queues every Reel as a trial.
   #
   # kind=trial is a lane of its own: it publishes only trial reposts, which are
   # past winners posted again as Instagram Trial Reels for non-followers. It
@@ -49,7 +50,7 @@ data:
     12:10 Europe/Oslo jitter=15 brand=thenightlybuild
     16:10 Europe/Oslo jitter=15 brand=thenightlybuild kind=trial
     08:10 Europe/Oslo jitter=15 brand=thewholequote
-    08:10 Europe/Oslo jitter=15 brand=dumbrenders
+    08:10 Europe/Oslo jitter=15 brand=dumbrenders kind=trial
 
   # Named zone, not an offset, so slots keep their local hour across DST.
   GATEWAY_DEFAULT_TIMEZONE: "Europe/Oslo"
