@@ -6,17 +6,17 @@
 # supported modern shape — older monolithic imports still work but emit
 # deprecation warnings.
 
-langchain==1.5.2
+langchain==1.5.3
 langchain-classic==1.1.0
 langchain-community==0.4.2
 langchain-text-splitters==1.2.0
-langchain-openai==1.8.7
+langchain-openai==1.8.8
 langchain-chroma==1.2.0
 
 # Vector store + parsers.
 # chromadb is pulled in transitively by langchain-chroma; pinning it directly
 # led to a resolver conflict (langchain-chroma 0.2.4 needs chromadb>=1.0.9).
-pypdf==7.3.0
+pypdf==7.3.1
 docx2txt==0.9
 
 # Sparse retrieval
@@ -27,7 +27,7 @@ tiktoken==0.14.0
 
 # Web UI — FastAPI + Jinja templates served by uvicorn. Started by `make web`,
 # not pulled in by the CLI path. python-multipart is required for form posts.
-fastapi==0.165.2
+fastapi==0.166.0
 uvicorn[standard]==0.56.0
 jinja2==3.1.6
 python-multipart==0.0.34
