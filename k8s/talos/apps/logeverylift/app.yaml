@@ -128,7 +128,9 @@ spec:
           resources:
             requests:
               memory: "128Mi"
-              cpu: "100m"
+              # Node shares CPU by request when the node is busy. At 100m a page
+              # render waited for CPU: in traces a 1.5 ms query took 10 to 20 ms.
+              cpu: "500m"
             # No CPU limit: CFS throttling stalls request handling in 100ms steps.
             limits:
               memory: "512Mi"
