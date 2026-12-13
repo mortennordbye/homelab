@@ -89,7 +89,7 @@ spec:
                   memory: 1Gi
             # The dumps are root-only on the NAS. Copy them and chown to the postgres uid (70).
             - name: stage-dumps
-              image: docker.io/library/alpine:3.24
+              image: docker.io/library/alpine:3.25
               command:
                 - /bin/sh
                 - -ec
@@ -173,7 +173,7 @@ spec:
               resources: *pg-resources
           containers:
             - name: done
-              image: docker.io/library/alpine:3.24
+              image: docker.io/library/alpine:3.25
               command:
                 - echo
                 - restore test passed

@@ -128,7 +128,7 @@ spec:
               type: RuntimeDefault
           containers:
             - name: check
-              image: docker.io/library/alpine:3.24
+              image: docker.io/library/alpine:3.25
               command:
                 - /bin/sh
                 - -ec
@@ -186,7 +186,7 @@ spec:
               type: RuntimeDefault
           containers:
             - name: check
-              image: docker.io/library/alpine:3.24
+              image: docker.io/library/alpine:3.25
               command:
                 - /bin/sh
                 - -ec
