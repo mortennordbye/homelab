@@ -1,5 +1,11 @@
 [
   {
+    "title": "CKS: Certified Kubernetes Security Specialist",
+    "issuer": "The Linux Foundation",
+    "date": "Dec 2026",
+    "url": "https://www.credly.com/badges/5fadd216-54e2-45b3-b65f-d0494119a355"
+  },
+  {
     "title": "Claude Certified Architect – Foundations",
     "issuer": "Anthropic",
     "date": "Oct 2026",
@@ -51,7 +57,7 @@
     "title": "CKA: Certified Kubernetes Administrator",
     "issuer": "The Linux Foundation",
     "date": "Jan 2024",
-    "url": "https://www.credly.com/badges/1a6403cf-525e-45ad-9b2e-a2260cb14c49"
+    "url": "https://www.credly.com/badges/f5ec351f-bdf8-460e-b17f-04108ec59ecf"
   },
   {
     "title": "LFS458: Kubernetes Administration",

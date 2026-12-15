@@ -105,7 +105,7 @@ const nextConfig: NextConfig = {
       // The scanned certificates were replaced by their Credly badges. Both old
       // paths are still indexed and linked from outside, so they must not 404.
       ...[
-        ["CKA", "1a6403cf-525e-45ad-9b2e-a2260cb14c49"],
+        ["CKA", "f5ec351f-bdf8-460e-b17f-04108ec59ecf"],
         ["LFS458", "4458ac0e-4dd7-46ca-861a-46f1a78847b3"],
       ].flatMap(([file, badge]) =>
         [`/pdf/${file}.pdf`, `/assets/pdf/${file}.pdf`].map((source) => ({
