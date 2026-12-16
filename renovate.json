@@ -50,7 +50,7 @@
   "customDatasources": {
     "grafana-plugins": {
       "defaultRegistryUrlTemplate": "https://grafana.com/api/plugins/{{packageName}}/versions",
-      "transformTemplates": ["{\"releases\": items.{\"version\": version}}"]
+      "transformTemplates": ["{\"releases\": items.{\"version\": version, \"releaseTimestamp\": createdAt}}"]
     }
   },
   "packageRules": [
@@ -252,6 +252,32 @@
       "extractVersion": "^v(?<version>\\d+\\.\\d+\\.\\d+)\\.\\d+$"
     },
     {
+      "description": "jq tags its GitHub releases jq-1.2.3. Same reason as the ghcr rules above.",
+      "matchDatasources": ["docker"],
+      "matchPackageNames": ["ghcr.io/jqlang/jq"],
+      "overrideDatasource": "github-releases",
+      "overridePackageName": "jqlang/jq",
+      "extractVersion": "^jq-(?<version>.+)$"
+    },
+    {
+      "description": "registry.k8s.io gives no release dates either.",
+      "matchDatasources": ["docker"],
+      "matchPackageNames": ["registry.k8s.io/kubectl"],
+      "overrideDatasource": "github-releases",
+      "overridePackageName": "kubernetes/kubernetes"
+    },
+    {
+      "description": "kubectl may be one minor ahead of the cluster, not two. Raise the cap with the cluster minor.",
+      "matchDepNames": ["registry.k8s.io/kubectl"],
+      "allowedVersions": "<1.38"
+    },
+    {
+      "description": "The CNPG postgres image has no dated source. Unknown age counts as old enough: Postgres minors are scheduled security releases.",
+      "matchDatasources": ["docker"],
+      "matchPackageNames": ["ghcr.io/cloudnative-pg/postgresql"],
+      "minimumReleaseAgeBehaviour": "timestamp-optional"
+    },
+    {
       "description": "overrideDatasource makes the group rules above (matchDatasources docker) skip these images when Renovate checks release age, so the window is set here again by depName. Keep the days equal to the image's group.",
       "matchDepNames": [
         "ghcr.io/open-webui/open-webui",
@@ -271,7 +297,9 @@
         "ghcr.io/linuxserver/radarr",
         "ghcr.io/linuxserver/prowlarr",
         "ghcr.io/unpoller/unpoller",
-        "ghcr.io/natrontech/pbs-exporter"
+        "ghcr.io/natrontech/pbs-exporter",
+        "ghcr.io/jqlang/jq",
+        "registry.k8s.io/kubectl"
       ],
       "minimumReleaseAge": "7 days"
     },
