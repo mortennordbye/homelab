@@ -34,7 +34,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: audiobookshelf
-          image: ghcr.io/advplyr/audiobookshelf:2.38.0
+          image: ghcr.io/advplyr/audiobookshelf:2.39.0
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 80
