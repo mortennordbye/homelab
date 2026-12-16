@@ -235,7 +235,7 @@ on Cloudflare and posts to the same Discord channel directly, as `[WATCHDOG] DOW
 
 To test the heartbeat path without silencing other alerts, add an Alertmanager silence
 on `alertname=Watchdog` for 25 minutes (`amtool silence add alertname=Watchdog
---duration=25m` in the alertmanager container). The Worker posts DOWN about 15 minutes
+--duration=25m --alertmanager.url=http://localhost:9093` in the alertmanager container). The Worker posts DOWN about 15 minutes
 after the last heartbeat, and UP within minutes after the silence expires. The Worker's
 state is in its KV namespace, keys `heartbeat` and `state:heartbeat`.
 
