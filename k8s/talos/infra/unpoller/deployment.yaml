@@ -26,7 +26,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: unpoller
-          image: ghcr.io/unpoller/unpoller:v5.2.8
+          image: ghcr.io/unpoller/unpoller:v5.12.0
           args:
             - --config
             - /etc/unpoller-config/up.conf
