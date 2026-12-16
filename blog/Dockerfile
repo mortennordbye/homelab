@@ -1,7 +1,7 @@
 # --- Stage 1: Build the Site ---
 # Pinned to the version Northlight is tested against (HUGO_IMAGE in its
 # Makefile); the theme declares min_version = 0.164.0.
-FROM ghcr.io/gohugoio/hugo:v0.172.2@sha256:aa7978ae2fee64f9280de889c9a74ad79681e048c0ffdd0f55980375b4588275 AS builder
+FROM ghcr.io/gohugoio/hugo:v0.172.3@sha256:9a16babd604d23ada7858b9171a4d7d9c5c74c468c71548ba84ef6f4a8b7c050 AS builder
 
 # The image runs as uid 1000; the build writes to /src and /target, both owned by
 # root after COPY.
