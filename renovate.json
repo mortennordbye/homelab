@@ -152,7 +152,7 @@
       "groupName": "K8s Apps",
       "groupSlug": "k8s-apps",
       "automerge": true,
-      "minimumReleaseAge": "14 days",
+      "minimumReleaseAge": "7 days",
       "addLabels": ["k8s-apps"]
     },
     {
@@ -163,7 +163,7 @@
       "groupName": "Arr Stack",
       "groupSlug": "arr-stack",
       "automerge": true,
-      "minimumReleaseAge": "14 days",
+      "minimumReleaseAge": "7 days",
       "addLabels": ["arr-stack"]
     },
     {
@@ -174,7 +174,7 @@
       "groupName": "Plex Media Stack",
       "groupSlug": "plex-stack",
       "automerge": true,
-      "minimumReleaseAge": "14 days",
+      "minimumReleaseAge": "7 days",
       "addLabels": ["plex"]
     },
     {
@@ -269,12 +269,7 @@
         "ghcr.io/linuxserver/tautulli",
         "ghcr.io/linuxserver/sonarr",
         "ghcr.io/linuxserver/radarr",
-        "ghcr.io/linuxserver/prowlarr"
-      ],
-      "minimumReleaseAge": "14 days"
-    },
-    {
-      "matchDepNames": [
+        "ghcr.io/linuxserver/prowlarr",
         "ghcr.io/unpoller/unpoller",
         "ghcr.io/natrontech/pbs-exporter"
       ],
