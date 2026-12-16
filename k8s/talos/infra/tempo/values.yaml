@@ -1,4 +1,6 @@
 tempo:
+  # The chart pins an older image. Renovate keeps this tag current.
+  tag: 2.10.11 # renovate: docker=docker.io/grafana/tempo
   reportingEnabled: false
   retention: 24h
   # OTLP-only: Traefik pushes OTLP gRPC. Drop the jaeger/zipkin/opencensus receivers.

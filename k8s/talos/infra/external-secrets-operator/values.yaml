@@ -1,5 +1,8 @@
 bitwarden-sdk-server:
   enabled: true
+  # The chart pins an older image. Renovate keeps this tag current.
+  image:
+    tag: v0.8.1 # renovate: docker=ghcr.io/external-secrets/bitwarden-sdk-server
   # The server reads its TLS cert into memory at startup and never reloads it.
   # After a cert-manager renewal of bitwarden-tls-certs the pod serves the old
   # cert while ESO trusts the new CA, and every ExternalSecret fails with x509.
