@@ -55,7 +55,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: sonarr
-          image: ghcr.io/linuxserver/sonarr:4.0.19
+          image: ghcr.io/linuxserver/sonarr:4.0.20
           securityContext:
             allowPrivilegeEscalation: false
           ports:
