@@ -1,3 +1,7 @@
+# The chart pins an older image. Renovate keeps this tag current.
+images:
+  tag: 0.16.1 # renovate: docker=ghcr.io/kedacore/http-add-on-operator
+
 interceptor:
   replicas:
     min: 2

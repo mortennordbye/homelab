@@ -208,7 +208,8 @@
         "ghcr.io/unpackerr/unpackerr",
         "ghcr.io/unpoller/unpoller",
         "ghcr.io/autobrr/qui",
-        "ghcr.io/natrontech/pbs-exporter"
+        "ghcr.io/natrontech/pbs-exporter",
+        "ghcr.io/external-secrets/bitwarden-sdk-server"
       ],
       "overrideDatasource": "github-releases",
       "overridePackageName": "{{{replace 'ghcr.io/' '' packageName}}}"
@@ -223,6 +224,20 @@
       ],
       "overrideDatasource": "github-releases",
       "overridePackageName": "{{{replace 'ghcr.io/' '' packageName}}}",
+      "extractVersion": "^v(?<version>.+)$"
+    },
+    {
+      "description": "The tempo chart (1.24.4, the latest) ships Tempo 2.x. Moving to Tempo 3 is a chart decision, not a tag bump.",
+      "matchDepNames": ["docker.io/grafana/tempo"],
+      "matchUpdateTypes": ["major"],
+      "enabled": false
+    },
+    {
+      "description": "One tag covers the operator, interceptor and scaler images.",
+      "matchDatasources": ["docker"],
+      "matchPackageNames": ["ghcr.io/kedacore/http-add-on-operator"],
+      "overrideDatasource": "github-releases",
+      "overridePackageName": "kedacore/http-add-on",
       "extractVersion": "^v(?<version>.+)$"
     },
     {
@@ -299,7 +314,9 @@
         "ghcr.io/unpoller/unpoller",
         "ghcr.io/natrontech/pbs-exporter",
         "ghcr.io/jqlang/jq",
-        "registry.k8s.io/kubectl"
+        "registry.k8s.io/kubectl",
+        "ghcr.io/external-secrets/bitwarden-sdk-server",
+        "ghcr.io/kedacore/http-add-on-operator"
       ],
       "minimumReleaseAge": "7 days"
     },
