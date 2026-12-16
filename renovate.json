@@ -196,6 +196,100 @@
       "minimumReleaseAgeBehaviour": "timestamp-optional"
     },
     {
+      "description": "ghcr.io gives Renovate no release dates, so minimumReleaseAge holds every ghcr tag forever. Take versions and dates from the GitHub release with the same tag; pods still pull from ghcr. The age window also covers the time upstream CI needs to push the image.",
+      "matchDatasources": ["docker"],
+      "matchPackageNames": [
+        "ghcr.io/open-webui/open-webui",
+        "ghcr.io/mealie-recipes/mealie",
+        "ghcr.io/seerr-team/seerr",
+        "ghcr.io/gethomepage/homepage",
+        "ghcr.io/haveagitgat/tdarr",
+        "ghcr.io/flaresolverr/flaresolverr",
+        "ghcr.io/unpackerr/unpackerr",
+        "ghcr.io/unpoller/unpoller",
+        "ghcr.io/autobrr/qui",
+        "ghcr.io/natrontech/pbs-exporter"
+      ],
+      "overrideDatasource": "github-releases",
+      "overridePackageName": "{{{replace 'ghcr.io/' '' packageName}}}"
+    },
+    {
+      "description": "Same as above, for images tagged without the v that the GitHub release has.",
+      "matchDatasources": ["docker"],
+      "matchPackageNames": [
+        "ghcr.io/advplyr/audiobookshelf",
+        "ghcr.io/recyclarr/recyclarr",
+        "ghcr.io/cleanuparr/cleanuparr"
+      ],
+      "overrideDatasource": "github-releases",
+      "overridePackageName": "{{{replace 'ghcr.io/' '' packageName}}}",
+      "extractVersion": "^v(?<version>.+)$"
+    },
+    {
+      "matchDatasources": ["docker"],
+      "matchPackageNames": ["ghcr.io/linuxserver/bazarr"],
+      "overrideDatasource": "github-releases",
+      "overridePackageName": "morpheus65535/bazarr",
+      "extractVersion": "^v(?<version>.+)$"
+    },
+    {
+      "matchDatasources": ["docker"],
+      "matchPackageNames": ["ghcr.io/linuxserver/tautulli"],
+      "overrideDatasource": "github-releases",
+      "overridePackageName": "Tautulli/Tautulli",
+      "extractVersion": "^v(?<version>.+)$"
+    },
+    {
+      "description": "The *arr apps release as v1.2.3.4 and linuxserver tags 1.2.3. Their GitHub pre-releases have no linuxserver tag, so they must stay filtered out.",
+      "matchDatasources": ["docker"],
+      "matchPackageNames": [
+        "ghcr.io/linuxserver/sonarr",
+        "ghcr.io/linuxserver/radarr",
+        "ghcr.io/linuxserver/prowlarr"
+      ],
+      "overrideDatasource": "github-releases",
+      "overridePackageName": "{{{replace 'ghcr.io/linuxserver/' '' packageName}}}/{{{replace 'ghcr.io/linuxserver/' '' packageName}}}",
+      "extractVersion": "^v(?<version>\\d+\\.\\d+\\.\\d+)\\.\\d+$"
+    },
+    {
+      "description": "overrideDatasource makes the group rules above (matchDatasources docker) skip these images when Renovate checks release age, so the window is set here again by depName. Keep the days equal to the image's group.",
+      "matchDepNames": [
+        "ghcr.io/open-webui/open-webui",
+        "ghcr.io/mealie-recipes/mealie",
+        "ghcr.io/seerr-team/seerr",
+        "ghcr.io/gethomepage/homepage",
+        "ghcr.io/haveagitgat/tdarr",
+        "ghcr.io/flaresolverr/flaresolverr",
+        "ghcr.io/unpackerr/unpackerr",
+        "ghcr.io/autobrr/qui",
+        "ghcr.io/advplyr/audiobookshelf",
+        "ghcr.io/recyclarr/recyclarr",
+        "ghcr.io/cleanuparr/cleanuparr",
+        "ghcr.io/linuxserver/bazarr",
+        "ghcr.io/linuxserver/tautulli",
+        "ghcr.io/linuxserver/sonarr",
+        "ghcr.io/linuxserver/radarr",
+        "ghcr.io/linuxserver/prowlarr"
+      ],
+      "minimumReleaseAge": "14 days"
+    },
+    {
+      "matchDepNames": [
+        "ghcr.io/unpoller/unpoller",
+        "ghcr.io/natrontech/pbs-exporter"
+      ],
+      "minimumReleaseAge": "7 days"
+    },
+    {
+      "description": "No GitHub release with the image's tag, so read dates from the Docker Hub mirror. linuxserver re-pushes a version tag on each rebuild, so a plex version passes the age check only after a newer one replaces it.",
+      "matchDatasources": ["docker"],
+      "matchPackageNames": [
+        "ghcr.io/linuxserver/plex",
+        "ghcr.io/esanchezm/prometheus-qbittorrent-exporter"
+      ],
+      "overridePackageName": "{{{replace 'ghcr.io/' 'docker.io/' packageName}}}"
+    },
+    {
       "description": "Grafana plugins installed by the kube-prometheus-stack values: one PR, so they don't each hold an open-PR slot.",
       "matchDatasources": ["custom.grafana-plugins"],
       "matchUpdateTypes": ["minor", "patch"],
@@ -380,7 +474,8 @@
         "ghcr.io/mortennordbye/verksted",
         "ghcr.io/mortennordbye/reelsmith-gateway",
         "ghcr.io/mortennordbye/logeverylift",
-        "ghcr.io/mortennordbye/linkgraph"
+        "ghcr.io/mortennordbye/linkgraph",
+        "ghcr.io/mortennordbye/innestemme"
       ],
       "enabled": false
     },
