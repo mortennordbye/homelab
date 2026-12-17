@@ -20,6 +20,15 @@ spec:
     spec:
       # Agent sessions run kubectl with the projected token; see rbac.yaml.
       serviceAccountName: verksted
+      # dind is privileged, so a session can reach node root. On a control plane that
+      # means the etcd keys.
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: node-role.kubernetes.io/control-plane
+                    operator: DoesNotExist
       containers:
         - name: verksted
           image: ghcr.io/mortennordbye/verksted:0.0.7

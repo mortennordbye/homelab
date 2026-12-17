@@ -45,6 +45,7 @@ Traefik asks Authentik's embedded outpost before each request reaches them.
 | Outline | OIDC, confidential | `docs.local.bigd.no` | `outline-users` (policy binding) | [`outline/deployment.yaml`](../../../k8s/talos/apps/outline/deployment.yaml), [`outline/externalsecret.yaml`](../../../k8s/talos/apps/outline/externalsecret.yaml) |
 | reelsmith control panel | forward-auth | `reelsmith.local.bigd.no` | `reelsmith-admins` (policy binding) | [`httproute-admin.yaml`](../../../k8s/talos/apps/reelsmith/httproute-admin.yaml), [`middleware-authentik.yaml`](../../../k8s/talos/apps/reelsmith/middleware-authentik.yaml) |
 | homepage | forward-auth | `hub.bigd.no` | `homepage-users` (policy binding) | [`httproute.yaml`](../../../k8s/talos/apps/homepage/httproute.yaml), [`middleware-authentik.yaml`](../../../k8s/talos/apps/homepage/middleware-authentik.yaml) |
+| verksted | forward-auth | `verksted.local.bigd.no` | `verksted-users` (policy binding) | [`httproute.yaml`](../../../k8s/talos/apps/verksted/httproute.yaml), [`middleware-authentik.yaml`](../../../k8s/talos/apps/verksted/middleware-authentik.yaml) |
 | Alertmanager | forward-auth, except webhook `POST /api/v2/alerts` | `alertmanager.local.bigd.no` | `alertmanager-admins` (policy binding) | [`httproutes.yaml`](../../../k8s/talos/infra/kube-prometheus-stack/httproutes.yaml), [`middleware-authentik.yaml`](../../../k8s/talos/infra/kube-prometheus-stack/middleware-authentik.yaml) |
 
 In Argo CD and Kargo, SSO users outside the group get no role. In Grafana they sign in as
@@ -70,6 +71,7 @@ Deployments.
 | `authentik-blueprint-login-flow` | [`login-flow-blueprint.yaml`](../../../k8s/talos/infra/authentik/login-flow-blueprint.yaml) | username (or email) and password on one page, 30-day sessions, MFA for everyone with TOTP or WebAuthn enrolment forced at next sign-in |
 | `authentik-blueprint-homepage` | [`homepage-blueprint.yaml`](../../../k8s/talos/infra/authentik/homepage-blueprint.yaml) | group `homepage-users`, proxy provider `homepage` for `https://hub.bigd.no`, application, policy binding to the group |
 | `authentik-blueprint-alertmanager` | [`alertmanager-blueprint.yaml`](../../../k8s/talos/infra/authentik/alertmanager-blueprint.yaml) | group `alertmanager-admins`, proxy provider `alertmanager` for `https://alertmanager.local.bigd.no`, application, policy binding to the group |
+| `authentik-blueprint-verksted` | [`verksted-blueprint.yaml`](../../../k8s/talos/infra/authentik/verksted-blueprint.yaml) | group `verksted-users`, proxy provider `verksted` for `https://verksted.local.bigd.no` with a 7-day token, application, policy binding to the group |
 | `authentik-blueprint-embedded-outpost` | [`embedded-outpost-blueprint.yaml`](../../../k8s/talos/infra/authentik/embedded-outpost-blueprint.yaml) | the embedded outpost's provider list and its `authentik_host` of `https://auth.bigd.no` |
 
 Rules that apply to all of them:
@@ -201,8 +203,8 @@ If Authentik is down, each OIDC app keeps a local login:
 - Kargo keeps the chart's admin account enabled.
 - Grafana keeps the login form (`disable_login_form: false`, `oauth_auto_login: false`).
 
-The forward-auth apps have no fallback. When the outpost is unreachable, reelsmith's panel
-and `hub.bigd.no` are closed.
+The forward-auth apps have no fallback. When the outpost is unreachable, reelsmith's panel,
+verksted and `hub.bigd.no` are closed.
 
 ## Put a new app behind login
 

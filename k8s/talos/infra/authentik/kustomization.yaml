@@ -17,10 +17,12 @@ resources:
   - login-flow-blueprint.yaml
   - homepage-blueprint.yaml
   - alertmanager-blueprint.yaml
+  - verksted-blueprint.yaml
   - embedded-outpost-blueprint.yaml
   - referencegrant-reelsmith.yaml
   - referencegrant-homepage.yaml
   - referencegrant-alertmanager.yaml
+  - referencegrant-verksted.yaml
 
 helmCharts:
   - name: authentik

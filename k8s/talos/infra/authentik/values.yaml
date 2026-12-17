@@ -30,6 +30,7 @@ blueprints:
     - authentik-blueprint-login-flow
     - authentik-blueprint-homepage
     - authentik-blueprint-alertmanager
+    - authentik-blueprint-verksted
     - authentik-blueprint-embedded-outpost
 
 server:

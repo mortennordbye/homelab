@@ -20,7 +20,9 @@ reelsmith's nightly render also runs on this pod, from the clone under
 ## Pod
 
 One replica with `Recreate`, because the data PVC is ReadWriteOnce
-([`deployment.yaml`](../../../k8s/talos/apps/verksted/deployment.yaml)). Two containers:
+([`deployment.yaml`](../../../k8s/talos/apps/verksted/deployment.yaml)). A node affinity
+keeps it off the control planes: dind is privileged, and node root on a control plane gives
+the etcd keys. Two containers:
 
 | Container | Image | Runs as | Resources |
 |---|---|---|---|
@@ -58,15 +60,23 @@ are not in that backup. The share has its own backups on the NAS.
 
 The HTTPRoute attaches to `traefik-gateway-private` only, with hostname
 `verksted.local.bigd.no`. The app is reachable from the LAN and over Tailscale, not from the
-internet ([`httproute.yaml`](../../../k8s/talos/apps/verksted/httproute.yaml)). The route
-has no Authentik or other auth filter. Nothing in this repo puts a login in front of it.
-The internal DNS alias is in `terraform/unifi/dns/records.tf`.
+internet ([`httproute.yaml`](../../../k8s/talos/apps/verksted/httproute.yaml)). Authentik
+forward-auth guards every path except the `/outpost.goauthentik.io/` callback. Only the group
+`verksted-users` gets in, and a sign-in lasts 7 days
+([`middleware-authentik.yaml`](../../../k8s/talos/apps/verksted/middleware-authentik.yaml),
+[`verksted-blueprint.yaml`](../../../k8s/talos/infra/authentik/verksted-blueprint.yaml)). The
+app has no login of its own, so a path to the Service that skips this route has no auth.
+When Authentik is down, verksted is closed. The internal DNS alias is in
+`terraform/unifi/dns/records.tf`.
 
-The CiliumNetworkPolicy allows ingress to port 8080 from Traefik and from the host. It
-declares no egress rule, so egress is open: sessions clone repos, reach package registries
-and LLM APIs, and dind pulls images
+The CiliumNetworkPolicy allows ingress to port 8080 from Traefik and from the host. Egress
+goes to the cluster, the Kubernetes API and the internet: sessions clone repos, reach
+package registries and LLM APIs, and dind pulls images. The LAN is blocked (Proxmox, PBS,
+the NAS, the gateway, Home Assistant), except the LoadBalancer VIPs `10.3.10.100/29`, so
+`*.local.bigd.no` works
 ([`ciliumnetworkpolicy.yaml`](../../../k8s/talos/apps/verksted/ciliumnetworkpolicy.yaml)).
-The policy keeps other pods off the dind port 2375.
+A session that must reach a LAN host needs a new egress rule. The policy keeps other pods
+off the dind port 2375.
 
 ## Cluster access
 
@@ -83,8 +93,10 @@ ClusterRoleBindings give it the following:
 ## Security
 
 - Anything an LLM session decides to run executes as root in the `verksted` container,
-  with the ServiceAccount token above. It reaches the rest of the cluster and the internet
-  without a network restriction. A wider RBAC widens what every session can do.
+  with the ServiceAccount token above. It reaches the cluster and the internet, not the
+  LAN. A wider RBAC widens what every session can do.
+- A session can start a privileged container through dind and so get root on its node.
+  The Authentik sign-in and the worker-only affinity limit that path; they do not close it.
 - The `verksted` namespace carries the Pod Security label `privileged` for enforce, audit
   and warn, because the dind sidecar needs `privileged: true`
   ([`namespace.yaml`](../../../k8s/talos/apps/verksted/namespace.yaml)). Any pod in the
