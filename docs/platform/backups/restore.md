@@ -13,6 +13,7 @@ If a backup file itself is damaged or deleted, first restore it from a share sna
 | Postgres | `postgres/<database>/<db>-<UTC time>.dump` | none (the app's own DB password) |
 | App volumes | `volsync/<namespace>/<pvc>/` (restic) | `volsync-restic-password` (Bitwarden) |
 | Reelsmith | not on `k8s-backups`, see [Reelsmith](#reelsmith) | none |
+| Whole VMs | PBS datastore on `pve-backup`, see [Whole VM](#whole-vm) | `pbs-backup-encryption-key` (Bitwarden) |
 
 ## App volume (VolSync)
 
@@ -220,6 +221,19 @@ the driver's `archived-` directory under `/volume1/k8s-volumes/talos` still hold
 4. Delete the pod and scale the gateway back to 1. Check `/healthz` and the queue at
    `https://reelsmith.local.bigd.no/admin/` before the next slot. Rows that the backup shows as
    `claimed` or queued may already have been published after the backup was taken.
+
+## Whole VM
+
+The Proxmox job encrypts each backup on the client with the key of the `pbs` storage
+([`storage.tf`](../../../terraform/proxmox/hyper-cluster/datacenter/storage.tf)). PBS and the
+NAS hold only encrypted chunks. Proxmox keeps the key in `/etc/pve/priv/storage/pbs.enc`, so a
+restore from the Proxmox UI (VM > Backup, or Datacenter > Storage > `pbs` > Backups) needs no
+extra step. Backups made before the key existed are not encrypted and restore the same way.
+
+After a rebuild of the Proxmox cluster, the key file is gone. Put the key back before the
+first restore or backup: in `storage.tf`, replace `generate_encryption_key = true` with
+`encryption_key` set from the Bitwarden secret `pbs-backup-encryption-key`, then apply. A newly
+generated key cannot read the old backups.
 
 ## Loss of the NAS
 
