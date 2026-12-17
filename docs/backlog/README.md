@@ -58,6 +58,12 @@ Known gaps that the team agreed to leave for later. Each entry has four parts: *
 - **Unblock:** pick the new pool start and check that no client outside the reservations sits in the excluded range.
 - **Where:** `terraform/unifi/network/networks.tf` (`unifi_network.trusted`), `k8s/talos/infra/cilium/`.
 
+### VolSync kills a running mover when a prune falls due
+- **What:** VolSync 0.17 replaces the mover Job when "prune" is added to its args during a run, and the killed restic leaves a lock. `garage-data` lost a week of complete runs to this. The fix is upstream ([volsync#2169](https://github.com/backube/volsync/pull/2169)), merged after 0.17.0.
+- **Why deferred:** no VolSync release has the fix yet.
+- **Unblock:** Renovate bumps the chart to 0.18. Merge it, then remove the VolSync 0.17 trap from the backups doc.
+- **Where:** `k8s/talos/infra/volsync/`, `docs/platform/backups/README.md` (Constraints).
+
 ## Platform
 
 ### Post-quantum readiness is not monitored
