@@ -52,11 +52,15 @@ grafana:
     - yesoreyeram-infinity-datasource@4.1.9 # renovate: custom.grafana-plugins=yesoreyeram-infinity-datasource
 
   # A dashboard ConfigMap's k8s-sidecar-target-directory annotation names its Grafana folder.
+  # ConfigMaps only: the ClusterRole patch in kustomization.yaml takes away the secret read.
   sidecar:
     dashboards:
+      resource: configmap
       folderAnnotation: k8s-sidecar-target-directory
       provider:
         foldersFromFilesStructure: true
+    datasources:
+      resource: configmap
     resources:
       requests:
         cpu: 25m

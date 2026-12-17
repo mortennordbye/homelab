@@ -22,3 +22,32 @@ helmCharts:
     releaseName: alloy
     namespace: monitoring
     valuesFile: alloy-values.yaml
+# The charts grant the Loki rules sidecar and Alloy a cluster-wide secret read. Neither reads a
+# Secret. The test ops fail the build when a chart moves the rule.
+patches:
+  - target:
+      kind: ClusterRole
+      name: loki-clusterrole
+    patch: |-
+      - op: test
+        path: /rules/0/resources
+        value:
+          - configmaps
+          - secrets
+      - op: replace
+        path: /rules/0/resources
+        value:
+          - configmaps
+  - target:
+      kind: ClusterRole
+      name: alloy
+    patch: |-
+      - op: test
+        path: /rules/7/resources
+        value:
+          - configmaps
+          - secrets
+      - op: replace
+        path: /rules/7/resources
+        value:
+          - configmaps

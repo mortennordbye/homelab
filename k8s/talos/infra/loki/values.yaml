@@ -87,6 +87,8 @@ singleBinary:
 
 sidecar:
   rules:
+    # ConfigMaps only: the ClusterRole patch in kustomization.yaml takes away the secret read.
+    resource: configmap
     # Local ruler storage reads <directory>/<tenant>/; "fake" is the tenant with auth off.
     folder: /rules/fake
   resources:
