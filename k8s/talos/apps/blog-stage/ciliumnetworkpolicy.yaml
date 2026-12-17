@@ -30,3 +30,6 @@ spec:
     - fromEntities:
         - host
         - health
+  # nginx serves files from the image and opens no connections. An empty rule denies all egress.
+  egress:
+    - {}
