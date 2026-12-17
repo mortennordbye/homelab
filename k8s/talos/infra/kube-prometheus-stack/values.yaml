@@ -244,10 +244,19 @@ alertmanager:
         - matchers:
             - namespace =~ "proxmox|synology"
           receiver: discord-event
-        # Only critical alerts reach Discord. Alertmanager drops everything else.
+        # Only critical alerts reach Discord at once.
         - matchers:
             - severity = "critical"
           receiver: discord
+        # Warnings reach Discord as one list, at most once a day. group_by [] puts them
+        # all in one group. Info and the rest are dropped.
+        - matchers:
+            - severity = "warning"
+          receiver: discord-digest
+          group_by: []
+          group_wait: 5m
+          group_interval: 24h
+          repeat_interval: 24h
     receivers:
       - name: "null"
       - name: heartbeat
@@ -265,6 +274,16 @@ alertmanager:
               *{{ .Annotations.summary }}*
               *Node:* `{{ .Labels.node }}`{{ if .Labels.pve_severity }} · *Severity:* `{{ .Labels.pve_severity }}`{{ end }}
               {{ .Annotations.description }}
+              {{ end }}
+      - name: discord-digest
+        slack_configs:
+          - api_url_file: /etc/alertmanager/secrets/alertmanager-discord-webhook/url
+            channel: "#homelab-alerts"
+            send_resolved: false
+            title: '[DIGEST] {{ .Alerts.Firing | len }} warning{{ if gt (len .Alerts.Firing) 1 }}s{{ end }} still firing'
+            text: |-
+              {{ range .Alerts.Firing }}
+              *{{ .Labels.alertname }}* · `{{ .Labels.namespace }}` · {{ .Annotations.summary }}
               {{ end }}
       - name: discord
         slack_configs:

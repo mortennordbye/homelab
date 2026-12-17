@@ -218,6 +218,8 @@ network and honeypot contacts). Routing
 - namespace `proxmox` or `synology` → `discord-event`: one-shot pushes from Proxmox, PBS and
   DSM, no resolved message. These alerts expire. They do not resolve.
 - namespace `reelsmith` → `discord` at every severity.
+- `severity=warning` → `discord-digest`: one message with every warning still firing, at
+  most once a day, no resolved message. A new warning can wait up to 24 hours to show.
 - everything else is dropped.
 
 Falco does not go through Alertmanager. falcosidekick posts to Discord directly at priority
