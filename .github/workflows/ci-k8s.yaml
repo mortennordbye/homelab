@@ -1,8 +1,10 @@
 name: CI Kubernetes
 
 # Renders each changed Argo CD directory the way the repo-server does (kustomize
-# --enable-helm) and checks the result against the API schemas. Renovate automerges a
-# PR only after its checks pass, so a chart or image bump that renders broken stops here.
+# --enable-helm) and checks the core kinds against the Kubernetes schemas. Renovate
+# automerges a PR only after its checks pass, so a bump that renders broken stops here.
+# CRD kinds are skipped: third-party schema catalogs lag the installed CRDs and would
+# fail valid manifests.
 on:
   pull_request:
     branches:
@@ -72,13 +74,13 @@ jobs:
           failed=0
           for d in $dirs; do
             echo "::group::$d"
-            if ! kustomize build --enable-helm "$d" > /tmp/render.yaml; then
+            # Argo CD hands Helm the cluster's API versions. Charts that gate a template on one
+            # (traefik's ServiceMonitor) fail to render without it.
+            if ! kustomize build --enable-helm --helm-api-versions monitoring.coreos.com/v1 \
+                "$d" > /tmp/render.yaml; then
               echo "::error file=$d/kustomization.yaml::kustomize build failed"
               failed=1
-            elif ! kubeconform -strict -ignore-missing-schemas -summary -cache /tmp \
-                -schema-location default \
-                -schema-location 'https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json' \
-                /tmp/render.yaml; then
+            elif ! kubeconform -strict -ignore-missing-schemas -summary /tmp/render.yaml; then
               echo "::error file=$d/kustomization.yaml::kubeconform found invalid manifests"
               failed=1
             fi
