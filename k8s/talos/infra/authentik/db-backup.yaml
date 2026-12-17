@@ -1,4 +1,4 @@
-# Nightly pg_dump to the NAS, 30 days kept (docs/platform/backups/README.md). The authentik
+# Nightly pg_dump to a restic repository on the NAS, 30 days kept (docs/platform/backups/README.md). The authentik
 # CiliumNetworkPolicy admits only this instance label to postgres. Without it the dump
 # cannot connect.
 apiVersion: v1
@@ -60,7 +60,7 @@ spec:
           securityContext:
             seccompProfile:
               type: RuntimeDefault
-          containers:
+          initContainers:
             - name: dump
               # Same major as the server: pg_dump refuses a newer server.
               image: postgres:17-alpine
@@ -81,11 +81,46 @@ spec:
                 - -ec
               args:
                 - |
-                  name="$PGDATABASE-$(date -u +%Y%m%dT%H%M%SZ).dump"
-                  pg_dump --format=custom --file="/backup/.$name.tmp"
-                  mv "/backup/.$name.tmp" "/backup/$name"
-                  find /backup -name "$PGDATABASE-*.dump" -mtime +30 -delete
-                  ls -lh "/backup/$name"
+                  pg_dump --format=custom --file=/work/authentik.dump
+                  ls -lh /work/authentik.dump
+              securityContext:
+                readOnlyRootFilesystem: true
+                allowPrivilegeEscalation: false
+                capabilities:
+                  drop:
+                    - ALL
+              volumeMounts:
+                - name: work
+                  mountPath: /work
+              resources:
+                requests:
+                  cpu: 50m
+                  memory: 64Mi
+                limits:
+                  memory: 256Mi
+          containers:
+            # The dump holds password hashes and MFA secrets, so it reaches the NAS only
+            # inside restic.
+            - name: store
+              image: docker.io/restic/restic:0.20.0
+              command:
+                - /bin/sh
+                - -ec
+              args:
+                # A fixed --host: the default is the pod name, and forget keeps 30 per host.
+                - |
+                  restic cat config >/dev/null 2>&1 || restic init
+                  restic backup --host genesis --tag authentik /work/authentik.dump
+                  restic forget --host genesis --keep-daily 30 --prune
+                  restic snapshots --compact --latest 1
+              env:
+                - name: RESTIC_REPOSITORY
+                  value: /backup/repo
+                - name: RESTIC_CACHE_DIR
+                  value: /tmp/cache
+              envFrom:
+                - secretRef:
+                    name: authentik-db-backup-restic
               securityContext:
                 readOnlyRootFilesystem: true
                 allowPrivilegeEscalation: false
@@ -95,6 +130,12 @@ spec:
                   add:
                     - DAC_OVERRIDE
               volumeMounts:
+                - name: work
+                  mountPath: /work
+                  readOnly: true
+                - name: work
+                  mountPath: /tmp
+                  subPath: tmp
                 - name: backup
                   mountPath: /backup
               resources:
@@ -102,8 +143,32 @@ spec:
                   cpu: 50m
                   memory: 64Mi
                 limits:
-                  memory: 256Mi
+                  memory: 512Mi
           volumes:
+            - name: work
+              emptyDir:
+                sizeLimit: 1Gi
             - name: backup
               persistentVolumeClaim:
                 claimName: authentik-db-backup
+---
+# The shared restic password of the VolSync repositories.
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: authentik-db-backup-restic
+spec:
+  refreshInterval: 1h
+  secretStoreRef:
+    name: bitwarden-secretsmanager
+    kind: ClusterSecretStore
+  target:
+    name: authentik-db-backup-restic
+    creationPolicy: Owner
+  data:
+    - secretKey: RESTIC_PASSWORD
+      remoteRef:
+        key: "9facc77a-55f0-4901-a05c-b4d101256b09"
+        conversionStrategy: Default
+        decodingStrategy: None
+        metadataPolicy: None

@@ -50,7 +50,7 @@ spec:
                 - -ec
               args:
                 - |
-                  for repo in /backup/volsync/*/*; do
+                  for repo in /backup/volsync/*/* /backup/etcd/repo /backup/postgres/authentik/repo; do
                     echo "== check $repo"
                     restic -r "$repo" --no-lock --no-cache check --read-data-subset=5%
                   done
@@ -59,6 +59,9 @@ spec:
                     restore latest --target /work/mealie --verify
                   find /work/mealie -name mealie.db -size +0 | grep -q .
                   echo "mealie: $(find /work/mealie -type f | wc -l) files, $(du -sh /work/mealie | cut -f1)"
+                  mkdir -p /work/authentik
+                  restic -r /backup/postgres/authentik/repo --no-lock --no-cache \
+                    dump latest /work/authentik.dump > /work/authentik/latest.dump
               envFrom:
                 - secretRef:
                     name: restic-password
@@ -88,6 +91,7 @@ spec:
                 limits:
                   memory: 1Gi
             # The dumps are root-only on the NAS. Copy them and chown to the postgres uid (70).
+            # The authentik dump comes from restic in the container above.
             - name: stage-dumps
               image: docker.io/library/alpine:3.25
               command:
@@ -95,13 +99,11 @@ spec:
                 - -ec
               args:
                 - |
-                  for db in logeverylift authentik; do
-                    f=$(ls -t "/backup/postgres/$db"/*.dump | head -1)
-                    echo "$db: $f"
-                    mkdir -p "/work/$db"
-                    cp "$f" "/work/$db/latest.dump"
-                    chown -R 70:70 "/work/$db"
-                  done
+                  f=$(ls -t /backup/postgres/logeverylift/*.dump | head -1)
+                  echo "logeverylift: $f"
+                  mkdir -p /work/logeverylift
+                  cp "$f" /work/logeverylift/latest.dump
+                  chown -R 70:70 /work/logeverylift /work/authentik
               securityContext:
                 readOnlyRootFilesystem: true
                 allowPrivilegeEscalation: false

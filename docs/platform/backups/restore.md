@@ -9,8 +9,8 @@ If a backup file itself is damaged or deleted, first restore it from a share sna
 | Layer | Folder | Secret needed |
 |---|---|---|
 | Home Assistant | `home-assistant/` | HA backup encryption key (Bitwarden) |
-| etcd | `etcd/etcd-<UTC time>.db.gz` | none |
-| Postgres | `postgres/<database>/<db>-<UTC time>.dump` | none (the app's own DB password) |
+| etcd | `etcd/repo/` (restic) | `volsync-restic-password` (Bitwarden) |
+| Postgres | `postgres/<database>/<db>-<UTC time>.dump`; Authentik in `postgres/authentik/repo/` (restic) | none (the app's own DB password); Authentik also `volsync-restic-password` |
 | App volumes | `volsync/<namespace>/<pvc>/` (restic) | `volsync-restic-password` (Bitwarden) |
 | Reelsmith | not on `k8s-backups`, see [Reelsmith](#reelsmith) | none |
 | Whole VMs | PBS datastore on `pve-backup`, see [Whole VM](#whole-vm) | `pbs-backup-encryption-key` (Bitwarden) |
@@ -90,6 +90,17 @@ connections from any other pod.
    pg_restore --clean --if-exists --no-owner --dbname="$PGDATABASE" /backup/<file>.dump
    ```
 
+   The Authentik dumps are in a restic repository, not plain files. Take one out first,
+   from any machine with Docker and the NAS mount, and copy it into the pod:
+
+   ```sh
+   export RESTIC_PASSWORD=...   # volsync-restic-password from Bitwarden
+   docker run --rm -e RESTIC_PASSWORD -v <k8s-backups>/postgres/authentik/repo:/repo:ro \
+     restic/restic:0.20.0 -r /repo --no-lock snapshots           # pick one, or use latest
+   docker run --rm -e RESTIC_PASSWORD -v <k8s-backups>/postgres/authentik/repo:/repo:ro \
+     restic/restic:0.20.0 -r /repo --no-lock dump latest /work/authentik.dump > authentik.dump
+   ```
+
 4. Delete the pod and scale the app back up.
 
 To inspect a dump without a change to the live database, restore it into a temporary
@@ -134,10 +145,15 @@ If Garage itself is lost, first restore `garage-data` from VolSync
 Only for a lost etcd quorum (two of three control planes gone, or corrupted data).
 A single failed control plane is replaced, not restored. Follow the Talos disaster
 recovery guide (https://docs.siderolabs.com/talos/v1.13/build-and-extend-talos/cluster-operations-and-maintenance/disaster-recovery)
-with a snapshot from the NAS:
+with a snapshot from the NAS. The snapshots are in a restic repository; the password is
+`volsync-restic-password` in Bitwarden.
 
 ```sh
-gunzip -c etcd-<time>.db.gz > db.snapshot
+export RESTIC_PASSWORD=...   # volsync-restic-password
+docker run --rm -e RESTIC_PASSWORD -v <k8s-backups>/etcd/repo:/repo:ro \
+  restic/restic:0.20.0 -r /repo --no-lock snapshots          # pick one, or use latest
+docker run --rm -e RESTIC_PASSWORD -v <k8s-backups>/etcd/repo:/repo:ro \
+  restic/restic:0.20.0 -r /repo --no-lock dump latest /work/etcd.db > db.snapshot
 # Check it before using it:
 docker run --rm -v "$PWD":/w gcr.io/etcd-development/etcd:v3.6.14 etcdutl snapshot status /w/db.snapshot
 # Then, per the guide: reset etcd on the control planes, and on one of them

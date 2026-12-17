@@ -78,18 +78,27 @@ spec:
                 limits:
                   memory: 256Mi
           containers:
+            # The snapshot holds every Secret, so it reaches the NAS only inside restic.
             - name: store
-              image: docker.io/library/alpine:3.25
+              image: docker.io/restic/restic:0.20.0
               command:
                 - /bin/sh
                 - -ec
               args:
+                # A fixed --host: the default is the pod name, and forget keeps 30 per host.
                 - |
-                  name="etcd-$(date -u +%Y%m%dT%H%M%SZ).db.gz"
-                  gzip -c /work/etcd.db > "/backup/.$name.tmp"
-                  mv "/backup/.$name.tmp" "/backup/$name"
-                  ls -1t /backup/etcd-*.db.gz | tail -n +31 | xargs -r rm -f
-                  ls -lh "/backup/$name"
+                  restic cat config >/dev/null 2>&1 || restic init
+                  restic backup --host genesis --tag etcd /work/etcd.db
+                  restic forget --host genesis --keep-daily 30 --prune
+                  restic snapshots --compact --latest 1
+              env:
+                - name: RESTIC_REPOSITORY
+                  value: /backup/repo
+                - name: RESTIC_CACHE_DIR
+                  value: /tmp/cache
+              envFrom:
+                - secretRef:
+                    name: restic-password
               securityContext:
                 readOnlyRootFilesystem: true
                 allowPrivilegeEscalation: false
@@ -102,14 +111,17 @@ spec:
                 - name: work
                   mountPath: /work
                   readOnly: true
+                - name: work
+                  mountPath: /tmp
+                  subPath: tmp
                 - name: backup
                   mountPath: /backup
               resources:
                 requests:
                   cpu: 50m
-                  memory: 32Mi
+                  memory: 64Mi
                 limits:
-                  memory: 128Mi
+                  memory: 512Mi
           volumes:
             - name: work
               emptyDir:

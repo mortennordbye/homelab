@@ -8,4 +8,5 @@ resources:
   - ciliumnetworkpolicy.yaml
   - talos-serviceaccount.yaml
   - storage.yaml
+  - restic-password.yaml
   - cronjob.yaml
