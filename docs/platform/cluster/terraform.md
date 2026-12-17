@@ -77,19 +77,22 @@ turns the stack's `talos_secrets` output into a talosctl secrets bundle.
 
 [`scripts/backup-secrets.sh`](../../../scripts/backup-secrets.sh) zips the paths listed in
 [`.backup-manifest`](../../../.backup-manifest) and the paths between the `# backup:start`
-and `# backup:end` markers in `.gitignore`. It copies the zip over SMB to the NAS share
-`shared-data` under `documents/IT/Repo-Hidden-Files-Backups/Homelab/` and keeps the newest
-14. Only paths are in the repo, never contents. The manifest lists the Talos `kubeconfig`,
+and `# backup:end` markers in `.gitignore`. It puts the zip in an AES-256 encrypted disk
+image (`.dmg`), copies the image over SMB to the NAS share `shared-data` under
+`documents/IT/Repo-Hidden-Files-Backups/Homelab/`, opens the copy to verify it, and keeps the
+newest 14. The image password is in the owner's Bitwarden vault, not in Secrets Manager, so
+no pod and no agent can open an image. verksted mounts an empty folder over this path. Only paths are in the repo, never contents. The manifest lists the Talos `kubeconfig`,
 `talosconfig` and `controlplane.yaml`, every stack's `terraform.tfvars`, and
 `azure/state/backend.conf`. A new stack's gitignored files need a line there.
 
 ```sh
 scripts/backup-secrets.sh --list      # what would be backed up, and what is missing
-scripts/backup-secrets.sh --dry-run   # build the zip locally, no upload
-scripts/backup-secrets.sh             # prompts for the NAS login, uploads, verifies
+scripts/backup-secrets.sh --dry-run   # build and verify the image locally, no upload
+scripts/backup-secrets.sh             # prompts for the image password and the NAS login, uploads, verifies
 ```
 
-Restore is `unzip <file>.zip` at the repo root. Where it fits among the other backups:
+To restore, open the `.dmg` (it asks for the image password), then run
+`unzip /Volumes/<name>/<name>.zip` at the repo root. Where it fits among the other backups:
 [`../backups/README.md`](../backups/README.md).
 
 ## CI

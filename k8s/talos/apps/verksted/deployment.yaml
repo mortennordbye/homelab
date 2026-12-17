@@ -132,6 +132,11 @@ spec:
             - name: shared-data
               mountPath: /mnt/shared
               readOnly: true
+            # An empty folder over the laptop secrets backups (scripts/backup-secrets.sh),
+            # so no session sees even the encrypted images. Must stay below /mnt/shared.
+            - name: hide-secrets-backups
+              mountPath: /mnt/shared/documents/IT/Repo-Hidden-Files-Backups/Homelab
+              readOnly: true
         # Docker daemon for the agent sessions. dind needs privileged. It
         # shares the pod netns, so the app reaches it at localhost:2375.
         - name: dind
@@ -170,3 +175,6 @@ spec:
             claimName: shared-data
         - name: dind-storage
           emptyDir: {}
+        - name: hide-secrets-backups
+          emptyDir:
+            sizeLimit: 1Mi
