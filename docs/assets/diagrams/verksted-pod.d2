@@ -28,9 +28,9 @@ classes: {
 }
 
 user: "browser\nLAN or Tailscale" {class: card; icon: ${di}/tailscale-light.svg}
-traefik: "Traefik private gateway\nverksted.local.bigd.no, no auth" {class: card; icon: ${di}/traefik.svg}
+traefik: "Traefik private gateway\nverksted.local.bigd.no\nAuthentik forward-auth" {class: card; icon: ${di}/traefik.svg}
 
-pod: "verksted pod, one replica" {
+pod: "verksted pod, one replica, workers only" {
   class: ns
   app: "verksted\ntmux agent sessions, root" {class: card; icon: ${ify}/tabler/terminal-2.svg?color=%23a1ada3&height=64}
   dind: "dind\nprivileged Docker daemon" {class: card; icon: ${di}/docker.svg}
@@ -40,7 +40,7 @@ pod: "verksted pod, one replica" {
 reach: sessions reach {
   class: ns
   kube: "Kubernetes API\nServiceAccount verksted: view,\nread Argo and Kargo, promote" {class: card; icon: ${di}/kubernetes.svg}
-  internet: "internet\nrepos, registries, image pulls\nLLM APIs" {class: card; icon: ${ify}/tabler/world.svg?color=%23a1ada3&height=64}
+  internet: "internet, not the LAN\nrepos, registries, image pulls\nLLM APIs" {class: card; icon: ${ify}/tabler/world.svg?color=%23a1ada3&height=64}
   gate: "reelsmith gateway\nnightly render uploads" {class: aside; icon: ${ify}/tabler/movie.svg?color=%23a1ada3&height=64}
 }
 

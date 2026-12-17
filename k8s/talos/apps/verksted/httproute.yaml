@@ -14,10 +14,32 @@ spec:
   hostnames:
     - "verksted.local.bigd.no"
   rules:
+    # authentik's callback. Must stay unauthenticated and go to authentik, not verksted.
+    # Otherwise the sign-in cannot complete.
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /outpost.goauthentik.io/
+      backendRefs:
+        # Cross-namespace: permitted by a ReferenceGrant in identity.
+        - group: ""
+          kind: Service
+          name: authentik-server
+          namespace: identity
+          port: 80
+          weight: 1
+    # A session is a root shell and the app has no auth. Without this filter, any device on
+    # the LAN or the VPN can open one.
     - matches:
         - path:
             type: PathPrefix
             value: /
+      filters:
+        - type: ExtensionRef
+          extensionRef:
+            group: traefik.io
+            kind: Middleware
+            name: verksted-authentik
       backendRefs:
         - group: ""
           kind: Service

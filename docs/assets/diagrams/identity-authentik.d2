@@ -32,6 +32,7 @@ forward: "forward-auth, proxy providers" {
   label.near: top-center
   homepage: "homepage\nhub.bigd.no\nhomepage-users" {class: card; icon: https://raw.githubusercontent.com/selfhst/icons/main/svg/homepage.svg}
   reelsmith: "reelsmith panel\nreelsmith.local.bigd.no\nreelsmith-admins" {class: card; icon: ${ify}/tabler/movie.svg?color=%23a1ada3&height=64}
+  verksted: "verksted\nverksted.local.bigd.no\nverksted-users" {class: card; icon: ${ify}/tabler/terminal-2.svg?color=%23a1ada3&height=64}
 }
 
 oidc: "OIDC clients" {
@@ -60,6 +61,7 @@ browser -> cloudflare -> public
 browser -> private
 public -> forward.homepage
 private -> forward.reelsmith
+private -> forward.verksted
 private -> oidc
 forward -> identity.server: forwardAuth on every request
 oidc -> identity.server: OIDC login {style.stroke-dash: 4}

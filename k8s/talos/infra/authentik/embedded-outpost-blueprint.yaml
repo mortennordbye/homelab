@@ -34,6 +34,11 @@ data:
           identifiers:
             name: alertmanager-forward-auth
           required: true
+      - model: authentik_blueprints.metaapplyblueprint
+        attrs:
+          identifiers:
+            name: verksted-forward-auth
+          required: true
 
       - model: authentik_outposts.outpost
         state: present
@@ -45,6 +50,7 @@ data:
             - !Find [authentik_providers_proxy.proxyprovider, [name, reelsmith]]
             - !Find [authentik_providers_proxy.proxyprovider, [name, homepage]]
             - !Find [authentik_providers_proxy.proxyprovider, [name, alertmanager]]
+            - !Find [authentik_providers_proxy.proxyprovider, [name, verksted]]
           # The sign-in URL for browsers, for every provider on this
           # outpost. Must be the public host: users reach hub.bigd.no from the
           # internet, where auth.local.bigd.no does not resolve. Reconcile

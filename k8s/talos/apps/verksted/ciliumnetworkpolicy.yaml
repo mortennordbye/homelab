@@ -1,8 +1,5 @@
-# Ingress-only policy: lock inbound to the private gateway, leave egress open.
-# verksted needs broad egress: agent sessions clone repos, call
-# package registries and LLM APIs, and the dind sidecar pulls images. Cilium only
-# default-denies a direction once a rule for that direction exists, so declaring
-# no egress rule keeps egress unrestricted (matches the other apps here).
+# Inbound from the private gateway only. Outbound to the cluster and the internet: sessions
+# clone repos, call package registries and LLM APIs, and dind pulls images.
 apiVersion: "cilium.io/v2"
 kind: CiliumNetworkPolicy
 metadata:
@@ -24,3 +21,17 @@ spec:
     - fromEntities:
         - host
         - health
+  # Not the LAN behind it (Proxmox, PBS, NAS, gateway, Home Assistant). The LoadBalancer
+  # VIPs stay reachable, so *.local.bigd.no works.
+  egress:
+    # kube-apiserver: kubectl in sessions. The API server runs on the node addresses.
+    - toEntities:
+        - cluster
+        - kube-apiserver
+    - toCIDRSet:
+        - cidr: 0.0.0.0/0
+          except:
+            - 10.0.0.0/8
+            - 172.16.0.0/12
+            - 192.168.0.0/16
+        - cidr: 10.3.10.100/29
