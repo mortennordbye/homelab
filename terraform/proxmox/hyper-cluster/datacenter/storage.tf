@@ -28,6 +28,12 @@ resource "proxmox_storage_pbs" "pbs" {
   nodes       = []
   disable     = false
 
+  # Client-side encryption, so the chunks on the NAS hold no readable etcd or CA keys.
+  # Without the key no encrypted backup can be restored; a copy is in Bitwarden as
+  # pbs-backup-encryption-key. On a rebuilt cluster, set encryption_key from that copy
+  # instead: a generated key cannot read the old backups. Either change recreates the storage.
+  generate_encryption_key = true
+
   lifecycle {
     ignore_changes = [password]
   }
