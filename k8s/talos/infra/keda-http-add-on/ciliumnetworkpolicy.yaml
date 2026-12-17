@@ -1,0 +1,42 @@
+# The interceptor forwards on the Host header alone. Without this policy any pod could reach a
+# route's backend through it and skip the gateway middlewares (Authentik, cloudflare-only).
+apiVersion: "cilium.io/v2"
+kind: CiliumNetworkPolicy
+metadata:
+  name: interceptor-policy
+  namespace: keda
+spec:
+  endpointSelector:
+    matchLabels:
+      "k8s:app.kubernetes.io/component": interceptor
+      "k8s:app.kubernetes.io/part-of": keda-add-ons-http
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            "k8s:io.kubernetes.pod.namespace": traefik
+            "k8s:app.kubernetes.io/instance": traefik-traefik
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP
+    # open-webui reaches ollama through the ollama-wake InterceptorRoute.
+    - fromEndpoints:
+        - matchLabels:
+            "k8s:io.kubernetes.pod.namespace": open-webui
+            "k8s:app": open-webui
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP
+    - fromEndpoints:
+        - matchLabels:
+            "k8s:io.kubernetes.pod.namespace": keda
+            "k8s:app.kubernetes.io/component": scaler
+            "k8s:app.kubernetes.io/part-of": keda-add-ons-http
+      toPorts:
+        - ports:
+            - port: "9090"
+              protocol: TCP
+    - fromEntities:
+        - host
+        - health
