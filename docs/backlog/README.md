@@ -106,12 +106,13 @@ Known gaps that the team agreed to leave for later. Each entry has four parts: *
 - **What:** the security review found gaps that each change a sign-in, a workflow or a Terraform root:
   - Proxmox: SSH allows the root password, and ports 22 and 8006 are open to pods. Change to keys only with TOTP, and add a Proxmox firewall rule for the pod CIDR.
   - PBS: the PVE token has `DatastorePowerUser`, and the CSI token has `Datastore.Allocate` on `/`, so a stolen token can delete backups.
+  - NAS: DSM 7.3.2 Update 6 (a security release) is not installed. It reboots the NAS, which pauses every NFS mount in the cluster, PBS and the Proxmox storage, so it needs a quiet window.
   - verksted runs a privileged dind sidecar. A session can reach root on its worker node. The option is a gVisor sandbox on one worker.
   - GitHub: `main` has no required PR or check. Renovate automerges Cilium, Kyverno, Authentik and other boundary components. The `gh` token is classic with `delete_repo`.
   - The plain secrets zips that `scripts/backup-secrets.sh` wrote before the encrypted image were readable by every verksted session from 2026-09-02 to 2026-12-17. Their tokens (Proxmox, PBS, Cloudflare, UniFi, Tailscale, Azure state) and the Talos and Kubernetes admin credentials were not rotated.
 - **Why deferred:** each item changes a sign-in, a manual step or a Terraform apply. The owner chose not to rotate the tokens for now.
 - **Unblock:** a decision per item from the owner. The Terraform items need a reviewed plan and an apply. A rotation of the Kubernetes admin certificate also needs a Talos CA rotation, because an old kubeconfig stays valid until it expires.
-- **Where:** `terraform/proxmox/hyper-cluster/datacenter/`, `terraform/proxmox/pbs/`, `terraform/cloudflare/`, `terraform/unifi/`, `terraform/proxmox/hyper-cluster/tailscale/`, `terraform/azure/state/`, `k8s/talos/apps/verksted/`, `renovate.json`, GitHub repository settings.
+- **Where:** DSM Control Panel, Update & Restore; `terraform/proxmox/hyper-cluster/datacenter/`, `terraform/proxmox/pbs/`, `terraform/cloudflare/`, `terraform/unifi/`, `terraform/proxmox/hyper-cluster/tailscale/`, `terraform/azure/state/`, `k8s/talos/apps/verksted/`, `renovate.json`, GitHub repository settings.
 
 ### Kyverno ClusterPolicy to ValidatingPolicy
 - **What:** move the four policies from the deprecated `kyverno.io/v1` `ClusterPolicy` to the CEL `ValidatingPolicy`. Move the `kyverno.io/v2` `PolicyException` to the `policies.kyverno.io` one at the same time.
