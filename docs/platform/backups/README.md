@@ -113,10 +113,12 @@ rules, snapshots or Hyper Backup. These are set by hand in DSM and recorded here
 - `trigger.manual` on a ReplicationSource replaces its schedule. Neither `VolSyncBackupStale` nor
   ArgoCD notices this. Only `volsync-backup-check` does, up to a day and a half later. After a
   test run, remove the field and check that `nextSyncTime` is set.
-- A restic lock left by a killed mover blocks `forget` on every later run, and the source
-  shows `Failed` although the snapshot was saved. To clear it, set `spec.restic.unlock` to a
-  new value (today's date). The next run unlocks the repository, and `status.restic.lastUnlocked`
-  shows the same value.
+- VolSync 0.17 deletes a running mover when a prune falls due during the run
+  ([volsync#1042](https://github.com/backube/volsync/issues/1042)). Long runs such as
+  `garage-data` hit this. The killed restic leaves a lock, and `forget` fails on every later
+  run, so the source shows `Failed` although each snapshot was saved. To clear it, set
+  `spec.restic.unlock` to a new value (today's date). The next run unlocks the repository, and
+  `status.restic.lastUnlocked` shows the same value.
 - VolSync needs the VolumeSnapshot CRDs installed (`k8s/talos/infra/crds`), even with
   `copyMethod: Direct`. No snapshot controller runs.
 - Each namespace with a VolSync source carries `volsync.backube/privileged-movers: "true"`,
