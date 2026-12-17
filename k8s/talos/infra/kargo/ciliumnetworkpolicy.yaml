@@ -1,0 +1,76 @@
+# Kargo holds the GitHub App key and the Cloudflare token, so its egress is limited to the
+# services its promotions use. A new http step or Warehouse source needs its host added here.
+apiVersion: "cilium.io/v2"
+kind: CiliumNetworkPolicy
+metadata:
+  name: kargo
+  namespace: kargo
+spec:
+  endpointSelector:
+    matchLabels:
+      "k8s:io.kubernetes.pod.namespace": kargo
+  ingress:
+    # Traefik proxies the API and UI on the private gateway.
+    - fromEndpoints:
+        - matchLabels:
+            "k8s:io.kubernetes.pod.namespace": traefik
+            "k8s:app.kubernetes.io/instance": traefik-traefik
+    # The API server calls the admission webhooks.
+    - fromEntities:
+        - kube-apiserver
+        - remote-node
+        - host
+        - health
+    - fromEndpoints:
+        - matchLabels:
+            "k8s:io.kubernetes.pod.namespace": kargo
+  egress:
+    # DNS to CoreDNS. Required for toFQDNs to resolve names.
+    - toEndpoints:
+        - matchLabels:
+            "k8s:io.kubernetes.pod.namespace": kube-system
+            "k8s:k8s-app": kube-dns
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: ANY
+          rules:
+            dns:
+              - matchPattern: "*"
+    # Git and the GitHub App token, Warehouse image tags on ghcr.io (blobs redirect to
+    # *.githubusercontent.com), and the Cloudflare cache purge after a prod promotion.
+    - toFQDNs:
+        - matchName: "github.com"
+        - matchPattern: "*.github.com"
+        - matchPattern: "*.githubusercontent.com"
+        - matchName: "ghcr.io"
+        - matchName: "api.cloudflare.com"
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: TCP
+    # The API reaches Authentik for OIDC through the private gateway.
+    - toEndpoints:
+        - matchLabels:
+            "k8s:io.kubernetes.pod.namespace": traefik
+            "k8s:app.kubernetes.io/name": traefik
+      toPorts:
+        - ports:
+            - port: "8443"
+              protocol: TCP
+            - port: "8444"
+              protocol: TCP
+    # The SLO gate in the portfolio promotion queries Prometheus.
+    - toEndpoints:
+        - matchLabels:
+            "k8s:io.kubernetes.pod.namespace": monitoring
+            "k8s:app.kubernetes.io/name": prometheus
+      toPorts:
+        - ports:
+            - port: "9090"
+              protocol: TCP
+    - toEntities:
+        - kube-apiserver
+    - toEndpoints:
+        - matchLabels:
+            "k8s:io.kubernetes.pod.namespace": kargo

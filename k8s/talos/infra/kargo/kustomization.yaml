@@ -5,6 +5,7 @@ resources:
   - namespace.yaml
   - kargo-api-secret.yaml
   - httproute.yaml
+  - ciliumnetworkpolicy.yaml
 
 helmCharts:
   - name: kargo
