@@ -50,8 +50,8 @@ LAN address.
 A new host-network service needs no rule if only the cluster calls it. Something outside
 the cluster that must reach a node port needs a `NetworkRuleConfig` in `firewall_patch`.
 
-To check the live rules: `talosctl -n <ip> get networkruleconfigs` and
-`talosctl -n <ip> get nftableschains`. The firewall changes without a reboot. A rollback is
+To check that the firewall is live: `talosctl -n <ip> get nftableschains`. The `ingress`
+chain has the policy `drop`. The firewall changes without a reboot. A rollback is
 an apply without `local.firewall_patch` in `config_patches`.
 
 ## Node operations
