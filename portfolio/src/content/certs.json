@@ -1,5 +1,11 @@
 [
   {
+    "title": "KCSA: Kubernetes and Cloud Native Security Associate",
+    "issuer": "The Linux Foundation",
+    "date": "Dec 2026",
+    "url": "https://www.credly.com/badges/2e7d6d77-3e9c-4eb6-9e8a-6180a68044bf"
+  },
+  {
     "title": "CKS: Certified Kubernetes Security Specialist",
     "issuer": "The Linux Foundation",
     "date": "Dec 2026",
