@@ -80,6 +80,51 @@ alloy:
         forward_to = [loki.write.local.receiver]
       }
 
+      // 4d. The API server audit log. Only control planes have the file. It holds about 2 GB
+      //     a day per node, so only the lines that kube-audit-rules.yaml reads go on.
+      local.file_match "kube_audit" {
+        path_targets = [{
+          "__path__" = "/var/log/audit/kube/kube-apiserver.log",
+          "job"      = "kube-audit",
+        }]
+      }
+
+      loki.source.file "kube_audit" {
+        targets       = local.file_match.kube_audit.targets
+        tail_from_end = true
+        forward_to    = [loki.process.kube_audit.receiver]
+      }
+
+      loki.process "kube_audit" {
+        stage.match {
+          selector            = `{job="kube-audit"} !~ "\"stage\":\"ResponseComplete\""`
+          action              = "drop"
+          drop_counter_reason = "kube_audit_stage"
+        }
+        // Keep: exec and its kin, admin certificates, RBAC writes, service account 403s.
+        stage.match {
+          selector            = `{job="kube-audit"} !~ "\"subresource\":\"(exec|attach|portforward)\"|system:masters|\"verb\":\"(create|update|patch|delete|deletecollection)\".*\"apiGroup\":\"rbac\\.authorization\\.k8s\\.io\"|\"username\":\"system:serviceaccount:.*\"code\":403"`
+          action              = "drop"
+          drop_counter_reason = "kube_audit_noise"
+        }
+        stage.json {
+          expressions = {
+            ts = "requestReceivedTimestamp",
+          }
+        }
+        // A restart re-reads lines; their own time keeps them out of the alert windows.
+        stage.timestamp {
+          source = "ts"
+          format = "RFC3339Nano"
+        }
+        stage.static_labels {
+          values = {
+            cluster = "genesis",
+          }
+        }
+        forward_to = [loki.write.local.receiver]
+      }
+
       // 5. Send to Loki
       loki.write "local" {
         endpoint {

@@ -1,6 +1,6 @@
 # Alert runbooks
 
-One section per alert in `k8s/talos/infra/kube-prometheus-stack/homelab-alerts.yaml`. The
+One section per alert in `k8s/talos/infra/kube-prometheus-stack/homelab-alerts.yaml` and the Loki rules in `k8s/talos/infra/loki/`. The
 SLO alerts that Pyrra generates have sections too. The chart's etcd and Alertmanager rule
 groups have one section each. Every rule's `runbook_url` points at its section here. The
 Discord message carries the link.
@@ -346,6 +346,69 @@ talosctl -n <ip> logs etcd
 If a majority of members is lost, restore from the etcd snapshot
 ([`../backups/restore.md`](../backups/restore.md#etcd)). Do not remove or reset a member while
 quorum is in doubt. See [`../cluster/talos.md`](../cluster/talos.md#remove-a-node).
+
+## Kubernetes audit
+
+The Loki ruler reads the API server audit log that Alloy collects from the control planes
+(`k8s/talos/infra/loki/kube-audit-rules.yaml`). Alloy keeps only the lines the rules read.
+To see them: `{job="kube-audit"} | json` in Grafana Explore. Talos keeps the full log on
+each control plane for about 12 hours:
+`talosctl -n <ip> read /var/log/audit/kube/kube-apiserver.log`.
+
+If an alert looks real, act before you investigate. Every Kubernetes secret may be readable
+to the attacker. Start with the credential that the alert names.
+
+### KubeAdminFromUnexpectedSource
+
+A cluster-admin certificate (group `system:masters`) was used from an address outside
+10.3.10.0/24 and the WireGuard VPN (192.168.3.0/24). The alert names the user and the
+address. A pod address (10.244.x.x) means that a workload holds the admin kubeconfig.
+
+1. `talos:admin` from a pod address: find the pod with `kubectl get pods -A -o wide | grep <ip>`.
+2. `admin` (the kubeconfig): the file or a copy of it has leaked. Rotate the Kubernetes CA
+   with Talos ([`../cluster/talos.md`](../cluster/talos.md)), then issue a new kubeconfig.
+3. If you used a new VPN or network that is not in the list, add its range to the rule.
+
+### KubeServiceAccountExec
+
+A service account used `exec`, `attach` or `port-forward` on a pod. No workload in this
+cluster does that. Your own `kubectl exec` uses the `admin` user and does not alert.
+
+1. Find the pod that holds the service account: the alert names the account as
+   `system:serviceaccount:<namespace>:<name>`.
+2. Delete that pod and rotate anything it could read. Then read what it ran:
+   `{job="kube-audit"} |= "<account>" | json` in Grafana Explore.
+
+### KubeServiceAccountForbidden
+
+A service account got more than 5 "forbidden" answers in 10 minutes. A stolen token that
+tests its rights looks like this. A broken chart upgrade that lost a Role looks the same.
+
+1. See what it asked for:
+   `{job="kube-audit"} |= "<account>" |= "\"code\":403" | json` in Grafana Explore.
+2. Requests that match the app's job after an upgrade: fix the Role in Git. Anything else:
+   treat the pod as hacked, as in [KubeServiceAccountExec](#kubeserviceaccountexec).
+
+### KubeRbacChangedOutsideArgo
+
+A Role, ClusterRole or binding changed, and Argo CD or a known operator did not change it.
+A Kubernetes upgrade from the laptop patches the bootstrap RBAC and fires this once. That is
+expected.
+
+1. See the change: `{job="kube-audit"} |= "rbac.authorization.k8s.io" | json` in Grafana
+   Explore. The line holds the user, the object and the source address.
+2. Not an upgrade and not you: delete the object or let Argo CD sync it back, then treat the
+   user's credential as leaked.
+3. A new operator that manages its own RBAC: add its service account to the rule.
+
+### KubeAuditLogMissing
+
+No audit lines reached Loki for 1 hour. While this fires, the other alerts in this group
+cannot fire.
+
+- `kubectl -n monitoring logs <alloy pod on a control plane>`: errors from
+  `loki.source.file "kube_audit"` or the Loki writer.
+- On a control plane: `talosctl -n <ip> ls /var/log/audit/kube`. The file must exist.
 
 ## Alerting
 

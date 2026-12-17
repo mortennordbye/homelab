@@ -1,0 +1,69 @@
+# Loki alert rules on the API server audit log. Alloy keeps only the lines these rules read
+# (loki.process "kube_audit" in alloy-values.yaml); a new rule may need its filter widened.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: loki-rules-kube-audit
+  labels:
+    loki_rule: "1"
+data:
+  kube-audit.yaml: |
+    groups:
+      - name: kube-audit
+        rules:
+          # The LAN and the WireGuard VPN. Tailscale arrives SNATed from the subnet router.
+          - alert: KubeAdminFromUnexpectedSource
+            expr: |
+              sum by (user, ip) (
+                count_over_time({job="kube-audit"} |= "system:masters" | json user="user.username", ip="sourceIPs[0]" | ip!~"10\\.3\\.10\\.[0-9]+|192\\.168\\.3\\.[0-9]+|::1|127\\.0\\.0\\.1" [5m])
+              ) > 0
+            labels:
+              severity: critical
+            annotations:
+              summary: "Admin credential {{ $labels.user }} used from {{ $labels.ip }}"
+              description: "A cluster-admin certificate was used from outside the LAN and the VPN. Follow the runbook."
+              runbook_url: https://docs.nordbye.it/platform/observability/runbooks/#kubeadminfromunexpectedsource
+          - alert: KubeServiceAccountExec
+            expr: |
+              sum by (user, target_namespace, pod) (
+                count_over_time({job="kube-audit"} |~ "\"subresource\":\"(exec|attach|portforward)\"" | json user="user.username", target_namespace="objectRef.namespace", pod="objectRef.name" | user=~"system:serviceaccount:.+" [5m])
+              ) > 0
+            labels:
+              severity: critical
+            annotations:
+              summary: "{{ $labels.user }} opened a shell in {{ $labels.target_namespace }}/{{ $labels.pod }}"
+              description: "A service account used exec, attach or port-forward. No workload does this. Follow the runbook."
+              runbook_url: https://docs.nordbye.it/platform/observability/runbooks/#kubeserviceaccountexec
+          # Requests with no objectRef (kargo and cert-manager HEAD a discovery path) are not probes.
+          - alert: KubeServiceAccountForbidden
+            expr: |
+              sum by (user) (
+                count_over_time({job="kube-audit"} |= "\"code\":403" | json user="user.username", resource="objectRef.resource" | user=~"system:serviceaccount:.+" | resource!="" [10m])
+              ) > 5
+            labels:
+              severity: critical
+            annotations:
+              summary: "{{ $labels.user }} was refused {{ $value }} times in 10 minutes"
+              description: "A service account keeps asking for things its RBAC does not allow. Follow the runbook."
+              runbook_url: https://docs.nordbye.it/platform/observability/runbooks/#kubeserviceaccountforbidden
+          # A Kubernetes upgrade from the laptop patches the bootstrap RBAC and fires this once.
+          - alert: KubeRbacChangedOutsideArgo
+            expr: |
+              sum by (user, resource) (
+                count_over_time({job="kube-audit"} |= "rbac.authorization.k8s.io" | json user="user.username", verb="verb", resource="objectRef.resource", code="responseStatus.code" | verb=~"create|update|patch|delete|deletecollection" | code=~"2.." | user!~"system:serviceaccount:(argocd:argocd-application-controller|cnpg-system:cnpg-cloudnative-pg|kube-system:generic-garbage-collector|kube-system:clusterrole-aggregation-controller)|system:apiserver|system:kube-controller-manager" [5m])
+              ) > 0
+            labels:
+              severity: critical
+            annotations:
+              summary: "{{ $labels.user }} changed {{ $labels.resource }}"
+              description: "RBAC changed, and Argo CD or a known operator did not do it. Follow the runbook."
+              runbook_url: https://docs.nordbye.it/platform/observability/runbooks/#kuberbacchangedoutsideargo
+          # Talos components poll the API all the time, so an hour of silence means the pipeline broke.
+          - alert: KubeAuditLogMissing
+            expr: absent_over_time({job="kube-audit"}[1h])
+            labels:
+              severity: critical
+            annotations:
+              summary: "No API server audit lines in Loki for 1 hour"
+              description: "Alloy sends no audit log, so the other kube-audit alerts cannot fire. Follow the runbook."
+              runbook_url: https://docs.nordbye.it/platform/observability/runbooks/#kubeauditlogmissing
