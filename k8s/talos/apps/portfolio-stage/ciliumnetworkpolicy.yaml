@@ -28,3 +28,23 @@ spec:
     - fromEntities:
         - host
         - health
+  # The server fetches the GitHub repo list and the blog feed. Nothing else.
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            "k8s:io.kubernetes.pod.namespace": kube-system
+            "k8s:k8s-app": kube-dns
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: ANY
+          rules:
+            dns:
+              - matchPattern: "*"
+    - toFQDNs:
+        - matchName: "api.github.com"
+        - matchName: "blog.nordbye.it"
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: TCP
