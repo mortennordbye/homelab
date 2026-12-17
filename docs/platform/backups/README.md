@@ -22,14 +22,15 @@ notifications) is in [`pbs.md`](pbs.md).
 | Whole share | Btrfs snapshot, immutable 7 days | 02:45 | 30 | `k8s-backups` | DSM Snapshot Replication |
 | Offsite | Hyper Backup task to Google Drive, client-side encrypted, Smart Recycle 30 versions | 03:20 | 30 versions | Google Drive | DSM Hyper Backup |
 | Whole VMs | Proxmox backup job to PBS, client-side encrypted | 03:00 | 1 daily, 1 weekly, 1 monthly | PBS datastore on `pve-backup` | `terraform/proxmox/hyper-cluster/datacenter/backup.tf` |
-| Laptop-only files | zip of the gitignored paths in `.backup-manifest` and the `.gitignore` backup block, over SMB | by hand | 14 | `shared-data` share, `documents/IT/Repo-Hidden-Files-Backups/Homelab/` | `scripts/backup-secrets.sh` |
+| Laptop-only files | zip of the gitignored paths in `.backup-manifest` and the `.gitignore` backup block, in an AES-256 encrypted `.dmg`, over SMB | by hand | 14 | `shared-data` share, `documents/IT/Repo-Hidden-Files-Backups/Homelab/` | `scripts/backup-secrets.sh` |
 
 The laptop-only files are the files that Git never holds: the Terraform stacks'
 `terraform.tfvars` and the state `backend.conf`, the Talos `kubeconfig`,
 `talosconfig` and `controlplane.yaml`, and a few gitignored working docs
-([`../cluster/terraform.md`](../cluster/terraform.md)). The script asks for the NAS
-login, reads the zip back to verify it, and keeps the newest 14 zips. To restore, run
-`unzip` at the repo root. Nothing checks the age of the newest zip.
+([`../cluster/terraform.md`](../cluster/terraform.md)). The script asks for the image
+password and the NAS login, opens the copy on the NAS to verify it, and keeps the newest 14
+images. The image password is in the owner's Bitwarden vault. To restore, open the image and
+run `unzip` at the repo root. Nothing checks the age of the newest zip.
 
 ## Coverage
 
@@ -48,6 +49,7 @@ flaresolverr, reelsmith (keeps its own copies), the media itself.
 | `volsync-restic-password` | Bitwarden, Homelab project | every VolSync repository, and the etcd and Authentik repositories |
 | Home Assistant backup encryption key | Bitwarden (saved by hand) | HA backups |
 | Hyper Backup encryption key | DSM Hyper Backup task | the Google Drive copy |
+| Laptop backup image password | Bitwarden vault (the owner's, not Secrets Manager) | the laptop-only files |
 | `pbs-backup-encryption-key` | Bitwarden, Homelab project, and `/etc/pve/priv/storage/pbs.enc` on the Proxmox cluster | the whole-VM backups in PBS |
 
 ## Watching it

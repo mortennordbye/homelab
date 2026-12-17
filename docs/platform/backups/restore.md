@@ -268,7 +268,7 @@ Have these ready before you start:
 | Google account that holds the copy | Bitwarden vault |
 | `volsync-restic-password` | Bitwarden, Homelab project |
 | Home Assistant backup encryption key | Bitwarden |
-| Terraform and Talos local files | The laptop. The zip on `shared-data` is lost with the NAS |
+| Terraform and Talos local files | The laptop. The image on `shared-data` is lost with the NAS |
 
 1. Install the replacement NAS with the same address, `10.3.10.10`, so that
    `nas.local.bigd.no` and every PV stay valid.

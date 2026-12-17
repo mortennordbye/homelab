@@ -46,6 +46,7 @@ sessions directory. The startup probe allows 30 minutes.
 | `/mnt/reelsmith` | NFS `/volume1/shared-data`, subPath `media/reelsmith` | read-write | reelsmith's editorial profile, voice reference and history stores |
 | `/mnt/backups` | NFS `/volume1/shared-data`, subPath `backups/verksted` | read-write | the app's own nightly export (`VK_BACKUP_DIR`) |
 | `/mnt/shared` | NFS `/volume1/shared-data`, whole share | read-only | documents the assistant may read (`DOCS_DIR`) |
+| `/mnt/shared/documents/IT/Repo-Hidden-Files-Backups/Homelab` | `emptyDir`, 1Mi | read-only | nothing: hides the laptop secrets backups from sessions |
 
 dind mounts `/data` at the same path, because bind mounts resolve in the daemon's own
 filesystem. Without it, `docker compose up` under `/data` mounts an empty directory.
@@ -103,7 +104,8 @@ ClusterRoleBindings give it the following:
   namespace may be privileged. The namespace also carries
   `volsync.backube/privileged-movers: "true"`.
 - The whole NAS share is mounted read-only at `/mnt/shared`, so a session can read every
-  file on it. Two subfolders of the same share are mounted writable.
+  file on it, except the laptop secrets backups, which an empty mount hides. Two subfolders
+  of the same share are mounted writable.
 - Falco exempts the verksted image from the drop-and-execute and sensitive-file-read rules.
   It exempts the dind sidecar from a few rules pinned to this namespace. Container-escape and
   kernel-module rules still apply. See the Falco section of

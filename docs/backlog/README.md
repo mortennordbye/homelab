@@ -17,7 +17,7 @@ Known gaps that the team agreed to leave for later. Each entry has four parts: *
 - **Where:** `k8s/talos/apps/arr-stack/exportarr.yaml`, the `ArrQueueStuck` rule in `k8s/talos/infra/kube-prometheus-stack/homelab-alerts.yaml`.
 
 ### PBS backup stream has no post-quantum key exchange
-- **What:** upgrade PBS 3 to PBS 4 (Debian 13, OpenSSL 3.5), so `:8007` negotiates `X25519MLKEM768`. Today it offers only X25519, so recorded backup traffic is open to harvest now, decrypt later.
+- **What:** upgrade PBS 3 to PBS 4 (Debian 13, OpenSSL 3.5), so `:8007` negotiates `X25519MLKEM768`. Today it offers only X25519. The backup chunks are AES-256 encrypted on the client, so recorded traffic exposes the API token and the metadata, not the VM data.
 - **Why deferred:** a major PBS upgrade on the backup target needs the owner and a maintenance window.
 - **Unblock:** the owner approves the upgrade. After it, `openssl s_client -connect pbs.local.bigd.no:8007 -groups X25519MLKEM768` must show the hybrid group, and one backup and one restore must pass.
 - **Where:** `terraform/proxmox/pbs/`, `docs/platform/post-quantum/README.md`.
@@ -107,18 +107,12 @@ Known gaps that the team agreed to leave for later. Each entry has four parts: *
   - Proxmox: SSH allows the root password, and ports 22 and 8006 are open to pods. Change to keys only with TOTP, and add a Proxmox firewall rule for the pod CIDR.
   - PBS: the PVE token has `DatastorePowerUser`, and the CSI token has `Datastore.Allocate` on `/`, so a stolen token can delete backups.
   - NAS: NFS exports allow root from the whole `10.3.10.0/24`.
-  - `scripts/backup-secrets.sh` writes a plain zip of all admin credentials to `shared-data`, which verksted also mounts.
-  - verksted runs a privileged dind sidecar.
-  - Talos: ports 50000, 10250 and 2381 are open on the LAN, and the disks have no encryption.
-  - Argo CD: the local admin is on, the initial admin secret is still there, and exec is on.
-  - Grafana, Loki, Alloy and Traefik can read every Secret in the cluster.
-  - No alert fires on Kubernetes audit events.
-  - Cloudflare: minimum TLS 1.0, no HSTS, no rate limit or WAF rules. The Authentik admin UI is public. The UniFi port forwards for 80 and 443 take TCP and UDP from any source, not only Cloudflare.
-  - GitHub: `main` has no required PR or check. Renovate automerges Cilium, Kyverno, Authentik and other boundary components. The `gh` token is classic with `delete_repo`. The Actions secret `HOMELAB_K3SA_KUBECONFIG` and two webhooks are unused.
-  - qBittorrent is pinned at 5.1.0 with Renovate off, and 5.3.1 is out.
-- **Why deferred:** each item changes a sign-in, a manual step or a Terraform apply, or deletes something that cannot come back. The owner asked for only the fixes that change nothing for them.
-- **Unblock:** a decision per item from the owner. The Terraform items need a reviewed plan and an apply.
-- **Where:** `terraform/proxmox/hyper-cluster/datacenter/`, `terraform/proxmox/pbs/`, `terraform/proxmox/hyper-cluster/k8s/talos/`, `scripts/backup-secrets.sh`, `k8s/talos/apps/verksted/`, `k8s/talos/infra/argocd/values.yaml`, `renovate.json`, `terraform/cloudflare/`, `terraform/unifi/`, GitHub repository settings.
+  - verksted runs a privileged dind sidecar. A session can reach root on its worker node. The option is a gVisor sandbox on one worker.
+  - GitHub: `main` has no required PR or check. Renovate automerges Cilium, Kyverno, Authentik and other boundary components. The `gh` token is classic with `delete_repo`.
+  - The plain secrets zips that `scripts/backup-secrets.sh` wrote before the encrypted image were readable by every verksted session from 2026-09-02 to 2026-12-17. Their tokens (Proxmox, PBS, Cloudflare, UniFi, Tailscale, Azure state) and the Talos and Kubernetes admin credentials were not rotated.
+- **Why deferred:** each item changes a sign-in, a manual step or a Terraform apply. The owner chose not to rotate the tokens for now.
+- **Unblock:** a decision per item from the owner. The Terraform items need a reviewed plan and an apply. A rotation of the Kubernetes admin certificate also needs a Talos CA rotation, because an old kubeconfig stays valid until it expires.
+- **Where:** `terraform/proxmox/hyper-cluster/datacenter/`, `terraform/proxmox/pbs/`, `terraform/cloudflare/`, `terraform/unifi/`, `terraform/proxmox/hyper-cluster/tailscale/`, `terraform/azure/state/`, `k8s/talos/apps/verksted/`, `renovate.json`, GitHub repository settings.
 
 ### Kyverno ClusterPolicy to ValidatingPolicy
 - **What:** move the four policies from the deprecated `kyverno.io/v1` `ClusterPolicy` to the CEL `ValidatingPolicy`. Move the `kyverno.io/v2` `PolicyException` to the `policies.kyverno.io` one at the same time.

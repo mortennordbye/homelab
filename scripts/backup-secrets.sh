@@ -1,14 +1,15 @@
 #!/usr/bin/env bash
 #
-# backup-secrets.sh — snapshot a repo's local-only / git-ignored files and copy
-# them to the NAS over SMB.
+# backup-secrets.sh — snapshot a repo's local-only / git-ignored files into an
+# encrypted disk image and copy it to the NAS over SMB.
 #
 # These files hold real secrets and unversioned work (kubeconfigs, tfvars,
 # drafts, …). Git ignores them on purpose, so a lost laptop loses them.
 # This script bundles the files listed in the repo's backup sources into a
-# timestamped .zip, copies it to an SMB share on the NAS (one subfolder per
-# repo), keeps the newest $KEEP snapshots, and unmounts the share. The archive
-# is a plain zip. Synology File Station browses a zip inline, not a .tar.gz.
+# timestamped .zip, wraps the zip in an AES-256 encrypted disk image (.dmg),
+# copies the image to an SMB share on the NAS (one subfolder per repo), keeps
+# the newest $KEEP images, and unmounts the share. The share is readable by
+# more than you (pods mount it), so the zip never reaches it unencrypted.
 #
 # The script reads and merges two backup sources (either may be absent): a block
 # between the "# backup:start" / "# backup:end" markers in the repo's .gitignore
@@ -16,7 +17,7 @@
 #
 # Only file PATHS live in the repo (both sources) — never their contents.
 #
-# Requires: macOS (mount_smbfs, diskutil), git, and zip/unzip (built in).
+# Requires: macOS (mount_smbfs, diskutil, hdiutil), git, and zip/unzip (built in).
 #
 # Reuse in another repo:
 #   1. Copy this script into the repo (e.g. scripts/).
@@ -28,7 +29,7 @@
 # Usage:
 #   scripts/backup-secrets.sh            # snapshot + copy to the NAS
 #   scripts/backup-secrets.sh --list     # print the backup list and exit
-#   scripts/backup-secrets.sh --dry-run  # build the zip in $TMPDIR, skip upload
+#   scripts/backup-secrets.sh --dry-run  # build the image in $TMPDIR, skip upload
 #   scripts/backup-secrets.sh --help     # show usage
 #
 # Backup sources (repo-relative paths, one per line; # comments and blank lines
@@ -48,14 +49,15 @@
 #   GITIGNORE_FILE   file holding the block   (default <repo-root>/.gitignore)
 #   KEEP             snapshots to retain      (0 = keep all, default 14)
 #
-# Auth: the script always prompts for the SMB username and password. mount_smbfs
-# asks for the password itself: no sudo, nothing stored. The NAS needs SMB
-# enabled and the share accessible to that user. Or mount the share in Finder
-# and pass NAS_DIR.
+# Auth: the script always prompts for the image password (twice) and the SMB
+# username and password. Keep the image password in your Bitwarden vault; without
+# it no image opens. mount_smbfs asks for the SMB password itself: no sudo,
+# nothing stored. The NAS needs SMB enabled and the share accessible to that
+# user. Or mount the share in Finder and pass NAS_DIR.
 #
 # Restore:
-#   cp <share>/.../<repo>/<file>.zip .
-#   unzip <file>.zip             # restores paths relative to the repo root
+#   open <share>/.../<repo>/<file>.dmg    # asks for the image password
+#   unzip /Volumes/<file>/<file>.zip      # at the repo root: restores the tree
 #
 set -euo pipefail
 
@@ -78,11 +80,12 @@ usage() {
 Usage: $(basename "$0") [--list | --dry-run | --help]
 
 Snapshot this repo's git-ignored files (from a .gitignore backup block and/or
-.backup-manifest) into a timestamped .zip and copy it to the NAS over SMB.
+.backup-manifest) into a timestamped .zip inside an encrypted .dmg, and copy the
+image to the NAS over SMB.
 
   (no args)    snapshot + copy to the NAS
   --list       print the backup list and exit
-  --dry-run    build the zip in \$TMPDIR, skip the upload
+  --dry-run    build and verify the image in \$TMPDIR, skip the upload
   --help       show this help
 
 Backup-source format and env-var config are documented at the top of this script.
@@ -158,7 +161,9 @@ if (( ${#missing[@]} )); then for f in "${missing[@]}"; do warn "$f not found"; 
 
 # --- Build the archive -----------------------------------------------------
 STAMP="$(date +%Y%m%d-%H%M%S)"
-ARCHIVE="${REPO}-$(hostname -s)-${STAMP}.zip"
+NAME="${REPO}-$(hostname -s)-${STAMP}"
+ARCHIVE="$NAME.zip"
+IMAGE="$NAME.dmg"
 
 # Cleanup handles both the temp build dir and the SMB mount (if we mounted one).
 TMP="$(mktemp -d)"
@@ -179,12 +184,45 @@ log "Bundling ${#present[@]} files → $ARCHIVE"
 for f in "${present[@]}"; do printf '  \033[0;32m•\033[0m %s\n' "$f"; done
 # Paths are repo-relative (the cwd is the repo root), so the zip restores into
 # the same tree on extract.
-zip -q "$TMP/$ARCHIVE" "${present[@]}"
-log "Archive size: $(du -h "$TMP/$ARCHIVE" | cut -f1)"
+mkdir "$TMP/src"
+zip -q "$TMP/src/$ARCHIVE" "${present[@]}"
+log "Archive size: $(du -h "$TMP/src/$ARCHIVE" | cut -f1)"
+
+IMAGE_PW=""
+while [[ -z "$IMAGE_PW" ]]; do
+  read -r -s -p "Image password (keep it in your Bitwarden vault): " IMAGE_PW </dev/tty; echo
+done
+read -r -s -p "Image password again: " pw2 </dev/tty; echo
+[[ "$IMAGE_PW" == "$pw2" ]] || die "the two passwords differ"
+unset pw2
+
+# -stdinpass reads a NUL-terminated password, so it never shows in the process list.
+printf '%s\0' "$IMAGE_PW" | hdiutil create -quiet -stdinpass -encryption AES-256 \
+  -format UDZO -volname "$NAME" -srcfolder "$TMP/src" "$TMP/$IMAGE" \
+  || die "hdiutil create failed"
+rm -f "$TMP/src/$ARCHIVE"
+log "Encrypted image: $IMAGE ($(du -h "$TMP/$IMAGE" | cut -f1))"
+
+# Open the image with the password and CRC-test the zip inside, so a run never
+# reports success for an image that cannot be opened.
+verify_image() {
+  local img="$1" mp="$TMP/verify"
+  mkdir -p "$mp"
+  printf '%s\0' "$IMAGE_PW" | hdiutil attach -quiet -stdinpass -readonly -nobrowse \
+    -mountpoint "$mp" "$img" || die "verify failed: $img does not open with this password"
+  local ok=true n
+  unzip -tqq "$mp/$ARCHIVE" >/dev/null 2>&1 || ok=false
+  n="$(zipinfo -1 "$mp/$ARCHIVE" 2>/dev/null | grep -cv '/$' || true)"
+  hdiutil detach -quiet "$mp" || hdiutil detach -quiet -force "$mp" || true
+  $ok || die "verify failed: the zip inside $img is unreadable or corrupt"
+  [[ "$n" == "${#present[@]}" ]] || die "verify failed: expected ${#present[@]} files, $img has $n"
+  log "Verified $n files in $img"
+}
 
 if [[ "$MODE" == dry ]]; then
-  out="${TMPDIR:-/tmp}/$ARCHIVE"
-  cp "$TMP/$ARCHIVE" "$out"
+  verify_image "$TMP/$IMAGE"
+  out="${TMPDIR:-/tmp}/$IMAGE"
+  cp "$TMP/$IMAGE" "$out"
   log "--dry-run: wrote $out, skipped upload"
   exit 0
 fi
@@ -217,25 +255,21 @@ fi
 # --- Copy, verify, prune ---------------------------------------------------
 DEST="$BASE/$NAS_SUBDIR"
 mkdir -p "$DEST"
-log "Copying → $DEST/$ARCHIVE"
-cp "$TMP/$ARCHIVE" "$DEST/"
+log "Copying → $DEST/$IMAGE"
+cp "$TMP/$IMAGE" "$DEST/"
 
-# Read the zip back from the NAS and CRC-test every entry. This catches a
-# truncated SMB write before the run reports success.
-unzip -tqq "$DEST/$ARCHIVE" >/dev/null 2>&1 \
-  || die "verify failed: the copy on the NAS is unreadable or corrupt"
-dst_n="$(zipinfo -1 "$DEST/$ARCHIVE" 2>/dev/null | grep -cv '/$' || true)"
-[[ "$dst_n" == "${#present[@]}" ]] \
-  || die "verify failed: expected ${#present[@]} files, the copy on the NAS has $dst_n"
-log "Verified $dst_n files in $ARCHIVE on the NAS"
+# Read the image back from the NAS. This catches a truncated SMB write before
+# the run reports success.
+verify_image "$DEST/$IMAGE"
+unset IMAGE_PW
 
 if [[ "$KEEP" -gt 0 ]]; then
   log "Pruning to newest $KEEP snapshots"
   # Our archive names are timestamped (no spaces/newlines), so sorting by mtime
   # with `ls -t` is safe and simpler than a portable find-based sort.
   # shellcheck disable=SC2012
-  ls -1t "$DEST/${REPO}-"*.zip 2>/dev/null | tail -n +$((KEEP + 1)) \
+  ls -1t "$DEST/${REPO}-"*.dmg 2>/dev/null | tail -n +$((KEEP + 1)) \
     | while read -r old; do rm -f "$old"; done
 fi
 
-log "Done — $NAS_SUBDIR/$ARCHIVE on the NAS"
+log "Done — $NAS_SUBDIR/$IMAGE on the NAS"
