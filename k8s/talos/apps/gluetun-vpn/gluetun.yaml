@@ -121,7 +121,7 @@ spec:
       containers:
         # qBittorrent - torrent client
         - name: qbittorrent
-          image: ghcr.io/linuxserver/qbittorrent:5.1.0
+          image: ghcr.io/linuxserver/qbittorrent:5.3.1
           securityContext:
             allowPrivilegeEscalation: false
           ports:
