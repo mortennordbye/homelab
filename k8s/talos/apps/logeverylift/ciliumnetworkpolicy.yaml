@@ -19,6 +19,18 @@ spec:
     - fromEntities:
         - host
         - health
+  # The cluster and the internet, not the LAN behind it (Proxmox, PBS, NAS, gateway).
+  # The LoadBalancer VIPs stay reachable, so *.local.bigd.no works.
+  egress:
+    - toEntities:
+        - cluster
+    - toCIDRSet:
+        - cidr: 0.0.0.0/0
+          except:
+            - 10.0.0.0/8
+            - 172.16.0.0/12
+            - 192.168.0.0/16
+        - cidr: 10.3.10.100/29
 ---
 apiVersion: "cilium.io/v2"
 kind: CiliumNetworkPolicy
