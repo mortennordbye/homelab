@@ -21,7 +21,7 @@ notifications) is in [`pbs.md`](pbs.md).
 | *arr databases | App-native zips inside `/config/Backups` (Sonarr, Radarr, Radarr 4K, Prowlarr) | daily | 14 days | inside the VolSync copy | app UI, see [media stack](../../apps/media-stack/README.md) |
 | Whole share | Btrfs snapshot, immutable 7 days | 02:45 | 30 | `k8s-backups` | DSM Snapshot Replication |
 | Offsite | Hyper Backup task to Google Drive, client-side encrypted, Smart Recycle 30 versions | 03:20 | 30 versions | Google Drive | DSM Hyper Backup |
-| Whole VMs | Proxmox backup job to PBS, client-side encrypted | 03:00 | 1 daily, 1 weekly, 1 monthly | PBS datastore on `pve-backup` | `terraform/proxmox/hyper-cluster/datacenter/backup.tf` |
+| Whole VMs | Proxmox backup jobs to PBS, client-side encrypted | 03:00, 03:45, 04:30 (one host each) | 1 daily, 1 weekly, 1 monthly | PBS datastore on `pve-backup` | `terraform/proxmox/hyper-cluster/datacenter/backup.tf` |
 | Laptop-only files | zip of the gitignored paths in `.backup-manifest` and the `.gitignore` backup block, in an AES-256 encrypted `.dmg`, over SMB | by hand | 14 | `shared-data` share, `documents/IT/Repo-Hidden-Files-Backups/Homelab/` | `scripts/backup-secrets.sh` |
 
 The laptop-only files are the files that Git never holds: the Terraform stacks'
