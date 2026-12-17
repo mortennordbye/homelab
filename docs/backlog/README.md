@@ -308,6 +308,12 @@ Known gaps that the team agreed to leave for later. Each entry has four parts: *
 - **Unblock:** a custom regex manager for the two URLs (`github-releases` for kubernetes-sigs/gateway-api and traefik/traefik), or take traefik out of automerge so each bump gets a manual CRD check.
 - **Where:** `k8s/talos/infra/crds/kustomization.yaml`, `k8s/talos/infra/traefik/kustomization.yaml`, `renovate.json` ("Helm Networking").
 
+### Talos and Kubernetes patch upgrade
+- **What:** Talos v1.14.1 to v1.14.8 and Kubernetes v1.36.5 to v1.36.8. Renovate PR #1789 is open since October and still names v1.14.6.
+- **Why deferred:** needs a `terraform apply` and the owner's approval.
+- **Unblock:** the owner approves. Then the documented flow: etcd snapshot, plan, apply, and raise `kubernetes_config_contract` with `kubernetes_version`.
+- **Where:** `terraform/proxmox/hyper-cluster/k8s/talos/`, `docs/platform/cluster/talos-upgrade.md`.
+
 ## innestemme
 
 ### Voice PE requests in a noisy room end late
