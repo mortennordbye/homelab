@@ -10,8 +10,8 @@
 # rewrites content, so that attribute is ignored.
 #
 # NOT proxied, unlike ddns.nordbye.it. A proxied record would route every
-# hostname that points at it through the edge. That would send audiobookshelf's
-# audio through the CDN, which Cloudflare's terms prohibit. The cost is that the
+# hostname that points at it through the edge, also one that must stay DNS-only
+# (media streams through the CDN break Cloudflare's terms). The cost is that the
 # record publishes the residential address. That trade-off is accepted.
 resource "cloudflare_dns_record" "ddns" {
   zone_id = data.cloudflare_zone.this.zone_id
