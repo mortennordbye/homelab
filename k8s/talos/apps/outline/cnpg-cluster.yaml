@@ -8,6 +8,10 @@ metadata:
     argocd.argoproj.io/sync-wave: "1"
 spec:
   instances: 1
+  # Only while nodes are upgraded: a single instance's primary PDB blocks every drain.
+  nodeMaintenanceWindow:
+    inProgress: true
+    reusePVC: true
   imageName: ghcr.io/cloudnative-pg/postgresql:18.6-minimal-trixie # renovate: docker=ghcr.io/cloudnative-pg/postgresql
   storage:
     storageClass: syno-nfs-csi
