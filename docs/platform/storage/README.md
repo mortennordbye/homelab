@@ -61,7 +61,8 @@ refreshed hourly, with `deletionPolicy: Retain`. To rotate the token, edit the w
 The chart `csi-driver-nfs` runs in `csi-driver-nfs` (sync wave 2), with one controller
 replica and snapshots off. The StorageClass comes from this repo, not from the chart
 ([`values.yaml`](../../../k8s/talos/infra/csi-driver-nfs/values.yaml)). Each claim gets the
-directory `/volume1/k8s-volumes/talos/<namespace>/<pvc>`. Any node can mount it.
+directory `/volume1/k8s-volumes/talos/<namespace>/<pvc>`. Any of the six Talos nodes can
+mount it, and no other host can ([`nas.md`](nas.md)).
 
 A new directory belongs to root, and other uids cannot write to it. A container that runs
 as non-root and creates directories in its volume needs an initContainer that chowns the

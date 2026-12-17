@@ -1,12 +1,12 @@
 # Terraform
 
 Terraform manages what is around the cluster: Proxmox, the Talos VMs, PBS, the Tailscale
-router, UniFi and Cloudflare. Each stack is its own root with its own state, run by hand
+router, UniFi, Cloudflare and the NFS rules on the NAS. Each stack is its own root with its own state, run by hand
 from a laptop. Argo CD takes over after the Talos stack has installed it.
 
 ## Stacks
 
-[![The Proxmox, UniFi and Cloudflare roots each keep their state under their own prefix in the sttfstatemvnhomelab storage account, which the azure/state root creates](../../assets/diagrams/cluster-terraform.svg)](../../assets/diagrams/cluster-terraform.svg)
+[![The Proxmox, UniFi, Cloudflare and Synology roots each keep their state under their own prefix in the sttfstatemvnhomelab storage account, which the azure/state root creates](../../assets/diagrams/cluster-terraform.svg)](../../assets/diagrams/cluster-terraform.svg)
 
 | Root | Manages | State key |
 |---|---|---|
@@ -19,6 +19,7 @@ from a laptop. Argo CD takes over after the Talos stack has installed it.
 | [`unifi/dns`](../../../terraform/unifi/dns/README.md) | `local.bigd.no` records ([`dns.md`](../network/dns.md)) | `unifi/dns.tfstate` |
 | [`cloudflare/nordbye-it`](../../../terraform/cloudflare/nordbye-it/README.md), [`bigd-no`](../../../terraform/cloudflare/bigd-no/README.md), [`logeverylift-com`](../../../terraform/cloudflare/logeverylift-com/README.md) | the three public zones ([`cloudflare.md`](../network/cloudflare.md)) | `cloudflare/<stack>.tfstate` |
 | [`cloudflare/watchdog`](../../../terraform/cloudflare/watchdog/README.md) | the watchdog Worker | `cloudflare/watchdog.tfstate` |
+| [`synology/nas`](../../../terraform/synology/nas/README.md) | the NFS rules on the NAS ([`nas.md`](../storage/nas.md)) | `synology/nas.tfstate` |
 
 The Proxmox and PBS stacks log in with Proxmox tokens that are created by hand.
 [`BOOTSTRAP.md`](../../../terraform/proxmox/BOOTSTRAP.md) has the steps and the order to
