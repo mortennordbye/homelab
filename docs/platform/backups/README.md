@@ -11,9 +11,9 @@ notifications) is in [`pbs.md`](pbs.md).
 
 | Layer | Source | Schedule (Europe/Oslo) | Kept | NAS path | Defined in |
 |---|---|---|---|---|---|
-| etcd | `talosctl etcd snapshot` via a Talos API ServiceAccount (`os:etcd:backup`) | 00:30 | 30 | `etcd/etcd-<UTC>.db.gz` | `k8s/talos/infra/etcd-backup/`, patch in `terraform/proxmox/hyper-cluster/k8s/talos/talos-cluster.tf` |
+| etcd | `talosctl etcd snapshot` via a Talos API ServiceAccount (`os:etcd:backup`), stored with restic | 00:30 | 30 daily | `etcd/repo/` (restic) | `k8s/talos/infra/etcd-backup/`, patch in `terraform/proxmox/hyper-cluster/k8s/talos/talos-cluster.tf` |
 | logeverylift DB | `pg_dump --format=custom`, Postgres 18 | 00:45 | 30 days | `postgres/logeverylift/` | `k8s/talos/apps/logeverylift/db-backup.yaml` |
-| Authentik DB | `pg_dump --format=custom`, Postgres 17 | 00:50 | 30 days | `postgres/authentik/` | `k8s/talos/infra/authentik/db-backup.yaml` |
+| Authentik DB | `pg_dump --format=custom`, Postgres 17, stored with restic | 00:50 | 30 daily | `postgres/authentik/repo/` (restic) | `k8s/talos/infra/authentik/db-backup.yaml` |
 | Outline DB | `pg_dump --format=custom`, Postgres 18 | 00:55 | 30 days | `postgres/outline/` | `k8s/talos/apps/outline/db-backup.yaml` |
 | logeverylift DB, point in time | CloudNativePG base backup and continuous WAL archiving to Garage | base backup 00:15, WAL continuous | 30 days | in `volsync/garage/garage-data/` | `k8s/talos/apps/logeverylift/cnpg-cluster.yaml`, [`../data/cloudnative-pg.md`](../data/cloudnative-pg.md) |
 | App volumes (24) | VolSync restic, `copyMethod: Direct`, one repository per PVC | 01:00 to 01:55 by namespace | 14 daily, 8 weekly, 6 monthly | `volsync/<namespace>/<pvc>/` | `volsync.yaml` in each app, controller `k8s/talos/infra/volsync/` |
@@ -45,7 +45,7 @@ flaresolverr, reelsmith (keeps its own copies), the media itself.
 
 | Secret | Where | Opens |
 |---|---|---|
-| `volsync-restic-password` | Bitwarden, Homelab project | every VolSync repository |
+| `volsync-restic-password` | Bitwarden, Homelab project | every VolSync repository, and the etcd and Authentik repositories |
 | Home Assistant backup encryption key | Bitwarden (saved by hand) | HA backups |
 | Hyper Backup encryption key | DSM Hyper Backup task | the Google Drive copy |
 | `pbs-backup-encryption-key` | Bitwarden, Homelab project, and `/etc/pve/priv/storage/pbs.enc` on the Proxmox cluster | the whole-VM backups in PBS |
@@ -71,8 +71,9 @@ flaresolverr, reelsmith (keeps its own copies), the media itself.
   behind by a removed app therefore has to be deleted or archived. Hyper Backup and the DSM
   snapshots have no staleness check.
 - `restore-test` runs on the 1st of each month at 10:00: `restic check` with 5 % of the
-  data read on every VolSync repository, a full restore of `mealie/data-pvc`, and the
-  newest logeverylift and Authentik dumps loaded into a scratch Postgres. It reads the
+  data read on every VolSync repository and on the etcd and Authentik repositories, a full
+  restore of `mealie/data-pvc`, and the newest logeverylift and Authentik dumps loaded into
+  a scratch Postgres. It reads the
   NAS only. `RestoreTestFailed` alerts when a run does not pass.
 - `logeverylift-db-restore-test` (namespace `logeverylift`) runs on the 1st of each month
   at 10:30 and recovers a temporary one-instance Cluster from Garage to one hour earlier,
