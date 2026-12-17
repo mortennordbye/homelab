@@ -3,6 +3,43 @@ locals {
   worker_nodes           = { for k, v in var.nodes : k => v if v.node_type == "worker" }
   first_control_plane_ip = values(local.control_plane_nodes)[0].ip
   kubernetes_endpoint    = coalesce(var.cluster_vip, local.first_control_plane_ip)
+
+  # Node firewall (docs/platform/cluster/talos.md#node-firewall). Talos itself accepts
+  # loopback, established traffic, ICMP and pod-to-pod; the Cilium VIPs are not node
+  # addresses, so the filter never sees them.
+  cluster_sources = concat([for n in var.nodes : "${n.ip}/32"], ["10.244.0.0/16"])
+  admin_sources = [
+    "${cidrhost("${var.network_gateway}/${var.network_subnet_mask}", 0)}/${var.network_subnet_mask}",
+    # The UniFi WireGuard VPN, terraform/unifi/network/remote-access.tf.
+    "192.168.3.0/24",
+  ]
+  firewall_patch = join("\n---\n", concat(
+    [yamlencode({
+      apiVersion = "v1alpha1"
+      kind       = "NetworkDefaultActionConfig"
+      ingress    = "block"
+    })],
+    [for proto in ["tcp", "udp"] : yamlencode({
+      apiVersion = "v1alpha1"
+      kind       = "NetworkRuleConfig"
+      name       = "cluster-${proto}"
+      portSelector = {
+        ports    = ["1-65535"]
+        protocol = proto
+      }
+      ingress = [for c in local.cluster_sources : { subnet = c }]
+    })],
+    [yamlencode({
+      apiVersion = "v1alpha1"
+      kind       = "NetworkRuleConfig"
+      name       = "admin-apis"
+      portSelector = {
+        ports    = [6443, 50000]
+        protocol = "tcp"
+      }
+      ingress = [for c in local.admin_sources : { subnet = c }]
+    })],
+  ))
 }
 
 # Machine configs render the Kubernetes components at kubernetes_config_contract. A
@@ -134,7 +171,8 @@ data "talos_machine_configuration" "controlplane" {
           disabled = true # Cilium kube-proxy replacement
         }
       }
-    })
+    }),
+    local.firewall_patch,
   ]
 }
 
@@ -205,7 +243,8 @@ data "talos_machine_configuration" "worker" {
           disabled = true
         }
       }
-    })
+    }),
+    local.firewall_patch,
   ]
 }
 
