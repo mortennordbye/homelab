@@ -87,7 +87,8 @@ Rules that apply to all of them:
   The `groups` claim comes from `profile`. A client that requests a `groups` scope gets
   `invalid_scope`. Kargo's `additionalScopes: []` exists for this reason.
 - Proxy providers set `access_token_validity: hours=24`, so the outpost cookie outlives a
-  working session. The re-check is silent while the 30-day Authentik session is alive.
+  working session. verksted sets `days=7`, because the re-check breaks its open terminal
+  websockets. The re-check is silent while the 30-day Authentik session is alive.
 
 ### The embedded outpost must list every forward-auth provider
 
