@@ -16,6 +16,8 @@ spec:
     spec:
       backoffLimit: 0
       activeDeadlineSeconds: 300
+      # A kept failed Job holds KubeJobFailed on; the synthetic's own alerts cover failures.
+      ttlSecondsAfterFinished: 7200
       template:
         spec:
           restartPolicy: Never
