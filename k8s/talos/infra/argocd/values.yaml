@@ -9,7 +9,9 @@ configs:
     server.insecure: true
   cm:
     kustomize.buildOptions: "--enable-helm"
-    exec.enabled: "true"
+    # Sign-in is Authentik only. Break-glass is `argocd --core` or kubectl with the kubeconfig.
+    admin.enabled: "false"
+    exec.enabled: "false"
     resource.exclusions: |
       - apiGroups:
           - cilium.io
@@ -48,8 +50,7 @@ configs:
         groups:
           essential: true
   rbac:
-    # Authenticated but unmapped SSO users get nothing. The built-in local admin
-    # bypasses RBAC entirely and stays enabled as an emergency fallback.
+    # Authenticated but unmapped SSO users get nothing.
     policy.default: ""
     scopes: "[groups]"
     policy.csv: |

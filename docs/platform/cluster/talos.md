@@ -26,12 +26,6 @@ Every node has a 50 GB disk on its host's `local-lvm`. The API endpoint is the V
 Apply writes `talosconfig` and `kubeconfig` into the Terraform folder (both gitignored).
 `terraform output -raw talosconfig` and `terraform output -raw kubeconfig` print them again.
 
-The Argo CD admin password, for a fresh install:
-
-```bash
-kubectl -n argocd get secret argocd-initial-admin-secret -o jsonpath='{.data.password}' | base64 -d
-```
-
 `kubeconfig` is a `local_sensitive_file`. Any edit to it on disk (for example a default
 namespace) shows as drift, and the next apply rewrites the file. Set the namespace again
 after the apply, or keep a copy elsewhere.
