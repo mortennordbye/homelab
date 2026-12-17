@@ -28,7 +28,7 @@ message body: a backup's body carries the whole job log and can exceed Discord's
 built-in `mail-to-root` target and `default-matcher` stay as they are. bpg/proxmox has no
 notification resources, so these are plain REST calls through `Mastercard/restapi`.
 
-Backup job: every guest except 1000 (`debian13-cloudinit`, a stopped cloud-init template), daily at 03:00, snapshot mode, zstd, to the `pbs`
+Backup job: every guest except 1000 (`debian13-cloudinit`, a stopped cloud-init template), daily, one job per host (hyper1 03:00, hyper2 03:45, hyper3 04:30, so PBS gets one host at a time), snapshot mode, zstd, to the `pbs`
 storage. It keeps 1 daily, 1 weekly and 1 monthly. How it fits the other backup layers:
 [`../backups/README.md`](../backups/README.md).
 
