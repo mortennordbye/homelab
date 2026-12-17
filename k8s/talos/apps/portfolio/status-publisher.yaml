@@ -450,7 +450,7 @@ spec:
                   cpu: 50m
                   memory: 64Mi
                 limits:
-                  cpu: 200m
+                  cpu: "1"
                   memory: 128Mi
           # Image volumes: only the two binaries reach the pod, not a toolbox image's
           # extras. trivy-operator scans container images, so kubectl's own CVEs do not

@@ -124,7 +124,7 @@ spec:
               cpu: 25m
               memory: 64Mi
             limits:
-              cpu: 100m
+              cpu: 500m
               memory: 128Mi
           livenessProbe:
             httpGet:
@@ -231,7 +231,7 @@ spec:
               cpu: 25m
               memory: 64Mi
             limits:
-              cpu: 250m
+              cpu: 500m
               memory: 128Mi
           livenessProbe:
             httpGet:
@@ -335,7 +335,7 @@ spec:
               cpu: 25m
               memory: 64Mi
             limits:
-              cpu: 100m
+              cpu: 500m
               memory: 128Mi
           livenessProbe:
             httpGet:
@@ -439,7 +439,7 @@ spec:
               cpu: 25m
               memory: 64Mi
             limits:
-              cpu: 100m
+              cpu: 500m
               memory: 128Mi
           livenessProbe:
             httpGet:
@@ -547,7 +547,7 @@ spec:
               cpu: 25m
               memory: 64Mi
             limits:
-              cpu: 100m
+              cpu: 500m
               memory: 128Mi
           livenessProbe:
             httpGet:
@@ -658,7 +658,7 @@ spec:
               cpu: 25m
               memory: 64Mi
             limits:
-              cpu: 100m
+              cpu: 500m
               memory: 128Mi
           livenessProbe:
             httpGet:
