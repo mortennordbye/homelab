@@ -103,7 +103,7 @@ are in Terraform ([`../storage/nas.md`](../storage/nas.md)).
 |---|---|
 | DSM Shared Folder `k8s-backups` | Volume 1, hidden, recycle bin off, data checksum on, compression off, quota 200 GB |
 | DSM Snapshot Replication | snapshots of `k8s-backups` (schedule in Layers) |
-| DSM Hyper Backup | the Google Drive task includes `k8s-backups` |
+| DSM Hyper Backup | the Google Drive task "Google Workspace" includes `k8s-backups`, `shared-data/documents` and `shared-data/media/personal-media`, and the settings of File Station, Hyper Backup, OAuth Service and Universal Search |
 | NAS folders | `home-assistant/`, `etcd/`, `postgres/{logeverylift,authentik}/`, `volsync/` must exist; static NFS PVs need their path |
 | Home Assistant | network storage `k8s_backups` (NFS `10.3.10.10:/volume1/k8s-backups/home-assistant`) as the automatic backup location |
 
