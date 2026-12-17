@@ -6,6 +6,7 @@ namespace: keda
 # The core `keda` Application owns the `keda` namespace. Do not create it here
 # again (same pattern as loki/tempo into `monitoring`).
 resources:
+  - ciliumnetworkpolicy.yaml
   - referencegrant.yaml
   - servicemonitor.yaml
 
