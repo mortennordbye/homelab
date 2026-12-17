@@ -56,7 +56,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: tautulli
-          image: ghcr.io/linuxserver/tautulli:2.19.1
+          image: ghcr.io/linuxserver/tautulli:2.19.2
           securityContext:
             allowPrivilegeEscalation: false
           env:
