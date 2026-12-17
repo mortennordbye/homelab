@@ -1,7 +1,7 @@
 # Synology: NAS
 
 The NFS rules of the DS1522+ as code: which clients can mount each share, and with
-which settings. Terraform signs in as the DSM service account `terraform`.
+which settings. SSH and Telnet are off. Terraform signs in as the DSM service account `terraform`.
 
 ## Use
 
