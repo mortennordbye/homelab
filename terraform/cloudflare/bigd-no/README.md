@@ -14,8 +14,8 @@ terraform plan
 terraform apply
 ```
 
-`terraform.tfvars` needs `cloudflare_api_token` with Zone:Read, DNS:Edit and
-Zone Settings:Edit on the zone, plus account-level Web Analytics:Edit.
+`terraform.tfvars` needs `cloudflare_api_token` with Zone:Read, DNS:Edit,
+Zone Settings:Edit and Zone WAF:Edit on the zone, plus account-level Web Analytics:Edit.
 
 `ddns.bigd.no` already exists and must be imported before the first apply in a
 fresh state:

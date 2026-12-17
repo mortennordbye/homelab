@@ -34,9 +34,25 @@ resource "cloudflare_zone_setting" "browser_cache_ttl" {
   value      = var.edge_cache_ttl_seconds
 }
 
-# Cloudflare's default. Declared so that a dashboard change shows as drift.
+# TLS 1.0 and 1.1 have known attacks. Every browser since about 2014 speaks 1.2.
 resource "cloudflare_zone_setting" "min_tls_version" {
   zone_id    = data.cloudflare_zone.this.zone_id
   setting_id = "min_tls_version"
-  value      = "1.0"
+  value      = "1.2"
+}
+
+# The same header the portfolio sends, so blog.nordbye.it gets it too. Every
+# nordbye.it host serves HTTPS, so subdomains are safe to include.
+resource "cloudflare_zone_setting" "security_header" {
+  zone_id    = data.cloudflare_zone.this.zone_id
+  setting_id = "security_header"
+  value = {
+    strict_transport_security = {
+      enabled            = true
+      max_age            = 31536000
+      include_subdomains = true
+      preload            = false
+      nosniff            = false
+    }
+  }
 }

@@ -39,13 +39,14 @@ not in DNS at all. It is a TCPRoute on port 32400 and sends the address to plex.
 | Always Use HTTPS | on | on | on |
 | Always Online | on | off | off |
 | Browser cache TTL | `var.edge_cache_ttl_seconds` (4 h) | 4 h | 4 h |
-| Minimum TLS | 1.0 | 1.0 | 1.0 |
+| Minimum TLS | 1.2 | 1.2 | 1.2 |
+| HSTS, 1 year | with subdomains | host only | host only |
 
 Full (Strict) works because the origin serves Let's Encrypt certificates for
 each zone. Always Online is on only for the static sites. A stale archived page
 from an authenticated or stateful app can show one visitor a page built for
-another. Minimum TLS is the Cloudflare default. It is declared so that a dashboard
-change shows as drift.
+another. TLS 1.0 and 1.1 are off. HSTS has no preload. On nordbye.it it includes
+subdomains, the same header the portfolio sends. Every nordbye.it host serves HTTPS.
 
 ## nordbye.it
 
@@ -115,10 +116,18 @@ mail is affected.
 
 ## bigd.no
 
-Terraform manages only `ddns.bigd.no`, the zone settings and the Web Analytics
-site for `k8s/talos/apps/bigd/index.html` (token from
+Terraform manages only `ddns.bigd.no`, the zone settings, two rulesets and the Web
+Analytics site for `k8s/talos/apps/bigd/index.html` (token from
 `terraform output web_analytics_site_token`, `auto_install` off because the
 snippet is in the page).
+
+The rulesets in `waf.tf` protect authentik on `auth.bigd.no`:
+
+- A custom rule blocks `/if/admin` on the public host. The admin UI is at
+  `auth.local.bigd.no`, at home or on the VPN.
+- A rate limit blocks an IP for 10 seconds after 20 requests to
+  `/api/v3/flows/executor/` in 10 seconds. The Free plan allows one rate limit rule,
+  a 10 second period, and only the path in its expression.
 
 external-dns writes every app hostname from the HTTPRoutes on the public
 Traefik gateway (`domainFilters: [bigd.no]`, `policy: upsert-only`, TXT registry
