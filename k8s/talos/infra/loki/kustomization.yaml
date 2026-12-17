@@ -6,6 +6,7 @@ namespace: monitoring
 resources:
   - ciliumnetworkpolicy.yaml
   - unifi-rules.yaml
+  - kube-audit-rules.yaml
 
 helmCharts:
 
