@@ -38,6 +38,12 @@ with `nfs.tf`. DSM reports `kerberos_integrity: true` for `10.3.10.34` on the th
 shares, although Terraform saves it as `false`. A save does not change this, and the NAS has
 no Kerberos, so it has no effect.
 
+## Services
+
+SSH and Telnet are off ([`services.tf`](../../../terraform/synology/nas/services.tf)).
+Nothing uses them: DSM on port 5001 and its API are the admin paths. SMB accepts SMB2 and
+newer, set by hand in DSM. QuickConnect stays on by choice.
+
 ## The service account
 
 Terraform signs in as the DSM user `terraform`:
