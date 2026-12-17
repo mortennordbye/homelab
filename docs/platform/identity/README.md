@@ -196,8 +196,8 @@ exist only in Authentik's database. The nightly dump covers them.
 
 If Authentik is down, each OIDC app keeps a local login:
 
-- Argo CD keeps its built-in local admin, which bypasses RBAC. `policy.default: ""` gives
-  unmapped users nothing.
+- Argo CD has no local login. Use `argocd --core` or `kubectl` with the kubeconfig.
+  `policy.default: ""` gives unmapped users nothing.
 - Kargo keeps the chart's admin account enabled.
 - Grafana keeps the login form (`disable_login_form: false`, `oauth_auto_login: false`).
 

@@ -97,7 +97,7 @@ Application or tolerated with `SkipDryRunOnMissingResource=true`. The VolSync
 | LoadBalancer | `10.3.10.100` (Cilium LB IPAM) |
 | SSO | Authentik OIDC, issuer `https://auth.local.bigd.no/application/o/argocd/` |
 | Admin group | `argocd-admins` maps to `role:admin`; any other SSO user gets no permissions |
-| Break-glass | The built-in `admin` account stays enabled and bypasses RBAC |
+| Break-glass | The built-in `admin` account is off. Use `argocd --core` or `kubectl` with the kubeconfig |
 
 The OIDC client secret comes from Bitwarden through the ExternalSecret `argocd-oidc`
 ([`argocd-oidc-secret.yaml`](../../../k8s/talos/infra/argocd/argocd-oidc-secret.yaml)).
@@ -105,8 +105,7 @@ Authentik reads the same item for its side. The provider, application slug and g
 declared in [`argocd-blueprint.yaml`](../../../k8s/talos/infra/authentik/argocd-blueprint.yaml);
 see [identity](../identity/README.md). Dex is disabled.
 
-The admin password of a fresh install is in `argocd-initial-admin-secret`. The command
-is in [`talos.md`](../cluster/talos.md#access).
+The web terminal (`exec.enabled`) is off. Use `kubectl exec`.
 
 ## Components
 
