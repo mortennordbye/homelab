@@ -122,11 +122,18 @@ scanning the network from inside. Never give a device one of these addresses.
 
 ## Port forwards and remote access
 
-| Forward | WAN port | Target |
-| --- | --- | --- |
-| trefik-http | 80 tcp/udp | `10.3.10.101` (public Traefik gateway) |
-| trefik-https | 443 tcp/udp (UDP for HTTP/3) | `10.3.10.101` |
-| plex | 32400 tcp/udp | `10.3.10.103` (Plex VIP) |
+| Forward | WAN port | Source | Target |
+| --- | --- | --- | --- |
+| trefik-http | 80 tcp/udp | `cloudflare-edges` | `10.3.10.101` (public Traefik gateway) |
+| trefik-https | 443 tcp/udp (UDP for HTTP/3) | `cloudflare-edges` | `10.3.10.101` |
+| plex | 32400 tcp/udp | any | `10.3.10.103` (Plex VIP) |
+
+Every public hostname is proxied by Cloudflare, so 80 and 443 accept only Cloudflare's
+edges: the address group `cloudflare-edges` holds the ranges from
+`cloudflare.com/ips-v4`, the same list as `trustedIPs` in the Traefik values. When
+Cloudflare changes its ranges, update both. A new public host that must skip the proxy
+needs its own forward. From the LAN, the WAN address now answers with the gateway's own
+UniFi OS page, not Traefik.
 
 `remote-access.tf` holds the emergency fallback WireGuard server (UDP 51820, clients
 in `192.168.3.0/24`) and the Cloudflare dynamic DNS clients of the gateway. The DDNS
