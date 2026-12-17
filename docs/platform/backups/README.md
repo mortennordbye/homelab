@@ -95,13 +95,13 @@ flaresolverr, reelsmith (keeps its own copies), the media itself.
 
 ## Configured outside Git
 
-The `synology-community/synology` Terraform provider has no resources for shares, NFS
-rules, snapshots or Hyper Backup. These are set by hand in DSM and recorded here.
+The `synology-community/synology` Terraform provider has no resources for shares,
+snapshots or Hyper Backup. These are set by hand in DSM and recorded here. The NFS rules
+are in Terraform ([`../storage/nas.md`](../storage/nas.md)).
 
 | Where | Setting |
 |---|---|
 | DSM Shared Folder `k8s-backups` | Volume 1, hidden, recycle bin off, data checksum on, compression off, quota 200 GB |
-| DSM NFS rule on `k8s-backups` | `10.3.10.0/24`, read/write, No mapping, sys, async, non-privileged ports, mounted subfolders |
 | DSM Snapshot Replication | snapshots of `k8s-backups` (schedule in Layers) |
 | DSM Hyper Backup | the Google Drive task includes `k8s-backups` |
 | NAS folders | `home-assistant/`, `etcd/`, `postgres/{logeverylift,authentik}/`, `volsync/` must exist; static NFS PVs need their path |

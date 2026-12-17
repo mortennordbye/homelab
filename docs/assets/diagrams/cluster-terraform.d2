@@ -48,6 +48,11 @@ cloudflare: "terraform/cloudflare" {
   watchdog: "watchdog\nthe watchdog Worker" {class: card; width: 200; height: 140; icon: ${di}/cloudflare.svg}
 }
 
+synology: "terraform/synology" {
+  class: group
+  nas: "nas\nNFS rules on the NAS" {class: card; width: 200; height: 140; icon: ${di}/synology.svg}
+}
+
 backend: "sttfstatemvnhomelab\ncontainer tfstate\none key per stack" {class: card; width: 200; height: 150; icon: ${di}/azure.svg}
 
 state: "terraform/azure/state\nrg-tfstate-homelab" {class: card; width: 230; height: 140; icon: ${di}/terraform.svg}
@@ -55,4 +60,5 @@ state: "terraform/azure/state\nrg-tfstate-homelab" {class: card; width: 230; hei
 proxmox -> backend: "proxmox/*"
 unifi -> backend: "unifi/*"
 cloudflare -> backend: "cloudflare/*"
+synology -> backend: "synology/*"
 state -> backend: "creates"
