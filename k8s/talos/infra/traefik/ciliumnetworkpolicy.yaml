@@ -22,6 +22,9 @@ spec:
               protocol: UDP
             - port: "8444"
               protocol: TCP
+            # web-private: the private gateway's HTTP-to-HTTPS redirect.
+            - port: "8001"
+              protocol: TCP
     # In-cluster clients calling public or *.local hostnames hairpin through the LB.
     - fromEntities:
         - cluster
@@ -32,6 +35,8 @@ spec:
             - port: "8443"
               protocol: TCP
             - port: "8444"
+              protocol: TCP
+            - port: "8001"
               protocol: TCP
     # Dashboard and metrics endpoint. Prometheus scrapes it.
     - fromEndpoints:
