@@ -102,6 +102,24 @@ Known gaps that the team agreed to leave for later. Each entry has four parts: *
 - **Unblock:** a rootless image per app that reads the existing `/config`. Test it on a copy of the config PVC first. tdarr has no rootless build and keeps the exception.
 - **Where:** `k8s/talos/apps/{arr-stack,plex-media-stack,gluetun-vpn}/`, `k8s/talos/infra/kyverno/policyexception-media-root.yaml`.
 
+### Security findings that change how the owner works
+- **What:** the security review found gaps that each change a sign-in, a workflow or a Terraform root:
+  - Proxmox: SSH allows the root password, and ports 22 and 8006 are open to pods. Change to keys only with TOTP, and add a Proxmox firewall rule for the pod CIDR.
+  - PBS: the PVE token has `DatastorePowerUser`, and the CSI token has `Datastore.Allocate` on `/`, so a stolen token can delete backups.
+  - NAS: NFS exports allow root from the whole `10.3.10.0/24`.
+  - `scripts/backup-secrets.sh` writes a plain zip of all admin credentials to `shared-data`, which verksted also mounts.
+  - verksted runs a privileged dind sidecar.
+  - Talos: ports 50000, 10250 and 2381 are open on the LAN, and the disks have no encryption.
+  - Argo CD: the local admin is on, the initial admin secret is still there, and exec is on.
+  - Grafana, Loki, Alloy and Traefik can read every Secret in the cluster.
+  - No alert fires on Kubernetes audit events.
+  - Cloudflare: minimum TLS 1.0, no HSTS, no rate limit or WAF rules. The Authentik admin UI is public. The UniFi port forwards for 80 and 443 take TCP and UDP from any source, not only Cloudflare.
+  - GitHub: `main` has no required PR or check. Renovate automerges Cilium, Kyverno, Authentik and other boundary components. The `gh` token is classic with `delete_repo`. The Actions secret `HOMELAB_K3SA_KUBECONFIG` and two webhooks are unused.
+  - qBittorrent is pinned at 5.1.0 with Renovate off, and 5.3.1 is out.
+- **Why deferred:** each item changes a sign-in, a manual step or a Terraform apply, or deletes something that cannot come back. The owner asked for only the fixes that change nothing for them.
+- **Unblock:** a decision per item from the owner. The Terraform items need a reviewed plan and an apply.
+- **Where:** `terraform/proxmox/hyper-cluster/datacenter/`, `terraform/proxmox/pbs/`, `terraform/proxmox/hyper-cluster/k8s/talos/`, `scripts/backup-secrets.sh`, `k8s/talos/apps/verksted/`, `k8s/talos/infra/argocd/values.yaml`, `renovate.json`, `terraform/cloudflare/`, `terraform/unifi/`, GitHub repository settings.
+
 ### Kyverno ClusterPolicy to ValidatingPolicy
 - **What:** move the four policies from the deprecated `kyverno.io/v1` `ClusterPolicy` to the CEL `ValidatingPolicy`. Move the `kyverno.io/v2` `PolicyException` to the `policies.kyverno.io` one at the same time.
 - **Why deferred:** the Pod Security policies use `validate.podSecurity`, which has no single `ValidatingPolicy` equivalent. Kyverno 1.20 (chart 3.10.0) does not enforce `ClusterPolicy` at all, so the chart stays on 3.9.2 until this ships.
