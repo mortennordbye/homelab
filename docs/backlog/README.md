@@ -251,14 +251,8 @@ Known gaps that the team agreed to leave for later. Each entry has four parts: *
 - **Unblock:** the fans are still too loud after some days, or the BIOS fan mode change does not help. Check the burst pattern on the Host CPU temperature panel first.
 - **Where:** `terraform/proxmox/hyper-cluster/datacenter/cpu.tf` (add the write to the `cpu-powersave.service` unit, scoped per host), `docs/platform/cluster/proxmox.md`.
 
-### Renew the talosconfig certificate with a Terraform apply
-- **What:** The talosconfig client certificate expires **2026-12-29**. The provider reissues it during a `terraform apply` when it is within one month of expiry, so from 2026-11-29. The kubeconfig certificate is renewed through 2027-08-09. `talos_cluster_kubeconfig` uses a `2160h` `certificate_renewal_duration`, so any apply in the 90 days before that date renews it again.
-- **Why deferred:** There is nothing to fix until the window opens, and the plan is clean today. A lapse only stops `talosctl` from the laptop: workloads and `kubectl` continue to run. The provider also regenerates a certificate that has expired, but an apply after expiry is not tested and its refresh can fail.
-- **Unblock:** Run `terraform apply` in this directory between 2026-11-29 and 2026-12-29. Then confirm with `grep "client-certificate-data:" kubeconfig | awk '{print $2}' | base64 -d | openssl x509 -noout -enddate` and the equivalent `crt:` line in `talosconfig`. If a certificate lapses, follow "After expiry" in `docs/platform/cluster/talos.md`.
-- **Where:** `terraform/proxmox/hyper-cluster/k8s/talos/talos-cluster.tf` (`talos_cluster_kubeconfig.certificate_renewal_duration`), `docs/platform/cluster/talos.md`.
-
 ### Raise `talos_config_contract` from v1.11.6
-- **What:** The cluster runs Talos v1.14.1, but `talos_config_contract` is still `v1.11.6`, so the machine configuration is generated against the 1.11 contract. `kubernetes_config_contract` was raised to `v1.36.5` and is done. Talos accepts an older-contract config, so this is drift to clean up, not a fault.
+- **What:** The cluster runs Talos v1.14.8, but `talos_config_contract` is still `v1.11.6`, so the machine configuration is generated against the 1.11 contract. `kubernetes_config_contract` was raised to `v1.36.8` and is done. Talos accepts an older-contract config, so this is drift to clean up, not a fault.
 - **Why deferred:** The 1.12 contract emits a separate `HostnameConfig` document with `auto: stable`, which replaces `machine.features.stableHostname`. The `config_patches` in `talos-cluster.tf` also set a static `machine.network.hostname` per node, and Talos rejects the combination: `static hostname is already set in v1alpha1 config`. `HostnameConfig` accepts `auto` or `hostname`, and the two conflict. So the static hostname must move into that document. A plain strategic-merge patch would merge `hostname` next to the generated `auto` and not replace it. To solve that at the end of the upgrade session was not worth the risk while the cluster was healthy.
 - **Already tried and ruled out (2026-08-09):** To remove `machine.network.hostname` and add a `HostnameConfig` document as a second entry in `config_patches` does **not** work. The patch merges with the generated document and does not replace it. The result has `auto: stable` and `hostname: <node>` in the same document, and Talos rejects it with `HostnameConfig: 'auto' and 'hostname' cannot be set at the same time`. `auto: null` in the patch, to delete the field, does not work either. The merge still emits `auto: stable`. Verified with a plan and `apply-config --dry-run`; no cluster changes were made.
 - **Do not** drop the static hostname and let `auto: stable` name the nodes. It derives hostnames from machine identity, so every node would get a new name. That orphans the existing Node objects, the PV `nodeAffinity` and the `topology.kubernetes.io/zone` labels.
@@ -273,7 +267,7 @@ Known gaps that the team agreed to leave for later. Each entry has four parts: *
 - **Where:** hyper1 `/etc/default/grub` (host config outside Git), `docs/platform/cluster/gpu-passthrough.md`.
 
 ### Kubernetes 1.37 on Genesis
-- **What:** Genesis runs Talos v1.14.1 with Kubernetes v1.36.5. Talos 1.14 supports Kubernetes up to 1.37, so only the Kubernetes target remains to raise, with the two-phase flow.
+- **What:** Genesis runs Talos v1.14.8 with Kubernetes v1.36.8. Talos 1.14 supports Kubernetes up to 1.37, so only the Kubernetes target remains to raise, with the two-phase flow.
 - **Why deferred:** Cilium supports 1.37 only on 1.21 pre-releases, and cert-manager 1.21 lists Kubernetes 1.33 to 1.36. Argo CD 3.6 tests on 1.37. Check the KEDA 2.21 test matrix in the same round.
 - **Unblock:** once Cilium 1.21 is GA and a cert-manager release lists 1.37, bump those and Argo CD to 3.6 first, then raise `kubernetes_version`. That round probably also needs the `talos_config_contract` entry above and the talos provider at 0.12.0. Follow `docs/platform/cluster/talos-upgrade.md`.
 - **Where:** `terraform/proxmox/hyper-cluster/k8s/talos/{terraform.tfvars,upgrade-k8s.tf}`, `k8s/talos/infra/{cilium,cert-manager,argocd,keda}/`, `docs/platform/cluster/talos-upgrade.md`.
@@ -307,14 +301,6 @@ Known gaps that the team agreed to leave for later. Each entry has four parts: *
 - **Why deferred:** found during the Traefik 43 upgrade. The fix is a Renovate config change, outside that upgrade.
 - **Unblock:** a custom regex manager for the two URLs (`github-releases` for kubernetes-sigs/gateway-api and traefik/traefik), or take traefik out of automerge so each bump gets a manual CRD check.
 - **Where:** `k8s/talos/infra/crds/kustomization.yaml`, `k8s/talos/infra/traefik/kustomization.yaml`, `renovate.json` ("Helm Networking").
-
-### Talos and Kubernetes patch upgrade
-- **What:** Talos v1.14.1 to v1.14.8 and Kubernetes v1.36.5 to v1.36.8. Renovate PR #1789 is open since October and still names v1.14.6.
-- **Why deferred:** needs a `terraform apply` and the owner's approval.
-- **Unblock:** the owner approves. Then the documented flow: etcd snapshot, plan, apply, and raise `kubernetes_config_contract` with `kubernetes_version`.
-- **Where:** `terraform/proxmox/hyper-cluster/k8s/talos/`, `docs/platform/cluster/talos-upgrade.md`.
-
-## innestemme
 
 ### Voice PE requests in a noisy room end late
 - **What:** with background talk or a TV, innestemme's energy-based end-of-speech detection can take 7 to 9 s to decide that a request ended, and the satellite's 10 s `LISTEN_TIMEOUT` then drops it. In a quiet room, requests end about 1.3 s after the speaker stops. The first short utterance after the wake word (the device's wake sound or the tail of the wake word) is transcribed and then ignored, which costs about 0.5 s of transcription.
