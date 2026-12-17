@@ -30,6 +30,30 @@ Apply writes `talosconfig` and `kubeconfig` into the Terraform folder (both giti
 namespace) shows as drift, and the next apply rewrites the file. Set the namespace again
 after the apply, or keep a copy elsewhere.
 
+## Node firewall
+
+Every node runs the Talos ingress firewall (`firewall_patch` in
+[`talos-cluster.tf`](../../../terraform/proxmox/hyper-cluster/k8s/talos/talos-cluster.tf)).
+The default action is block.
+
+| From | To |
+|---|---|
+| The six nodes and the pod network `10.244.0.0/16` | every TCP and UDP port |
+| The LAN `10.3.10.0/24` and the WireGuard VPN `192.168.3.0/24` | 6443 (Kubernetes API) and 50000 (Talos API) |
+| Anything else | blocked |
+
+Talos accepts loopback, replies to connections the node opened (NFS, image pulls), and
+ICMP before these rules. The Cilium LoadBalancer VIPs are not node addresses, so the
+firewall does not filter traffic to them. Tailscale traffic comes from the subnet router's
+LAN address.
+
+A new host-network service needs no rule if only the cluster calls it. Something outside
+the cluster that must reach a node port needs a `NetworkRuleConfig` in `firewall_patch`.
+
+To check the live rules: `talosctl -n <ip> get networkruleconfigs` and
+`talosctl -n <ip> get nftableschains`. The firewall changes without a reboot. A rollback is
+an apply without `local.firewall_patch` in `config_patches`.
+
 ## Node operations
 
 All of these are edits to the `nodes` map in `terraform.tfvars`, followed by `terraform apply`.
