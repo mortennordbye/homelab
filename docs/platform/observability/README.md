@@ -10,6 +10,7 @@ together.
 | Grafana, dashboard Homelab-SPOG | https://grafana.local.bigd.no/d/mns9wmn |
 | Grafana, dashboard User journeys | https://grafana.local.bigd.no/d/user-journeys |
 | Grafana, dashboard logeverylift Traces | https://grafana.local.bigd.no/d/logeverylift-traces |
+| Grafana, dashboard logeverylift Phone speed | https://grafana.local.bigd.no/d/logeverylift-phone-speed |
 | Alertmanager, alerts and silences (authentik sign-in, group `alertmanager-admins`) | https://alertmanager.local.bigd.no |
 | Prometheus | https://prometheus.local.bigd.no |
 | Grafana Drilldown: metrics, logs and traces without a dashboard | https://grafana.local.bigd.no/drilldown |
@@ -48,7 +49,10 @@ then the apps. Every row starts collapsed, except Alerts. Alerts is at the top.
 | Live service map (Hubble) | which namespaces talk to which, drawn from `hubble_policy_verdicts_total`, so new apps appear by themselves. Shows policy decisions per second, not bytes, and leaves out traffic to the internet and the nodes. |
 
 Kubernetes events and live logs are on the separate Homelab-Log-SPOG dashboard. The other
-dashboards from this repo: User journeys, GitHub, Cloudflare, Postgres and logeverylift Traces.
+dashboards from this repo: User journeys, GitHub, Cloudflare, Postgres, logeverylift Traces and
+logeverylift Phone speed. Phone speed reads the `[phone-speed]` log lines that the owner's
+phone sends through the app (screen changes, app start, taps and layout jumps by route
+pattern), so it covers the 7 days Loki keeps.
 
 The dashboards from this repo are JSON files under [`grafana/`](../../../grafana/README.md).
 [Git Sync](#git-sync) loads them into Grafana's Homelab folder. Pyrra's dashboards are in

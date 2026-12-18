@@ -1,0 +1,990 @@
+{
+  "title": "logeverylift Phone speed",
+  "uid": "logeverylift-phone-speed",
+  "tags": [
+    "logeverylift"
+  ],
+  "description": "What the owner's phone measures in LogEveryLift (admin accounts only): screen changes, app start, taps and layout jumps, by route pattern. Source: [phone-speed] log lines in Loki, kept 7 days. Code: src/components/features/PhoneSpeed.tsx.",
+  "editable": true,
+  "graphTooltip": 1,
+  "time": {
+    "from": "now-7d",
+    "to": "now"
+  },
+  "refresh": "",
+  "schemaVersion": 42,
+  "annotations": {
+    "list": []
+  },
+  "links": [
+    {
+      "title": "logeverylift Traces",
+      "type": "link",
+      "url": "/d/logeverylift-traces"
+    }
+  ],
+  "templating": {
+    "list": [
+      {
+        "name": "loki_datasource",
+        "type": "datasource",
+        "query": "loki",
+        "label": "Loki",
+        "current": {
+          "selected": false,
+          "text": "Loki",
+          "value": "loki"
+        },
+        "hide": 0,
+        "refresh": 1,
+        "regex": "",
+        "multi": false,
+        "includeAll": false,
+        "skipUrlSync": false,
+        "options": []
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "row",
+      "title": "Screen changes: tap to the new screen shown with its content",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "id": 2,
+      "type": "table",
+      "title": "By screen",
+      "description": "Screen change time from the tap (onRouterTransitionStart) until the new screen shows with no loading skeleton left. Skeleton shown: share of changes where a skeleton showed at all.",
+      "datasource": {
+        "type": "loki",
+        "uid": "${loki_datasource}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 1,
+        "w": 24,
+        "h": 10
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "${loki_datasource}"
+          },
+          "refId": "A",
+          "expr": "quantile_over_time(0.5, {cluster=\"genesis\", namespace=\"logeverylift\", container=\"logeverylift-app\"} |= \"[phone-speed]\" | regexp `n=(?P<n>\\S+) p=\"(?P<p>[^\"]+)\" v=(?P<v>\\S+)` | n=\"screen\" | unwrap v [$__range]) by (p)",
+          "queryType": "instant",
+          "legendFormat": "",
+          "instant": true,
+          "range": false
+        },
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "${loki_datasource}"
+          },
+          "refId": "B",
+          "expr": "quantile_over_time(0.9, {cluster=\"genesis\", namespace=\"logeverylift\", container=\"logeverylift-app\"} |= \"[phone-speed]\" | regexp `n=(?P<n>\\S+) p=\"(?P<p>[^\"]+)\" v=(?P<v>\\S+)` | n=\"screen\" | unwrap v [$__range]) by (p)",
+          "queryType": "instant",
+          "legendFormat": "",
+          "instant": true,
+          "range": false
+        },
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "${loki_datasource}"
+          },
+          "refId": "C",
+          "expr": "avg_over_time({cluster=\"genesis\", namespace=\"logeverylift\", container=\"logeverylift-app\"} |= \"[phone-speed]\" | regexp `n=(?P<n>\\S+) p=\"(?P<p>[^\"]+)\" v=(?P<v>\\S+)` | n=\"skeleton\" | unwrap v [$__range]) by (p)",
+          "queryType": "instant",
+          "legendFormat": "",
+          "instant": true,
+          "range": false
+        },
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "${loki_datasource}"
+          },
+          "refId": "D",
+          "expr": "sum by (p) (count_over_time({cluster=\"genesis\", namespace=\"logeverylift\", container=\"logeverylift-app\"} |= \"[phone-speed]\" | regexp `n=(?P<n>\\S+) p=\"(?P<p>[^\"]+)\" v=(?P<v>\\S+)` | n=\"skeleton\" | v > 0 [$__range])) / sum by (p) (count_over_time({cluster=\"genesis\", namespace=\"logeverylift\", container=\"logeverylift-app\"} |= \"[phone-speed]\" | regexp `n=(?P<n>\\S+) p=\"(?P<p>[^\"]+)\" v=(?P<v>\\S+)` | n=\"skeleton\" [$__range]))",
+          "queryType": "instant",
+          "legendFormat": "",
+          "instant": true,
+          "range": false
+        },
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "${loki_datasource}"
+          },
+          "refId": "E",
+          "expr": "sum by (p) (count_over_time({cluster=\"genesis\", namespace=\"logeverylift\", container=\"logeverylift-app\"} |= \"[phone-speed]\" | regexp `n=(?P<n>\\S+) p=\"(?P<p>[^\"]+)\" v=(?P<v>\\S+)` | n=\"screen\" [$__range]))",
+          "queryType": "instant",
+          "legendFormat": "",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "transformations": [
+        {
+          "id": "merge",
+          "options": {}
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true
+            },
+            "renameByName": {
+              "p": "Screen",
+              "Value #A": "Median",
+              "Value #B": "Slowest 10%",
+              "Value #C": "Skeleton avg",
+              "Value #D": "Skeleton shown",
+              "Value #E": "Count"
+            }
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Median"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "ms"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Slowest 10%"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "ms"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Skeleton avg"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "ms"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Skeleton shown"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percentunit"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Count"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "none"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "sortBy": [
+          {
+            "displayName": "Slowest 10%",
+            "desc": true
+          }
+        ],
+        "cellHeight": "sm"
+      }
+    },
+    {
+      "id": 3,
+      "type": "timeseries",
+      "title": "All screen changes over time",
+      "description": "Each deploy shows as a step.",
+      "datasource": {
+        "type": "loki",
+        "uid": "${loki_datasource}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 11,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "${loki_datasource}"
+          },
+          "refId": "A",
+          "expr": "quantile_over_time(0.5, {cluster=\"genesis\", namespace=\"logeverylift\", container=\"logeverylift-app\"} |= \"[phone-speed]\" | regexp `n=(?P<n>\\S+) p=\"(?P<p>[^\"]+)\" v=(?P<v>\\S+)` | n=\"screen\" | unwrap v [$__auto]) by ()",
+          "queryType": "range",
+          "legendFormat": "Median",
+          "range": true,
+          "instant": false
+        },
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "${loki_datasource}"
+          },
+          "refId": "B",
+          "expr": "quantile_over_time(0.9, {cluster=\"genesis\", namespace=\"logeverylift\", container=\"logeverylift-app\"} |= \"[phone-speed]\" | regexp `n=(?P<n>\\S+) p=\"(?P<p>[^\"]+)\" v=(?P<v>\\S+)` | n=\"screen\" | unwrap v [$__auto]) by ()",
+          "queryType": "range",
+          "legendFormat": "Slowest 10%",
+          "range": true,
+          "instant": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms",
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "pointSize": 5,
+            "showPoints": "always",
+            "spanNulls": true
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      }
+    },
+    {
+      "id": 4,
+      "type": "timeseries",
+      "title": "Skeleton time over time",
+      "description": "How long a loading skeleton showed in a screen change, 0 when none showed.",
+      "datasource": {
+        "type": "loki",
+        "uid": "${loki_datasource}"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 11,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "${loki_datasource}"
+          },
+          "refId": "A",
+          "expr": "avg_over_time({cluster=\"genesis\", namespace=\"logeverylift\", container=\"logeverylift-app\"} |= \"[phone-speed]\" | regexp `n=(?P<n>\\S+) p=\"(?P<p>[^\"]+)\" v=(?P<v>\\S+)` | n=\"skeleton\" | unwrap v [$__auto]) by ()",
+          "queryType": "range",
+          "legendFormat": "Average",
+          "range": true,
+          "instant": false
+        },
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "${loki_datasource}"
+          },
+          "refId": "B",
+          "expr": "quantile_over_time(0.9, {cluster=\"genesis\", namespace=\"logeverylift\", container=\"logeverylift-app\"} |= \"[phone-speed]\" | regexp `n=(?P<n>\\S+) p=\"(?P<p>[^\"]+)\" v=(?P<v>\\S+)` | n=\"skeleton\" | unwrap v [$__auto]) by ()",
+          "queryType": "range",
+          "legendFormat": "Slowest 10%",
+          "range": true,
+          "instant": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms",
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "pointSize": 5,
+            "showPoints": "always",
+            "spanNulls": true
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      }
+    },
+    {
+      "id": 5,
+      "type": "row",
+      "title": "App start: a full load (cold start or reload)",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 19,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "id": 6,
+      "type": "table",
+      "title": "By first screen",
+      "description": "First byte (ttfb), first content (fcp) and largest content (lcp) of the page the app opened on, from the start of the load.",
+      "datasource": {
+        "type": "loki",
+        "uid": "${loki_datasource}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 20,
+        "w": 16,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "${loki_datasource}"
+          },
+          "refId": "A",
+          "expr": "quantile_over_time(0.5, {cluster=\"genesis\", namespace=\"logeverylift\", container=\"logeverylift-app\"} |= \"[phone-speed]\" | regexp `n=(?P<n>\\S+) p=\"(?P<p>[^\"]+)\" v=(?P<v>\\S+)` | n=\"ttfb\" | unwrap v [$__range]) by (p)",
+          "queryType": "instant",
+          "legendFormat": "",
+          "instant": true,
+          "range": false
+        },
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "${loki_datasource}"
+          },
+          "refId": "B",
+          "expr": "quantile_over_time(0.5, {cluster=\"genesis\", namespace=\"logeverylift\", container=\"logeverylift-app\"} |= \"[phone-speed]\" | regexp `n=(?P<n>\\S+) p=\"(?P<p>[^\"]+)\" v=(?P<v>\\S+)` | n=\"fcp\" | unwrap v [$__range]) by (p)",
+          "queryType": "instant",
+          "legendFormat": "",
+          "instant": true,
+          "range": false
+        },
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "${loki_datasource}"
+          },
+          "refId": "C",
+          "expr": "quantile_over_time(0.9, {cluster=\"genesis\", namespace=\"logeverylift\", container=\"logeverylift-app\"} |= \"[phone-speed]\" | regexp `n=(?P<n>\\S+) p=\"(?P<p>[^\"]+)\" v=(?P<v>\\S+)` | n=\"fcp\" | unwrap v [$__range]) by (p)",
+          "queryType": "instant",
+          "legendFormat": "",
+          "instant": true,
+          "range": false
+        },
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "${loki_datasource}"
+          },
+          "refId": "D",
+          "expr": "quantile_over_time(0.5, {cluster=\"genesis\", namespace=\"logeverylift\", container=\"logeverylift-app\"} |= \"[phone-speed]\" | regexp `n=(?P<n>\\S+) p=\"(?P<p>[^\"]+)\" v=(?P<v>\\S+)` | n=\"lcp\" | unwrap v [$__range]) by (p)",
+          "queryType": "instant",
+          "legendFormat": "",
+          "instant": true,
+          "range": false
+        },
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "${loki_datasource}"
+          },
+          "refId": "E",
+          "expr": "sum by (p) (count_over_time({cluster=\"genesis\", namespace=\"logeverylift\", container=\"logeverylift-app\"} |= \"[phone-speed]\" | regexp `n=(?P<n>\\S+) p=\"(?P<p>[^\"]+)\" v=(?P<v>\\S+)` | n=\"fcp\" [$__range]))",
+          "queryType": "instant",
+          "legendFormat": "",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "transformations": [
+        {
+          "id": "merge",
+          "options": {}
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true
+            },
+            "renameByName": {
+              "p": "First screen",
+              "Value #A": "First byte",
+              "Value #B": "First content",
+              "Value #C": "First content slowest 10%",
+              "Value #D": "Largest content",
+              "Value #E": "Count"
+            }
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "First byte"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "ms"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "First content"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "ms"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "First content slowest 10%"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "ms"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Largest content"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "ms"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Count"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "none"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "sortBy": [
+          {
+            "displayName": "First content",
+            "desc": true
+          }
+        ],
+        "cellHeight": "sm"
+      }
+    },
+    {
+      "id": 7,
+      "type": "timeseries",
+      "title": "App start over time",
+      "description": "Median first content and largest content of full loads.",
+      "datasource": {
+        "type": "loki",
+        "uid": "${loki_datasource}"
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 20,
+        "w": 8,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "${loki_datasource}"
+          },
+          "refId": "A",
+          "expr": "quantile_over_time(0.5, {cluster=\"genesis\", namespace=\"logeverylift\", container=\"logeverylift-app\"} |= \"[phone-speed]\" | regexp `n=(?P<n>\\S+) p=\"(?P<p>[^\"]+)\" v=(?P<v>\\S+)` | n=\"fcp\" | unwrap v [$__auto]) by ()",
+          "queryType": "range",
+          "legendFormat": "First content",
+          "range": true,
+          "instant": false
+        },
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "${loki_datasource}"
+          },
+          "refId": "B",
+          "expr": "quantile_over_time(0.5, {cluster=\"genesis\", namespace=\"logeverylift\", container=\"logeverylift-app\"} |= \"[phone-speed]\" | regexp `n=(?P<n>\\S+) p=\"(?P<p>[^\"]+)\" v=(?P<v>\\S+)` | n=\"lcp\" | unwrap v [$__auto]) by ()",
+          "queryType": "range",
+          "legendFormat": "Largest content",
+          "range": true,
+          "instant": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms",
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "pointSize": 5,
+            "showPoints": "always",
+            "spanNulls": true
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      }
+    },
+    {
+      "id": 8,
+      "type": "row",
+      "title": "Taps and layout jumps, per screen visit",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 28,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "id": 9,
+      "type": "table",
+      "title": "Slowest tap per visit",
+      "description": "The slowest tap or key per screen visit, from the input until the screen reacted (Event Timing). Only visits with a tap over 16 ms count. Safari may not report these.",
+      "datasource": {
+        "type": "loki",
+        "uid": "${loki_datasource}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 29,
+        "w": 12,
+        "h": 9
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "${loki_datasource}"
+          },
+          "refId": "A",
+          "expr": "quantile_over_time(0.5, {cluster=\"genesis\", namespace=\"logeverylift\", container=\"logeverylift-app\"} |= \"[phone-speed]\" | regexp `n=(?P<n>\\S+) p=\"(?P<p>[^\"]+)\" v=(?P<v>\\S+)` | n=\"tap\" | unwrap v [$__range]) by (p)",
+          "queryType": "instant",
+          "legendFormat": "",
+          "instant": true,
+          "range": false
+        },
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "${loki_datasource}"
+          },
+          "refId": "B",
+          "expr": "quantile_over_time(0.9, {cluster=\"genesis\", namespace=\"logeverylift\", container=\"logeverylift-app\"} |= \"[phone-speed]\" | regexp `n=(?P<n>\\S+) p=\"(?P<p>[^\"]+)\" v=(?P<v>\\S+)` | n=\"tap\" | unwrap v [$__range]) by (p)",
+          "queryType": "instant",
+          "legendFormat": "",
+          "instant": true,
+          "range": false
+        },
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "${loki_datasource}"
+          },
+          "refId": "C",
+          "expr": "max_over_time({cluster=\"genesis\", namespace=\"logeverylift\", container=\"logeverylift-app\"} |= \"[phone-speed]\" | regexp `n=(?P<n>\\S+) p=\"(?P<p>[^\"]+)\" v=(?P<v>\\S+)` | n=\"tap\" | unwrap v [$__range]) by (p)",
+          "queryType": "instant",
+          "legendFormat": "",
+          "instant": true,
+          "range": false
+        },
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "${loki_datasource}"
+          },
+          "refId": "D",
+          "expr": "sum by (p) (count_over_time({cluster=\"genesis\", namespace=\"logeverylift\", container=\"logeverylift-app\"} |= \"[phone-speed]\" | regexp `n=(?P<n>\\S+) p=\"(?P<p>[^\"]+)\" v=(?P<v>\\S+)` | n=\"tap\" [$__range]))",
+          "queryType": "instant",
+          "legendFormat": "",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "transformations": [
+        {
+          "id": "merge",
+          "options": {}
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true
+            },
+            "renameByName": {
+              "p": "Screen",
+              "Value #A": "Median",
+              "Value #B": "Slowest 10%",
+              "Value #C": "Worst",
+              "Value #D": "Visits"
+            }
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Median"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "ms"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Slowest 10%"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "ms"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Worst"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "ms"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Visits"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "none"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "sortBy": [
+          {
+            "displayName": "Slowest 10%",
+            "desc": true
+          }
+        ],
+        "cellHeight": "sm"
+      }
+    },
+    {
+      "id": 10,
+      "type": "table",
+      "title": "Layout jumps",
+      "description": "Layout shift score per screen visit (0 is no jump; over 0.1 is a jump you notice). Safari does not report these.",
+      "datasource": {
+        "type": "loki",
+        "uid": "${loki_datasource}"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 29,
+        "w": 12,
+        "h": 9
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "${loki_datasource}"
+          },
+          "refId": "A",
+          "expr": "avg_over_time({cluster=\"genesis\", namespace=\"logeverylift\", container=\"logeverylift-app\"} |= \"[phone-speed]\" | regexp `n=(?P<n>\\S+) p=\"(?P<p>[^\"]+)\" v=(?P<v>\\S+)` | n=\"cls\" | unwrap v [$__range]) by (p)",
+          "queryType": "instant",
+          "legendFormat": "",
+          "instant": true,
+          "range": false
+        },
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "${loki_datasource}"
+          },
+          "refId": "B",
+          "expr": "max_over_time({cluster=\"genesis\", namespace=\"logeverylift\", container=\"logeverylift-app\"} |= \"[phone-speed]\" | regexp `n=(?P<n>\\S+) p=\"(?P<p>[^\"]+)\" v=(?P<v>\\S+)` | n=\"cls\" | unwrap v [$__range]) by (p)",
+          "queryType": "instant",
+          "legendFormat": "",
+          "instant": true,
+          "range": false
+        },
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "${loki_datasource}"
+          },
+          "refId": "C",
+          "expr": "sum by (p) (count_over_time({cluster=\"genesis\", namespace=\"logeverylift\", container=\"logeverylift-app\"} |= \"[phone-speed]\" | regexp `n=(?P<n>\\S+) p=\"(?P<p>[^\"]+)\" v=(?P<v>\\S+)` | n=\"cls\" [$__range]))",
+          "queryType": "instant",
+          "legendFormat": "",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "transformations": [
+        {
+          "id": "merge",
+          "options": {}
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true
+            },
+            "renameByName": {
+              "p": "Screen",
+              "Value #A": "Average",
+              "Value #B": "Worst",
+              "Value #C": "Visits"
+            }
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Average"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "short"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Worst"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "short"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Visits"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "none"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "sortBy": [
+          {
+            "displayName": "Worst",
+            "desc": true
+          }
+        ],
+        "cellHeight": "sm"
+      }
+    }
+  ]
+}
