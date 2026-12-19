@@ -26,8 +26,10 @@ spec:
       value: none
   steps:
     - uses: git-clone
+      # A home internet outage must not fail the clone: a failed clone drops this
+      # Freight until the next one arrives.
       retry:
-        errorThreshold: 3
+        errorThreshold: 30
       config:
         repoURL: https://github.com/mortennordbye/homelab.git
         # Without this Kargo authors commits as `Kargo <no-reply@kargo.io>`,
@@ -103,11 +105,10 @@ spec:
     # Blocks the promotion until the PR is merged in GitHub.
     - uses: git-wait-for-pr
       as: wait-pr
-      # Polls GitHub for as long as the PR is open (hundreds of calls over a
-      # day-long review), so one stray 5xx must not fail the promotion. Five
-      # consecutive failures mean GitHub is down. One failure is noise.
+      # Polls GitHub for as long as the PR is open, minutes apart. A home internet
+      # outage fails every poll in a row, so the limit must cover hours, not minutes.
       retry:
-        errorThreshold: 5
+        errorThreshold: 30
       if: ${{ status('open-pr') != 'Skipped' }}
       config:
         repoURL: https://github.com/mortennordbye/homelab.git
