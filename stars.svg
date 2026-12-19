@@ -1,0 +1,90 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="840" height="360" viewBox="0 0 840 360" role="img" aria-label="Star history">
+  <defs>
+    <style>.reveal{animation:rise .24s cubic-bezier(.2,.7,.3,1)}
+    @keyframes rise{from{opacity:0;transform:translateY(4px)}}</style>
+    <linearGradient id="paper" x1="0" y1="0" x2="0.75" y2="1">
+      <stop offset="0" stop-color="#e8ddc9"/><stop offset="1" stop-color="#d9cbb2"/>
+    </linearGradient>
+    <radialGradient id="key" cx="0.22" cy="-0.05" r="0.85">
+      <stop offset="0" stop-color="#fff3dd" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#fff3dd" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="bounce" cx="1.02" cy="0.42" r="0.72">
+      <stop offset="0" stop-color="#6f9c72" stop-opacity="0.22"/>
+      <stop offset="1" stop-color="#6f9c72" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="oak" x1="0" y1="0" x2="1" y2="0.6">
+      <stop offset="0" stop-color="#4a3520"/><stop offset="0.55" stop-color="#241a12"/>
+      <stop offset="1" stop-color="#241a12"/>
+    </linearGradient>
+    <linearGradient id="contact" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#000000" stop-opacity="0.6"/><stop offset="1" stop-color="#000000" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="brassrule" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#7f5a2f"/><stop offset="1" stop-color="#7f5a2f" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="hairline" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#7f5a2f" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#7f5a2f" stop-opacity="0.08"/>
+    </linearGradient>
+    <radialGradient id="halo">
+      <stop offset="0" stop-color="#4d7d54" stop-opacity="0.34"/>
+      <stop offset="1" stop-color="#4d7d54" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="ruling" width="14" height="14" patternUnits="userSpaceOnUse">
+      <path d="M14 0 V14 M0 14 H14" fill="none" stroke="#7f5a2f" stroke-width="0.5" stroke-opacity="0.13"/>
+    </pattern>
+    <filter id="grain"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" stitchTiles="stitch"/>
+      <feColorMatrix values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 0.06 0"/></filter>
+    <filter id="woodgrain"><feTurbulence type="fractalNoise" baseFrequency="0.006 0.5" numOctaves="3" stitchTiles="stitch"/>
+      <feColorMatrix values="0 0 0 0 0.62  0 0 0 0 0.44  0 0 0 0 0.22  0 0 0 0.11 0"/></filter>
+  </defs>
+  <rect width="840" height="360" fill="url(#paper)"/>
+  <rect width="840" height="360" fill="url(#key)"/>
+  <rect width="840" height="360" fill="url(#bounce)"/>
+  <rect width="840" height="360" filter="url(#grain)" opacity="0.1"/>
+  <path d="M0 0.5 H840 M0.5 0 V360" stroke="rgba(255,255,255,0.55)" stroke-width="1" fill="none"/>
+  <g class="reveal">
+    <linearGradient id="area" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#cabb9f" stop-opacity="0.55"/><stop offset="1" stop-color="#cabb9f" stop-opacity="0"/>
+    </linearGradient>
+    
+    <rect x="48" y="36" width="56" height="1.5" fill="url(#brassrule)"/>
+    <text x="48" y="56" font-family="'Fragment Mono',ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,monospace" font-size="11" font-weight="400" fill="#574733" letter-spacing="1.5">STAR HISTORY</text>
+    <circle cx="155.7" cy="52" r="11" fill="url(#halo)" opacity="1"/>
+    <circle cx="155.7" cy="52" r="3.2" fill="#4d7d54"/>
+    <text x="792" y="56" font-family="'Fragment Mono',ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,monospace" font-size="12" font-weight="400" fill="#62523c" text-anchor="end">Jan 2026 to today</text>
+    <text x="48" y="118" font-family="'Source Serif 4','Iowan Old Style',Georgia,'Times New Roman',serif" font-size="32" font-weight="600" fill="#3a2e1d">388</text>
+        <text x="48" y="140" font-family="'Fragment Mono',ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,monospace" font-size="10" font-weight="400" fill="#62523c" letter-spacing="1.5">TOTAL STARS</text><text x="234" y="118" font-family="'Source Serif 4','Iowan Old Style',Georgia,'Times New Roman',serif" font-size="32" font-weight="600" fill="#3a2e1d">+18</text>
+        <text x="234" y="140" font-family="'Fragment Mono',ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,monospace" font-size="10" font-weight="400" fill="#62523c" letter-spacing="1.5">LAST 30 DAYS</text><text x="420" y="118" font-family="'Source Serif 4','Iowan Old Style',Georgia,'Times New Roman',serif" font-size="32" font-weight="600" fill="#3a2e1d">+3</text>
+        <text x="420" y="140" font-family="'Fragment Mono',ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,monospace" font-size="10" font-weight="400" fill="#62523c" letter-spacing="1.5">LAST 7 DAYS</text><text x="606" y="118" font-family="'Source Serif 4','Iowan Old Style',Georgia,'Times New Roman',serif" font-size="32" font-weight="600" fill="#3a2e1d">79</text>
+        <text x="606" y="140" font-family="'Fragment Mono',ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,monospace" font-size="10" font-weight="400" fill="#62523c" letter-spacing="1.5">PEAK DAY · 19 JUN</text>
+    <line x1="48" y1="164" x2="792" y2="164" stroke="url(#hairline)"/>
+    
+    <text x="48" y="190" font-family="'Fragment Mono',ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,monospace" font-size="11" font-weight="400" fill="#574733" letter-spacing="1.5">CUMULATIVE STARS</text>
+    <rect x="96" y="206" width="696" height="72" fill="url(#ruling)"/>
+    <text x="82" y="281.5" font-family="'Fragment Mono',ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,monospace" font-size="10" font-weight="400" fill="#62523c" text-anchor="end" letter-spacing="1.5">0</text><text x="82" y="245.5" font-family="'Fragment Mono',ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,monospace" font-size="10" font-weight="400" fill="#62523c" text-anchor="end" letter-spacing="1.5">200</text><text x="82" y="209.5" font-family="'Fragment Mono',ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,monospace" font-size="10" font-weight="400" fill="#62523c" text-anchor="end" letter-spacing="1.5">400</text>
+    <line x1="146.2" y1="278" x2="146.2" y2="283" stroke="#7f5a2f" stroke-opacity="0.5"/>
+        <text x="146.23794988956982" y="298" font-family="'Fragment Mono',ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,monospace" font-size="10" font-weight="400" fill="#62523c" text-anchor="middle" letter-spacing="1.5">FEB</text><line x1="264.8" y1="278" x2="264.8" y2="283" stroke="#7f5a2f" stroke-opacity="0.5"/>
+        <text x="264.7995116289546" y="298" font-family="'Fragment Mono',ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,monospace" font-size="10" font-weight="400" fill="#62523c" text-anchor="middle" letter-spacing="1.5">APR</text><line x1="387.4" y1="278" x2="387.4" y2="283" stroke="#7f5a2f" stroke-opacity="0.5"/>
+        <text x="387.3801093595049" y="298" font-family="'Fragment Mono',ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,monospace" font-size="10" font-weight="400" fill="#62523c" text-anchor="middle" letter-spacing="1.5">JUN</text><line x1="510.0" y1="278" x2="510.0" y2="283" stroke="#7f5a2f" stroke-opacity="0.5"/>
+        <text x="509.9607070900552" y="298" font-family="'Fragment Mono',ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,monospace" font-size="10" font-weight="400" fill="#62523c" text-anchor="middle" letter-spacing="1.5">AUG</text><line x1="632.5" y1="278" x2="632.5" y2="283" stroke="#7f5a2f" stroke-opacity="0.5"/>
+        <text x="632.5413048206055" y="298" font-family="'Fragment Mono',ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,monospace" font-size="10" font-weight="400" fill="#62523c" text-anchor="middle" letter-spacing="1.5">OCT</text><line x1="755.1" y1="278" x2="755.1" y2="283" stroke="#7f5a2f" stroke-opacity="0.5"/>
+        <text x="755.1219025511559" y="298" font-family="'Fragment Mono',ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,monospace" font-size="10" font-weight="400" fill="#62523c" text-anchor="middle" letter-spacing="1.5">DEC</text>
+    <line x1="96" y1="278" x2="792" y2="278" stroke="url(#hairline)"/>
+    <path d="M96.0,278.0 L96.0,278.0 L96.0,277.8 L114.1,275.3 L122.1,274.8 L126.1,274.6 L164.3,274.4 L353.2,274.2 L363.3,273.9 L371.3,273.7 L409.5,273.5 L423.6,259.3 L425.6,255.3 L427.6,254.2 L429.6,253.2 L431.6,252.1 L433.6,250.5 L435.6,248.5 L437.6,247.2 L439.6,247.0 L443.6,246.9 L445.7,246.7 L447.7,246.5 L449.7,246.0 L455.7,245.8 L457.7,245.4 L461.7,245.2 L463.7,245.1 L471.8,244.9 L475.8,244.7 L479.8,244.3 L483.8,244.2 L485.8,244.0 L487.9,243.8 L489.9,243.6 L491.9,243.4 L493.9,243.3 L505.9,243.1 L508.0,235.9 L510.0,233.4 L512.0,231.7 L514.0,231.2 L518.0,230.8 L522.0,230.5 L524.0,230.3 L526.0,230.1 L532.1,229.9 L538.1,229.8 L544.1,228.3 L546.1,226.7 L550.2,223.1 L568.2,222.9 L570.2,222.7 L582.3,222.6 L584.3,222.4 L588.3,222.2 L598.4,222.0 L602.4,221.8 L610.4,221.7 L622.5,221.5 L630.5,221.3 L642.6,221.1 L656.7,220.9 L666.7,220.8 L694.8,220.6 L719.0,215.5 L721.0,214.1 L723.0,213.2 L725.0,212.7 L727.0,211.9 L729.0,211.4 L731.0,210.3 L733.0,209.8 L735.0,209.6 L743.1,209.4 L753.1,209.2 L755.1,209.1 L759.1,208.9 L763.2,208.7 L781.2,208.5 L785.3,208.3 L789.3,208.2 L792.0,208.2 L792.0,278 Z" fill="url(#area)"/>
+    <polyline points="96.0,278.0 96.0,277.8 114.1,275.3 122.1,274.8 126.1,274.6 164.3,274.4 353.2,274.2 363.3,273.9 371.3,273.7 409.5,273.5 423.6,259.3 425.6,255.3 427.6,254.2 429.6,253.2 431.6,252.1 433.6,250.5 435.6,248.5 437.6,247.2 439.6,247.0 443.6,246.9 445.7,246.7 447.7,246.5 449.7,246.0 455.7,245.8 457.7,245.4 461.7,245.2 463.7,245.1 471.8,244.9 475.8,244.7 479.8,244.3 483.8,244.2 485.8,244.0 487.9,243.8 489.9,243.6 491.9,243.4 493.9,243.3 505.9,243.1 508.0,235.9 510.0,233.4 512.0,231.7 514.0,231.2 518.0,230.8 522.0,230.5 524.0,230.3 526.0,230.1 532.1,229.9 538.1,229.8 544.1,228.3 546.1,226.7 550.2,223.1 568.2,222.9 570.2,222.7 582.3,222.6 584.3,222.4 588.3,222.2 598.4,222.0 602.4,221.8 610.4,221.7 622.5,221.5 630.5,221.3 642.6,221.1 656.7,220.9 666.7,220.8 694.8,220.6 719.0,215.5 721.0,214.1 723.0,213.2 725.0,212.7 727.0,211.9 729.0,211.4 731.0,210.3 733.0,209.8 735.0,209.6 743.1,209.4 753.1,209.2 755.1,209.1 759.1,208.9 763.2,208.7 781.2,208.5 785.3,208.3 789.3,208.2 792.0,208.2" fill="none" stroke="#956b23" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+    
+    <circle cx="792.0" cy="208.2" r="11" fill="url(#halo)"/>
+    <path d="M792.0 208.2 L748.0 174.2 h-130.0" fill="none" stroke="#7f5a2f" stroke-width="1"/>
+    <circle cx="792.0" cy="208.2" r="3.2" fill="#4d7d54"/>
+    <text x="743" y="167.16" font-family="'Fragment Mono',ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,monospace" font-size="11" font-weight="400" fill="#574733" text-anchor="end" letter-spacing="1.5">388 STARS TODAY</text></g>
+  
+  <g>
+    <rect x="0" y="318" width="840" height="42" fill="url(#oak)"/>
+    <rect x="0" y="318" width="840" height="42" filter="url(#woodgrain)" opacity="0.5"/>
+    <rect x="0" y="318" width="840" height="14" fill="url(#contact)"/>
+    <rect x="0" y="318" width="840" height="1" fill="#ffca8a" opacity="0.34"/>
+  </g>
+  <text x="48" y="344" font-family="'Fragment Mono',ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,monospace" font-size="10" font-weight="400" fill="#956b23" letter-spacing="1.5">GITHUB STARGAZER API · DRAWN IN THIS REPO</text>
+</svg>
