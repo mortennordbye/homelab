@@ -8,7 +8,7 @@
 # Docker Desktop for Mac automatically).
 
 # 3.14: onnxruntime (pulled in by chromadb) has no cp315 wheels.
-FROM python:3.14-slim@sha256:f3d1b3b11fed1a3d1fc88077167677b3114ae18b002b46649edb6ea67b7a756f
+FROM python:3.14-slim@sha256:ad4308641c214dd1e98c87ff6cc8e1454c4510d75a2ca9ad6669ae86e5dd558a
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
