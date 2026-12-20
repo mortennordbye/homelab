@@ -362,6 +362,9 @@ details[open] .fold-arrow {
 .paper-prose strong {
   color: var(--paper-ink);
 }
+.paper-prose em {
+  color: var(--paper-ink-2);
+}
 .paper-prose a {
   color: var(--paper-ink);
   text-decoration-color: var(--brass);
@@ -376,6 +379,159 @@ details[open] .fold-arrow {
 .paper-prose blockquote {
   border-color: var(--brass);
   color: var(--paper-ink);
+}
+
+/* Blog posts: the parts a long technical post prints that a case study does
+   not. Same rule as above: outside @layer, ink and brass only. */
+.paper-prose h3 {
+  font-size: 1.12rem;
+  line-height: 1.3;
+  font-weight: var(--font-weight-semibold);
+  color: var(--paper-ink);
+  margin: 1.6rem 0 0.5rem;
+}
+.paper-prose hr {
+  border: 0;
+  height: 1px;
+  margin: 2.2rem 0;
+  background: linear-gradient(90deg, rgba(58, 46, 29, 0.45), rgba(58, 46, 29, 0.04));
+}
+.paper-prose ol {
+  list-style: decimal;
+  padding-left: 1.4rem;
+  margin: 1.25rem 0;
+}
+.paper-prose ol > li {
+  display: list-item;
+  margin: 0.4rem 0;
+}
+.paper-prose ol > li > span:first-child {
+  display: none;
+}
+.paper-prose ol > li::marker {
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 0.8rem;
+  color: var(--paper-ink-3);
+}
+.paper-prose table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 1.5rem 0;
+  font-size: 0.92rem;
+  display: block;
+  overflow-x: auto;
+}
+.paper-prose th,
+.paper-prose td {
+  text-align: left;
+  vertical-align: top;
+  padding: 0.5rem 0.75rem 0.5rem 0;
+  border-bottom: 1px solid rgba(58, 46, 29, 0.22);
+  color: var(--paper-ink-2);
+}
+.paper-prose th {
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 0.7rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  font-weight: var(--font-weight-medium);
+  color: var(--paper-ink-3);
+  border-bottom: 1.5px solid var(--paper-ink);
+}
+.post-code {
+  margin: 1.5rem 0;
+  padding: 1rem 1.1rem;
+  overflow-x: auto;
+  border-left: 2px solid var(--brass);
+  background: rgba(58, 46, 29, 0.07) !important; /* beats Shiki's inline transparent */
+  font-size: 0.82rem;
+  line-height: 1.6;
+}
+.post-code code {
+  font-family: var(--font-mono), ui-monospace, monospace;
+  background: none;
+  padding: 0;
+  border-radius: 0;
+  font-size: inherit;
+}
+.paper-label {
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 0.6875rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--paper-ink-3);
+}
+.post-figure {
+  margin: 1.75rem 0;
+}
+.post-figure img {
+  display: block;
+  width: 100%;
+  height: auto;
+  box-shadow: 0 0 0 1px rgba(58, 46, 29, 0.25), 2px 3px 5px -2px rgba(0, 0, 0, 0.35);
+}
+.post-figure--mark {
+  margin-left: auto;
+  margin-right: auto;
+}
+.post-figure--mark img {
+  box-shadow: none;
+}
+.post-figure figcaption {
+  margin-top: 0.6rem;
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 0.72rem;
+  line-height: 1.5;
+  color: var(--paper-ink-3);
+}
+.post-gallery {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+  margin: 1.75rem 0;
+}
+.post-gallery .post-figure {
+  margin: 0;
+}
+.post-note {
+  margin: 1.75rem 0;
+  padding: 0.25rem 0 0.25rem 1.1rem;
+  border-left: 2px solid var(--brass);
+  color: var(--paper-ink);
+}
+.post-note > div {
+  margin-top: 0.35rem;
+}
+.post-timeline {
+  margin: 1.75rem 0;
+  padding: 0;
+  list-style: none;
+}
+.post-timeline > li {
+  display: block;
+  padding: 0.85rem 0;
+  border-top: 1px solid rgba(58, 46, 29, 0.22);
+}
+.post-timeline > li > span:first-child {
+  display: none;
+}
+.post-timeline > li p:last-child {
+  margin-bottom: 0;
+}
+.post-timeline__head {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  margin: 0;
+  font-weight: var(--font-weight-semibold);
+  color: var(--paper-ink);
+}
+.post-repo {
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 0.85rem;
+  padding: 0.6rem 0.9rem;
+  border: 1.5px solid var(--paper-ink);
+  display: inline-block;
 }
 
 /* Any raised surface that is not paper: lit on the top and left, dark on the

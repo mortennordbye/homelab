@@ -79,6 +79,17 @@ export const workFrontmatterSchema = z.object({
 });
 export type WorkFrontmatter = z.infer<typeof workFrontmatterSchema>;
 
+export const postFrontmatterSchema = z.object({
+  title: z.string(),
+  slug: z.string(),
+  description: z.string(),
+  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  tags: z.array(z.string()),
+  cover: z.string(),
+  draft: z.boolean().optional(),
+});
+export type PostFrontmatter = z.infer<typeof postFrontmatterSchema>;
+
 export const nodeKindSchema = z.enum([
   "ingress",
   "compute",

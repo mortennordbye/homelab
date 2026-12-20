@@ -1,0 +1,53 @@
+import fs from "node:fs";
+import path from "node:path";
+import matter from "gray-matter";
+import { postFrontmatterSchema, type PostFrontmatter } from "@/content/schemas";
+
+const POSTS_DIR = path.join(process.cwd(), "src/content/blog");
+const WORDS_PER_MINUTE = 230;
+
+export type Post = PostFrontmatter & {
+  body: string;
+  words: number;
+  minutes: number;
+};
+
+let cache: Post[] | null = null;
+
+/** Published posts, newest first. Drafts are left out of every list and route. */
+export function getAllPosts(): Post[] {
+  if (cache) return cache;
+  const files = fs.readdirSync(POSTS_DIR).filter((f) => f.endsWith(".mdx"));
+  const posts = files.map((file) => {
+    const raw = fs.readFileSync(path.join(POSTS_DIR, file), "utf8");
+    const { data, content } = matter(raw);
+    const fm = postFrontmatterSchema.parse(data);
+    // The file name is the URL: a slug that differs would 404 its own link.
+    if (`${fm.slug}.mdx` !== file) throw new Error(`${file}: slug "${fm.slug}" does not match the file name`);
+    const words = content.split(/\s+/).filter(Boolean).length;
+    return { ...fm, body: content, words, minutes: Math.max(1, Math.round(words / WORDS_PER_MINUTE)) };
+  });
+  cache = posts
+    .filter((p) => !p.draft)
+    .sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
+  return cache;
+}
+
+export function getPostBySlug(slug: string): Post | undefined {
+  return getAllPosts().find((p) => p.slug === slug);
+}
+
+/** "2026-12-20" -> "20 December 2026", fixed to UTC so the build host's zone cannot shift it. */
+export function formatPostDate(date: string, month: "long" | "short" = "long"): string {
+  return new Date(`${date}T00:00:00Z`).toLocaleDateString("en-GB", {
+    day: "numeric",
+    month,
+    year: "numeric",
+    timeZone: "UTC",
+  });
+}
+
+/** Tags without the skill level, which is for readers filtering, not a topic. */
+export function topicTags(tags: readonly string[]): string[] {
+  return tags.filter((t) => !["beginner", "intermediate", "advanced"].includes(t));
+}
