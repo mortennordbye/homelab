@@ -10,6 +10,30 @@ Known gaps that the team agreed to leave for later. Each entry has four parts: *
 - **Unblock:** the owner buys the drive. Until then, `NasVolumeFillingUp` fires on each large download batch. `PersistentVolumeFillingUp` skips the static PVCs on `shared-data`, because they report the whole volume.
 - **Where:** DSM Storage Manager, `docs/apps/media-stack/README.md` (Tdarr), the NAS alert rules in `k8s/talos/infra/kube-prometheus-stack/`.
 
+### A reelsmith post is stuck in failed
+- **What:** one queued post on one reelsmith account sits in `failed` since about 13 December. `ReelsmithPostStuck` names the account. Check that account for a duplicate post first, then re-arm or delete the row in the admin UI (`https://reelsmith.local.bigd.no/admin/`).
+- **Why deferred:** a publish that failed after container creation may already be live. Only the owner can check the account, so no agent may re-arm it.
+- **Unblock:** the owner checks the account. The alert resolves when the queue has no `failed` row.
+- **Where:** reelsmith admin UI, `ReelsmithPostStuck` in `k8s/talos/apps/reelsmith/monitoring.yaml`.
+
+### First night of the verksted CPU schedule is not checked
+- **What:** check that the `cpu-schedule` CronJob sets the `verksted` container to 6 CPU at 01:30 and back to 3 CPU at 06:30 Europe/Oslo, and that the nightly reelsmith render still finishes in the 6-CPU window.
+- **Why deferred:** the job shipped in the evening. Only the day value was seen live (`3000m, no change`). The night value was tested with a server dry-run only.
+- **Unblock:** after 06:30, read `kubectl -n verksted logs job/<newest cpu-schedule job>` and the jobs around 01:30, and check `build/nightly.log` under `/data/repos/reelsmith` in `verksted-app`. Delete this entry when both switches show.
+- **Where:** `k8s/talos/apps/verksted/cpu-schedule.yaml`, `docs/apps/verksted/README.md`.
+
+### No alert when a UniFi access point or switch goes offline
+- **What:** alert when an adopted UniFi device (U6+, USW-Lite-8-PoE) stops reporting. `unpoller_device_info` has no state label, so the rule must use `unpoller_device_uptime_seconds` or a missing series.
+- **Why deferred:** what unpoller exports for an offline device is not known, and taking a device down to test it cuts the home network.
+- **Unblock:** the next time a device is offline (or in a planned restart of one), record its unpoller series, then write the rule.
+- **Where:** `k8s/talos/infra/unpoller/`, `k8s/talos/infra/kube-prometheus-stack/homelab-alerts.yaml`.
+
+### Scale-to-zero apps have no availability check
+- **What:** audiobookshelf, headroom.local, omni-tools, open-webui and trek have no probe and no alert when they cannot start. `DeploymentUnavailable` stays quiet at 0 desired replicas.
+- **Why deferred:** a blackbox probe every 60 s would wake the app and keep it up, which defeats KEDA scale-to-zero.
+- **Unblock:** a check that does not wake the app, for example an alert on the KEDA HTTP interceptor's error or pending-request metrics, or on pods that fail to become Ready after a scale-up.
+- **Where:** `k8s/talos/infra/blackbox-exporter/probe.yaml`, `k8s/talos/infra/keda-http-add-on/`, `docs/platform/delivery/keda.md`.
+
 ### logeverylift journey login times out in about 3 percent of runs
 - **What:** find why the `login` step of the synthetic logeverylift journey times out. The browser waits 15 s for the redirect to `https://logeverylift.com/` and gets none. Between 13 and 20 December this happened in 28 of about 1,000 runs, 8 of them on 20 December. The cause can be the app, the sign-in rate limit that the synthetic user shares with the home IP, or a 15 s timeout that is too short.
 - **Why deferred:** the alert noise change (PR #2839) only made `UserJourneyFailing` wait for three failed runs. The owner agreed to keep the cause out of that change.
