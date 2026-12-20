@@ -16,6 +16,15 @@ let cache: Post[] | null = null;
 
 /** Published posts, newest first. Drafts are left out of every list and route. */
 export function getAllPosts(): Post[] {
+  return readPosts().filter((p) => !p.draft);
+}
+
+/** The newest draft, which /blog shows as the next post without a link. */
+export function getNextDraft(): Post | undefined {
+  return readPosts().find((p) => p.draft);
+}
+
+function readPosts(): Post[] {
   if (cache) return cache;
   const files = fs.readdirSync(POSTS_DIR).filter((f) => f.endsWith(".mdx"));
   const posts = files.map((file) => {
@@ -27,9 +36,7 @@ export function getAllPosts(): Post[] {
     const words = content.split(/\s+/).filter(Boolean).length;
     return { ...fm, body: content, words, minutes: Math.max(1, Math.round(words / WORDS_PER_MINUTE)) };
   });
-  cache = posts
-    .filter((p) => !p.draft)
-    .sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
+  cache = posts.sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
   return cache;
 }
 

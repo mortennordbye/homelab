@@ -5,6 +5,7 @@ description: "Azure WAF false positives are painful to tune and expensive to ana
 date: "2026-07-16"
 tags: ["azure","waf","application-gateway","terraform","duckdb","mcp","cost-optimization","intermediate"]
 cover: "/blog/lawless-waf/featured.png"
+tools: [azure]
 ---
 
 Your Azure WAF just blocked a real customer. Not an attacker, a customer, whose perfectly valid request happened to trip a managed rule. Now you have to prove it was a false positive and write an exclusion that lets them through without punching a hole in the policy.

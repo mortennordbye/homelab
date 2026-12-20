@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { BLOG_TOOL_KEYS } from "@/content/blog-tools";
 
 export const skillSchema = z.object({
   label: z.string(),
@@ -87,6 +88,8 @@ export const postFrontmatterSchema = z.object({
   tags: z.array(z.string()),
   cover: z.string(),
   draft: z.boolean().optional(),
+  // The first entry is the post's mark on /blog; the rest file it under more tools.
+  tools: z.array(z.enum(BLOG_TOOL_KEYS)).min(1),
 });
 export type PostFrontmatter = z.infer<typeof postFrontmatterSchema>;
 
