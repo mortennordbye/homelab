@@ -76,7 +76,8 @@ Pyrra derives the window pairs from the SLO window. The thresholds are error rat
 windows do.
 
 `SLOMetricAbsent` fires when the probe metric is absent for 6 minutes. Otherwise the SLO
-would read as perfect.
+would read as perfect. The Traefik request SLOs set `absent: false`: a quiet site has no
+request series until its first request after a Traefik restart.
 
 `PublicSiteDown` in `homelab-alerts.yaml` stays as the symptom alert for a site that is
 fully down for 5 minutes while the internet is up. The burn alert also catches flapping

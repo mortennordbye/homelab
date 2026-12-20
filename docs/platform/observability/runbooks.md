@@ -174,6 +174,9 @@ Raise `maxReplicas` or the resource requests, or find what drives the load.
 A PVC has less than half of its space free. At the rate of the last 6 hours, it is full
 within 4 days. The app's writes fail when it fills. A database stops.
 
+Static NFS volumes (no storage class) are not checked. They report the whole NAS volume, and
+[NasVolumeFillingUp](#nasvolumefillingup) covers it.
+
 - `kubectl -n <namespace> exec <pod> -- du -sh /<mount>/*` to find what grew.
 
 Cut retention or delete what should not be there. To grow the PVC, raise its
@@ -371,8 +374,9 @@ address. A pod address (10.244.x.x) means that a workload holds the admin kubeco
 
 ### KubeServiceAccountExec
 
-A service account used `exec`, `attach` or `port-forward` on a pod. No workload in this
-cluster does that. Your own `kubectl exec` uses the `admin` user and does not alert.
+A service account used `exec`, `attach` or `port-forward` on a pod. Only the CloudNativePG
+operator does that, to run `/controller/manager backup` each night, and the rule ignores
+that one command. Your own `kubectl exec` uses the `admin` user and does not alert.
 
 1. Find the pod that holds the service account: the alert names the account as
    `system:serviceaccount:<namespace>:<name>`.
@@ -548,7 +552,7 @@ Loki has no UniFi system log from unpoller for 3 hours. While this fires,
 ### UserJourneyFailing
 
 A real browser signed in as the synthetic user failed the same step of a user journey on
-two runs in a row ([README.md](README.md#user-journeys)).
+three runs in a row ([README.md](README.md#user-journeys)).
 
 Users probably see the same failure, even when the site's probes are green.
 

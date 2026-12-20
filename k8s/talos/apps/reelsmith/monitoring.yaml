@@ -39,8 +39,9 @@ spec:
         # The refresher tries daily from 15 days before expiry. An expired token
         # cannot be refreshed; a person must re-authorise it in a browser.
         - alert: ReelsmithTokenExpiring
-          expr: reelsmith_token_days_left < 10
+          expr: min by (namespace, ig_user_id) (reelsmith_token_days_left) < 10
           for: 1h
+          keep_firing_for: 15m
           labels:
             severity: warning
           annotations:
@@ -51,8 +52,9 @@ spec:
               Check: kubectl -n reelsmith logs deploy/reelsmith-gateway | grep -i token
 
         - alert: ReelsmithTokenAboutToDie
-          expr: reelsmith_token_days_left < 2
+          expr: min by (namespace, ig_user_id) (reelsmith_token_days_left) < 2
           for: 30m
+          keep_firing_for: 15m
           labels:
             severity: critical
           annotations:
@@ -185,9 +187,12 @@ spec:
         # `failed` will not move without a person. A publish that failed after
         # container creation may already be live, so re-arming in the admin UI
         # can post the same Reel twice.
+        # State alerts drop the pod label and keep firing through a scrape gap:
+        # a rollout must not resolve them and fire them again.
         - alert: ReelsmithPostStuck
-          expr: reelsmith_queue_depth{state="failed"} > 0
+          expr: max by (namespace, account) (reelsmith_queue_depth{state="failed"}) > 0
           for: 15m
+          keep_firing_for: 15m
           labels:
             severity: warning
           annotations:
@@ -208,8 +213,9 @@ spec:
         # Not self-healed, by design: Meta may have accepted the post, and
         # only the account can say.
         - alert: ReelsmithClaimAbandoned
-          expr: reelsmith_stale_claims > 0
+          expr: max by (namespace, account) (reelsmith_stale_claims) > 0
           for: 15m
+          keep_firing_for: 15m
           labels:
             severity: warning
           annotations:
