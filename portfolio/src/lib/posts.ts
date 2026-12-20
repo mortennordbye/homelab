@@ -2,11 +2,13 @@ import fs from "node:fs";
 import path from "node:path";
 import matter from "gray-matter";
 import { postFrontmatterSchema, type PostFrontmatter } from "@/content/schemas";
+import { isBlogTool, type BlogToolKey } from "@/content/blog-tools";
 
 const POSTS_DIR = path.join(process.cwd(), "src/content/blog");
 const WORDS_PER_MINUTE = 230;
 
-export type Post = PostFrontmatter & {
+export type Post = Omit<PostFrontmatter, "tools"> & {
+  tools: BlogToolKey[];
   body: string;
   words: number;
   minutes: number;
@@ -16,6 +18,15 @@ let cache: Post[] | null = null;
 
 /** Published posts, newest first. Drafts are left out of every list and route. */
 export function getAllPosts(): Post[] {
+  return readPosts().filter((p) => !p.draft);
+}
+
+/** The newest draft, which /blog shows as the next post without a link. */
+export function getNextDraft(): Post | undefined {
+  return readPosts().find((p) => p.draft);
+}
+
+function readPosts(): Post[] {
   if (cache) return cache;
   const files = fs.readdirSync(POSTS_DIR).filter((f) => f.endsWith(".mdx"));
   const posts = files.map((file) => {
@@ -24,12 +35,12 @@ export function getAllPosts(): Post[] {
     const fm = postFrontmatterSchema.parse(data);
     // The file name is the URL: a slug that differs would 404 its own link.
     if (`${fm.slug}.mdx` !== file) throw new Error(`${file}: slug "${fm.slug}" does not match the file name`);
+    const tools = fm.tools.filter(isBlogTool);
+    if (tools.length !== fm.tools.length) throw new Error(`${file}: tools must be keys of BLOG_TOOLS, got ${fm.tools.join(", ")}`);
     const words = content.split(/\s+/).filter(Boolean).length;
-    return { ...fm, body: content, words, minutes: Math.max(1, Math.round(words / WORDS_PER_MINUTE)) };
+    return { ...fm, tools, body: content, words, minutes: Math.max(1, Math.round(words / WORDS_PER_MINUTE)) };
   });
-  cache = posts
-    .filter((p) => !p.draft)
-    .sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
+  cache = posts.sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
   return cache;
 }
 

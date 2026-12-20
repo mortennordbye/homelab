@@ -87,6 +87,9 @@ export const postFrontmatterSchema = z.object({
   tags: z.array(z.string()),
   cover: z.string(),
   draft: z.boolean().optional(),
+  // Keys of BLOG_TOOLS; the first is the post's mark on /blog. Checked in lib/posts.ts,
+  // because the CV build loads this file without src/components.
+  tools: z.array(z.string()).min(1),
 });
 export type PostFrontmatter = z.infer<typeof postFrontmatterSchema>;
 

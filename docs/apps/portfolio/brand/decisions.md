@@ -276,8 +276,8 @@ Not decided.
 Transitions between sections. This is the part that was meant to be unique and it
 is the part least explored under the new model.
 
-The blog's place, the interaction vocabulary, touch, and renaming "Eucalyptus"
-all remain open from before.
+The interaction vocabulary, touch, and renaming "Eucalyptus" remain open from
+before. The blog's place is settled: see the logbook, 2026-12-20.
 
 ## 9. Assets
 
@@ -639,6 +639,19 @@ Green appears once in the section, on the take action, which §2 reserves for
 the one action that matters on a screen. The toggles are brass.
 
 ## Logbook
+
+**2026-12-20.** The blog's place, open since §8, is `/blog` on this site, and its index
+breaks §2 the way the repo shelf does. Each post is a print on a timeline, newest at the
+top, and casts its tool's own colour: the first entry of the post's `tools` frontmatter,
+defined in `src/content/blog-tools.ts`. Green stays the one lit point, on the newest post.
+The owner chose this over a map of posts and case studies and over isometric covers
+redrawn in the four materials; the studies are `blog-map-study.html`,
+`blog-gallery-study.html`, `blog-timeline-study.html` and `blog-live-study.html` in
+`.inspiration/`. The covers stay the ones authored to `blog/IMAGE-STYLE.md`, at 1200/630,
+and come alive in the page: the index fetches each cover's SVG and runs light along its
+own connectors. The SVGs in `public/blog/<slug>/cover.svg` are copies of the Hugo
+`source.svg` files and move with the posts when the Hugo blog is retired. The exception
+covers `/blog` only; a post page is a sheet and follows §2.
 
 **2026-11-06.** The repo shelf in `/fun` breaks §2 on purpose. Its twelve objects first
 followed the four materials and read as a row of brass curios nobody could match to a project.
