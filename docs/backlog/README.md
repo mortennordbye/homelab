@@ -7,8 +7,14 @@ Known gaps that the team agreed to leave for later. Each entry has four parts: *
 ### NAS Volume 1 is about 80 percent full
 - **What:** add a fourth drive to Storage Pool 1 and expand Volume 1. The DS1522+ has two free bays. Use the same model as the pool (Toshiba `MG10ACA20TE`, 20 TB) or a larger one. This adds about 18 TB. Before the purchase, check the Recycle Bins and Btrfs snapshots on `shared-data`, `k8s-volumes` and `k8s-backups`, and the `archived-*` folders under `/volume1/k8s-volumes/talos`.
 - **Why deferred:** the drive costs about 10,000 NOK. Tdarr cannot free much more space: seeding files stay, and only about 1.3 TB of H.264 remuxes that no longer seed are left. Tdarr skips them on purpose.
-- **Unblock:** the owner buys the drive. Until then, `NasVolumeFillingUp` and `PersistentVolumeFillingUp` fire on each large download batch. All PVCs on `shared-data` report the whole volume.
+- **Unblock:** the owner buys the drive. Until then, `NasVolumeFillingUp` fires on each large download batch. `PersistentVolumeFillingUp` skips the static PVCs on `shared-data`, because they report the whole volume.
 - **Where:** DSM Storage Manager, `docs/apps/media-stack/README.md` (Tdarr), the NAS alert rules in `k8s/talos/infra/kube-prometheus-stack/`.
+
+### logeverylift journey login times out in about 3 percent of runs
+- **What:** find why the `login` step of the synthetic logeverylift journey times out. The browser waits 15 s for the redirect to `https://logeverylift.com/` and gets none. Between 13 and 20 December this happened in 28 of about 1,000 runs, 8 of them on 20 December. The cause can be the app, the sign-in rate limit that the synthetic user shares with the home IP, or a 15 s timeout that is too short.
+- **Why deferred:** the alert noise change (PR #2839) only made `UserJourneyFailing` wait for three failed runs. The owner agreed to keep the cause out of that change.
+- **Unblock:** read the logeverylift sign-in logs at the time of a failed run (`kubectl -n synthetics get jobs` shows the failed ones), and compare with the rate-limit counters.
+- **Where:** `k8s/talos/infra/synthetics/`, the logeverylift app repo, `UserJourneyFailing` in `k8s/talos/infra/kube-prometheus-stack/homelab-alerts.yaml`.
 
 ### ArrQueueStuck counts the whole queue as one state
 - **What:** exportarr v2.3.0 sends one `queue_total` series per scrape. It carries the labels of the last queue item and the total count as the value. `ArrQueueStuck` fires with the full queue size when the last item is `importBlocked`, and misses blocked items that are not last.
