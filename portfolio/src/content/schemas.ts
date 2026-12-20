@@ -1,5 +1,6 @@
 import { z } from "zod";
-import { BLOG_TOOL_KEYS } from "@/content/blog-tools";
+// Relative: scripts/build-cv.ts loads this file under tsx, which does not resolve "@/".
+import { BLOG_TOOL_KEYS } from "./blog-tools";
 
 export const skillSchema = z.object({
   label: z.string(),

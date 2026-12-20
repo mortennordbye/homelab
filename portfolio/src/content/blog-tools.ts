@@ -1,4 +1,5 @@
-import { logoFor } from "@/components/work/logos";
+// Relative: schemas.ts imports this file, and scripts/build-cv.ts loads that under tsx.
+import { logoFor } from "../components/work/logos";
 
 /**
  * The tools a post can be filed under on /blog. The first entry of a post's
