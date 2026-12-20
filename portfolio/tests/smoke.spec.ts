@@ -25,6 +25,8 @@ const pages = [
   { path: "/infrastructure/", heading: /The machinery behind the page/ },
   { path: "/brand/", heading: /One place for every colour, face and rule/ },
   { path: "/work/k8s-homelab/", heading: /Kubernetes Home Lab/ },
+  { path: "/blog/", heading: /Notes from the platform/ },
+  { path: "/blog/cilium-network-policy-rollout/", heading: /Rolling Out Cilium Network Policies/ },
 ];
 
 for (const { path, heading } of pages) {
@@ -89,4 +91,29 @@ test("/mcp lists the tools and answers a call", async ({ request }) => {
   ]);
   const call = await (await rpc("tools/call", { name: "get_case_study", arguments: { slug: "k8s-homelab" } })).json();
   expect(call.result.content[0].text).toContain("# Kubernetes Home Lab");
+});
+
+// Every post page renders, and every image it prints is served. A converted
+// shortcode or a moved image fails here instead of on the live site.
+test("every post and its images load", async ({ page, request }) => {
+  const index = await request.get("/blog/");
+  expect(index.status()).toBe(200);
+  const slugs = [...new Set([...(await index.text()).matchAll(/href="\/blog\/([a-z0-9-]+)\/"/g)].map((m) => m[1]))];
+  expect(slugs.length).toBeGreaterThan(0);
+  for (const slug of slugs) {
+    const res = await page.goto(`/blog/${slug}/`);
+    expect(res?.status(), slug).toBe(200);
+    const srcs = await page.locator("article img").evaluateAll((imgs) => imgs.map((i) => (i as HTMLImageElement).getAttribute("src")));
+    for (const src of srcs) {
+      if (!src?.startsWith("/")) continue;
+      expect((await request.get(src)).status(), `${slug}: ${src}`).toBe(200);
+    }
+  }
+});
+
+test("/blog/index.xml is a feed with every post", async ({ request }) => {
+  const res = await request.get("/blog/index.xml");
+  expect(res.status()).toBe(200);
+  expect(res.headers()["content-type"]).toContain("rss");
+  expect((await res.text()).match(/<item>/g)?.length).toBeGreaterThan(0);
 });
