@@ -5,7 +5,7 @@ import { mcp } from "@/content/api";
 import { site } from "@/content/site";
 import { getMarkdownPages } from "@/lib/markdown";
 import { getAllWork } from "@/lib/work";
-import { getLatestBlogPosts } from "@/lib/blog";
+import { formatPostDate, getAllPosts } from "@/lib/posts";
 import { readClusterStatus } from "@/lib/cluster-status";
 
 // Read-only and stateless: a new server and transport per request, no sessions.
@@ -78,11 +78,15 @@ function buildServer(): McpServer {
     },
     async ({ query }) => {
       const words = query.toLowerCase().split(/\s+/).filter(Boolean);
-      const posts = (await getLatestBlogPosts(100)).filter((p) =>
-        words.every((w) => `${p.title} ${p.excerpt}`.toLowerCase().includes(w)),
+      const posts = getAllPosts().filter((p) =>
+        words.every((w) => `${p.title} ${p.description}`.toLowerCase().includes(w)),
       );
-      if (!posts.length) return text(`No blog posts match "${query}". All posts: https://blog.nordbye.it/`);
-      return text(posts.map((p) => `- ${p.title} (${p.date})\n  ${p.excerpt}\n  ${p.url}`).join("\n"));
+      if (!posts.length) return text(`No blog posts match "${query}". All posts: ${site.url}/blog/`);
+      return text(
+        posts
+          .map((p) => `- ${p.title} (${formatPostDate(p.date, "short")})\n  ${p.description}\n  ${site.url}/blog/${p.slug}/`)
+          .join("\n"),
+      );
     },
   );
 

@@ -44,7 +44,7 @@ export const site = {
   socials: [
     { label: "GitHub", href: "https://github.com/mortennordbye" },
     { label: "LinkedIn", href: "https://www.linkedin.com/in/morten-victor-nordbye" },
-    { label: "Blog", href: "https://blog.nordbye.it" },
+    { label: "Blog", href: "https://nordbye.it/blog/" },
   ],
   // The header promotes one entry to a button rather than a link. It stays in
   // `nav` so the command palette still offers it, and the header filters it out
@@ -56,7 +56,7 @@ export const site = {
     { label: "Work", href: "/#portfolio" },
     { label: "Infrastructure", href: "/#infrastructure" },
     { label: "Room", href: "/fun" },
-    { label: "Blog", href: "/#blog" },
+    { label: "Blog", href: "/blog/" },
     { label: "Contact", href: "/#contact" },
   ] as readonly { href: string; label: string }[],
 } as const;

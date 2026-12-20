@@ -220,8 +220,8 @@ the room.
 
 ### A new blog post
 
-Nothing to do here. Publish the post. The framed covers pick it up from the RSS feed on the next
-load. Hugo emits the cover as `<media:content>`, and `/api/v1/blog` reads it.
+Nothing to do here. Publish the post. `/api/v1/blog` reads the posts in
+`portfolio/src/content/blog/`, and the framed covers show the newest three after the next deploy.
 
 ### A new repository
 
