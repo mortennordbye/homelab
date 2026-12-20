@@ -640,6 +640,16 @@ the one action that matters on a screen. The toggles are brass.
 
 ## Logbook
 
+**2026-12-20, last.** The blog must not be hard to find, so two things change. The
+Blog section moves to just after Work, and the nav follows the page order: About,
+Resume, Work, Blog, Infrastructure, Room. This is the one change to the section
+order that §4 locked. Posts and case studies support each other, and Resume and Work
+stay first because a hiring reader comes for them. Below the `lg` breakpoint the nav
+is in the menu, so the header also keeps a plain "Blog" link next to the search
+button on every page. A link to the newest post in the hero was tried in a mockup
+and rejected: the hero has the name, the globe and the room, and one more item there
+competes with them.
+
 **2026-12-20, later.** The front page blog section follows `/blog`. It showed the
 covers as cream paper prints, so a visitor met two blog styles one click apart. The
 three newest posts are now the same lit prints as the index, from one component
