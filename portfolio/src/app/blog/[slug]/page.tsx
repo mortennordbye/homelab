@@ -8,6 +8,7 @@ import { StackTiles } from "@/components/work/StackTiles";
 import { postComponents } from "@/components/blog/post-components";
 import { postMdxOptions } from "@/lib/post-mdx";
 import { formatPostDate, getAllPosts, getPostBySlug, topicTags } from "@/lib/posts";
+import { getWorkBySlug } from "@/lib/work";
 import { site } from "@/content/site";
 import { ArrowLeft } from "@/components/icons";
 
@@ -113,6 +114,19 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
                 <time dateTime={p.date}>{formatPostDate(p.date)}</time>
               </Row>
               <Row label="Reading time">{p.minutes} minutes</Row>
+              {p.draws_on && (
+                <Row label="Draws on">
+                  {p.draws_on.map((slug) => (
+                    <Link
+                      key={slug}
+                      href={`/work/${slug}/`}
+                      className="block underline decoration-copper underline-offset-4 hover:text-copper"
+                    >
+                      {getWorkBySlug(slug)?.title}
+                    </Link>
+                  ))}
+                </Row>
+              )}
             </dl>
             <div className="mt-6 border-t border-line pt-2">
               <StackTiles stack={topics} />
