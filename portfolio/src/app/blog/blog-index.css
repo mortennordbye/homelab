@@ -319,6 +319,13 @@
   object-fit: cover;
   transition: transform 1.2s var(--bi-ease), filter 0.6s;
 }
+/* Its own layer: an overlay change must not raster the cover under it again. */
+.bi-print > .bi-live {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  will-change: transform;
+}
 .bi-print::after {
   content: "";
   position: absolute;
@@ -517,6 +524,8 @@
 .bi-piece:hover .bi-print > img,
 .bi-piece:hover .bi-print > svg {
   transform: scale(1.035);
+}
+.bi-piece:hover .bi-print > img {
   filter: saturate(1.15) contrast(1.06);
 }
 .bi-piece:hover .bi-glare {

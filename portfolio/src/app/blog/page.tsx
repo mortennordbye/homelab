@@ -159,7 +159,7 @@ function Item({ post: p, order, total }: { post: Post; order: number; total: num
         <div className="bi-stage">
           <div className="bi-print" data-cover={`/blog/${p.slug}/cover.svg`}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={p.cover} alt="" width={1200} height={630} loading={order < 2 ? "eager" : "lazy"} decoding="async" />
+            <img src={`/blog/${p.slug}/cover.svg`} alt="" width={1200} height={630} loading={order < 2 ? "eager" : "lazy"} decoding="async" />
             <span className="bi-sheen" />
             <span className="bi-glare" />
           </div>
