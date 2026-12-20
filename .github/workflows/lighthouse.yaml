@@ -35,7 +35,7 @@ jobs:
         with:
           urls: |
             https://nordbye.it/
-            https://blog.nordbye.it/
+            https://nordbye.it/blog/
           configPath: ./.github/lighthouse/lighthouserc.json
           uploadArtifacts: true
           temporaryPublicStorage: true
@@ -116,7 +116,7 @@ jobs:
               v = scores[url].get(k)
               return round(statistics.median(v) * 100) if v else None
 
-          order = ["https://nordbye.it/", "https://blog.nordbye.it/"]
+          order = ["https://nordbye.it/", "https://nordbye.it/blog/"]
           urls = order + [u for u in scores if u not in order]
           sites = [{
               "url": u,

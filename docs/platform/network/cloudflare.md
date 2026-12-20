@@ -6,7 +6,7 @@ Three public zones and one Worker. Each is its own Terraform stack under
 
 | Stack | Manages |
 | --- | --- |
-| `nordbye-it` | origin record, portfolio, blog and app hostnames, mail and verification records, HTML cache rule, Tiered Cache, Web Analytics |
+| `nordbye-it` | origin record, portfolio, blog and app hostnames, mail and verification records, HTML cache rule, blog redirect rule, Tiered Cache, Web Analytics |
 | `logeverylift-com` | apex and www, www redirect, SPF and DMARC, Email Routing catch-all |
 | `bigd-no` | origin record and zone settings only; app hostnames belong to external-dns |
 | `watchdog` | the outside-in monitoring Worker on `watchdog.bigd.no` |
@@ -63,11 +63,18 @@ proxied.
 `_github-pages-challenge-mortennordbye` is the TXT record that verifies `nordbye.it` for
 GitHub Pages on the account. A removed record un-verifies the domain.
 
+`blog` serves no pages. The redirect rule (`redirect.tf`) answers every
+blog.nordbye.it request at the edge with a 301 to nordbye.it: `/index.xml` and
+`/blog/index.xml` go to the feed at `/blog/index.xml`, a path under `/blog/` keeps its
+path, and every other path goes to `/blog/`. The record stays proxied, or no rule sees
+the request. It also keeps the blog.nordbye.it Search Console property verified, which
+shows Google the move.
+
 `_acme-challenge` is not managed. cert-manager creates and deletes it on every
 DNS-01 issuance.
 
 The cache rule caches HTML at the edge for the hosts in `var.proxied_hostnames`
-(apex, `www`, `blog`) for four hours. `/api/` is excluded, because the README status
+(apex, `www`) for four hours. `/api/` is excluded, because the README status
 card must stay fresh. `/_next/` is excluded, because fingerprinted assets keep the
 immutable headers of the origin and the 404s of a replaced build must not be pinned.
 4xx and 5xx are never cached. `gate` and `headroom` are proxied but not in the rule,

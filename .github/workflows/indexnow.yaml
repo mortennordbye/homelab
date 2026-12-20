@@ -14,14 +14,13 @@ on:
         description: Which site to submit
         required: true
         type: choice
-        options: [both, portfolio, blog]
-        default: both
+        options: [portfolio]
+        default: portfolio
   push:
     branches:
       - main
     paths:
       - "k8s/talos/apps/portfolio/kustomization.yaml"
-      - "k8s/talos/apps/blog/kustomization.yaml"
 
 concurrency:
   group: indexnow
@@ -46,9 +45,6 @@ jobs:
           - site: portfolio
             host: nordbye.it
             key: 1a31813f4523c14e10c3a9ff595a3a3a
-          - site: blog
-            host: blog.nordbye.it
-            key: cbecea0b0bd943cd957513031b281f54
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:

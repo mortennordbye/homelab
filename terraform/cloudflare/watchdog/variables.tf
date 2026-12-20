@@ -20,7 +20,7 @@ variable "sites" {
   type        = list(string)
   default = [
     "https://nordbye.it",
-    "https://blog.nordbye.it",
+    "https://nordbye.it/blog/",
     "https://logeverylift.com",
     "https://auth.bigd.no",
     "https://hub.bigd.no",

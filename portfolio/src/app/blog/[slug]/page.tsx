@@ -31,9 +31,6 @@ export async function generateMetadata({
     title: p.title,
     description: p.description,
     alternates: { canonical: url },
-    // Hidden until the switch: blog.nordbye.it still serves these posts, and
-    // two indexable copies would compete. The switch flips this and adds 301s.
-    robots: { index: false, follow: true },
     openGraph: {
       type: "article",
       url,

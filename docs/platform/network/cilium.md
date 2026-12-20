@@ -79,7 +79,7 @@ Hubble and in `hubble_policy_verdicts_total{action="dropped"}`. `policyAuditMode
 agent-wide setting with no per-namespace toggle. If you turn it back on, it relaxes every
 policy at once.
 
-[Rolling out Cilium network policies](https://blog.nordbye.it/blog/cilium-network-policy-rollout/)
+[Rolling out Cilium network policies](https://nordbye.it/blog/cilium-network-policy-rollout/)
 describes how the policies went from audit mode to enforced, with the Hubble workflow.
 
 Right after a node reboots, Cilium can drop a pod's first connection to a `toFQDNs` name,

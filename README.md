@@ -47,22 +47,22 @@ Every push to `main` builds the site from [`docs/`](docs/architecture/README.md)
 
 ## Writing
 
-Longer write-ups of things built in this repo, on [blog.nordbye.it](https://blog.nordbye.it):
+Longer write-ups of things built in this repo, on [nordbye.it/blog](https://nordbye.it/blog/):
 
-- [Rolling out Cilium network policies without breaking everything](https://blog.nordbye.it/blog/cilium-network-policy-rollout/)
-- [The observability stack I actually run on Talos](https://blog.nordbye.it/blog/observability-stack/)
-- [A zero-downtime migration from ingress-nginx to Traefik](https://blog.nordbye.it/blog/surviving-nginx-eol/)
-- [Headroom, a self-hosted Norwegian finance tracker](https://blog.nordbye.it/blog/headroom/)
-- [Tuning Azure WAF without paying Log Analytics prices](https://blog.nordbye.it/blog/lawless-waf/)
-- [Shipping a Hugo blog to Kubernetes through GitOps](https://blog.nordbye.it/blog/i-have-a-blog/)
-- [A Kubernetes quick start](https://blog.nordbye.it/blog/kubernetes-quick-start/)
-- [Fixing my prompts: what the Claude Architect exam taught me](https://blog.nordbye.it/blog/self-proclaimed-prompt-engineer/)
+- [Rolling out Cilium network policies without breaking everything](https://nordbye.it/blog/cilium-network-policy-rollout/)
+- [The observability stack I actually run on Talos](https://nordbye.it/blog/observability-stack/)
+- [A zero-downtime migration from ingress-nginx to Traefik](https://nordbye.it/blog/surviving-nginx-eol/)
+- [Headroom, a self-hosted Norwegian finance tracker](https://nordbye.it/blog/headroom/)
+- [Tuning Azure WAF without paying Log Analytics prices](https://nordbye.it/blog/lawless-waf/)
+- [Shipping a Hugo blog to Kubernetes through GitOps](https://nordbye.it/blog/i-have-a-blog/)
+- [A Kubernetes quick start](https://nordbye.it/blog/kubernetes-quick-start/)
+- [Fixing my prompts: what the Claude Architect exam taught me](https://nordbye.it/blog/self-proclaimed-prompt-engineer/)
 
 ---
 
 ## Quick Links
 
-[![Portfolio](https://img.shields.io/badge/Portfolio-nordbye.it-378144?style=flat-square&logo=googlechrome&logoColor=white&labelColor=0f1410)](https://nordbye.it) [![Blog](https://img.shields.io/badge/Blog-blog.nordbye.it-378144?style=flat-square&logo=hugo&logoColor=white&labelColor=0f1410)](https://blog.nordbye.it) [![Docs](https://img.shields.io/badge/Docs-docs.nordbye.it-378144?style=flat-square&logo=astro&logoColor=white&labelColor=0f1410)](https://docs.nordbye.it) [![LinkedIn](https://img.shields.io/badge/LinkedIn-morten--victor--nordbye-378144?style=flat-square&logo=linkedin&logoColor=white&labelColor=0f1410)](https://www.linkedin.com/in/morten-victor-nordbye/) [![GitHub](https://img.shields.io/badge/GitHub-mortennordbye-378144?style=flat-square&logo=github&logoColor=white&labelColor=0f1410)](https://github.com/mortennordbye)
+[![Portfolio](https://img.shields.io/badge/Portfolio-nordbye.it-378144?style=flat-square&logo=googlechrome&logoColor=white&labelColor=0f1410)](https://nordbye.it) [![Blog](https://img.shields.io/badge/Blog-nordbye.it%2Fblog-378144?style=flat-square&logo=rss&logoColor=white&labelColor=0f1410)](https://nordbye.it/blog/) [![Docs](https://img.shields.io/badge/Docs-docs.nordbye.it-378144?style=flat-square&logo=astro&logoColor=white&labelColor=0f1410)](https://docs.nordbye.it) [![LinkedIn](https://img.shields.io/badge/LinkedIn-morten--victor--nordbye-378144?style=flat-square&logo=linkedin&logoColor=white&labelColor=0f1410)](https://www.linkedin.com/in/morten-victor-nordbye/) [![GitHub](https://img.shields.io/badge/GitHub-mortennordbye-378144?style=flat-square&logo=github&logoColor=white&labelColor=0f1410)](https://github.com/mortennordbye)
 
 Send me a DM, open a pull request, or copy code from here. The goal is to learn and to make connections.
 

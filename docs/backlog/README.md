@@ -144,6 +144,12 @@ Known gaps that the team agreed to leave for later. Each entry has four parts: *
 
 ## Portfolio
 
+### Retire the Hugo blog app
+- **What:** delete the Hugo deploy that serves no public traffic since the blog moved to nordbye.it/blog: `k8s/talos/apps/blog/`, `k8s/talos/apps/blog-stage/`, the Kargo project `k8s/talos/infra/kargo-projects/blog.yaml`, `.github/workflows/build-blog.yaml`, the blog Web Analytics site in `terraform/cloudflare/nordbye-it/web-analytics.tf`, the blog tiles in `k8s/talos/apps/homepage/values.yaml` and the blog rows in `docs/platform/delivery/kargo.md` and `docs/platform/network/traefik.md`. Keep `blog/` for the style guides and `crosspost_devto.py`, the `blog` DNS record and `redirect.tf`.
+- **Why deferred:** step 9 of the blog move. The plan waits at least two weeks after the switch (2026-12-20) with clean redirects, so a rollback stays cheap. Deletes need the owner's yes.
+- **Unblock:** from 2027-01-03, when every old URL still answers 301 to the right new URL and Search Console shows no crawl errors for blog.nordbye.it. Then the owner says yes.
+- **Where:** the paths above, `docs/apps/blog/README.md`.
+
 ### SEO: the content-shaped half of the 2026-09-16 audit
 - **What:** A 132-finding search/AI-visibility audit of nordbye.it was acted on for metadata only. The content and component findings were left out on purpose, except the case-study byline. The gaps are these. No direct-answer paragraph under the "How it went." heading: the first extractable block is the case-study title card on all 13 pages. No key-facts summary near the top of the 3,262-word homepage, which also has zero question-shaped headings. No outbound links to third-party authorities: every external link on the site is self-owned, while the pages state facts about GDPR, Microsoft's WAF Application Landing Zone and Norsk Helsenett. No figures on `healthcare-rhel-migration` or `postgres-tls-healthcare`: they carry zero numbers, while their siblings on the same template carry 7-8 substantive numbers each.
 - **Why deferred:** The user limited the work to metadata and config: "minimal function/visualizer changes, meta data and all of that is 100% allowed". Every item above is copy or component work. Several need facts that only the author has: host counts, migration windows, measured downtime, and whether client confidentiality permits publication at all.

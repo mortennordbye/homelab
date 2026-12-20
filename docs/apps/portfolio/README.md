@@ -25,7 +25,7 @@ answers and AI training (`Content-Signal`). The smoke tests fail when a link in 
 `/mcp` is a read-only MCP server (Streamable HTTP, stateless, no key) built on the official
 TypeScript SDK in `src/app/mcp/route.ts`. Each request builds a new server and transport, so no
 session state lives in the pod. The tools read the Markdown builder, `getAllWork()`, the blog
-feed and the cluster status file. `mcp` in `src/content/api.ts` is the one list of tools: the
+posts and the cluster status file. `mcp` in `src/content/api.ts` is the one list of tools: the
 route registers them, and the `/api` sheet, the `/api/v1` index, the Contact section, the footer
 colophon, the room terminal and the Markdown copies all print it. A new tool needs an entry
 there and a `registerTool` call in the route. The path sits behind the same Traefik rate limit as
@@ -36,6 +36,30 @@ The hero shows stills before or instead of WebGL: `public/images/globe-poster.we
 change to the globe or the room, run `make hero-posters` in `portfolio/` to capture them again.
 The target builds the prod image and screenshots both scenes with headless Chromium on
 SwiftShader (`scripts/hero-posters.mts`).
+
+## Blog
+
+Posts are MDX files in `src/content/blog/<slug>.mdx`, served at `/blog/<slug>/`. The file name
+is the slug, and the build fails when they differ. The frontmatter schema is
+`postFrontmatterSchema` in `src/content/schemas.ts`:
+
+- `tools` files the post under tools on `/blog`. The first one is its mark and its colour. The
+  keys are in `src/content/blog-tools.ts`.
+- `draws_on` names the case studies the post is about. Each one then lists the post under
+  "Written about this". An unknown slug fails the build.
+- `draft: true` keeps the post out of every list and route. The newest draft shows on `/blog`
+  as the next post, without a link.
+
+Covers live in `public/blog/<slug>/`: `cover.svg` is the source, and `featured.png` is that
+SVG rendered with librsvg at 2400x1260 (the command is in `blog/IMAGE-STYLE.md`). `/blog`
+fetches `cover.svg` and animates it, so the two must match. Post images are in
+`public/blog/images/`.
+
+The index, the feed at `/blog/index.xml`, the sitemap, the front page section, `/api/v1/blog`,
+the room in `/fun` and MCP `search_blog` all read the posts through `src/lib/posts.ts`. A
+new post shows up in each of them after the next deploy.
+
+## Case studies
 
 Case-study architecture diagrams are drawn from `src/content/work/<slug>.arch.ts`.
 `src/components/work/route.ts` routes the edges around every box. It runs A* on a sparse grid,
