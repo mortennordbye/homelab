@@ -78,6 +78,30 @@ The app is down.
 Roll back: revert the commit that changed it. For a Kargo-promoted app, promote the
 previous freight ([`../delivery/kargo.md`](../delivery/kargo.md)).
 
+### StatefulSetUnavailable
+
+A StatefulSet wants replicas but has had none ready for 15 minutes. The StatefulSets are the
+Authentik database (`identity/authentik-postgresql`), Loki, Tempo, Prometheus, Alertmanager,
+the Argo CD application controller and the Trivy server.
+
+The app is down. Loki down silences the UniFi and kube-audit alerts. Authentik's database down
+stops every sign-in.
+
+- `kubectl -n <namespace> describe statefulset <name>` and `kubectl -n <namespace> get pods`.
+- A pod stuck in `ContainerCreating` is usually its volume
+  ([`../storage/README.md`](../storage/README.md)).
+
+### DaemonSetUnavailable
+
+A DaemonSet pod has been unavailable for 20 minutes. While a node is NotReady or unreachable,
+this alert is muted, because the node alert names the cause.
+
+The node without the pod loses that function: `cilium` is the pod network, the CSI node
+plugins mount volumes, `alloy` ships logs, `falco` watches syscalls.
+
+- `kubectl -n <namespace> get pods -o wide -l <selector>`, then `describe` the pod that is
+  not Ready.
+
 ### PodCrashLooping
 
 A container has been in CrashLoopBackOff for 10 minutes. This alert fires also when an old
@@ -289,13 +313,14 @@ The usual cause is a locked restic repository, or a PVC that could not be snapsh
 
 ### PostgresDown
 
-No instance of the CloudNativePG Cluster `logeverylift-db` reports itself as primary.
-The app cannot write.
+A CloudNativePG Cluster has pods, but no instance reports itself as primary. The app cannot
+write. Each Cluster needs a PodMonitor (as in `k8s/talos/apps/logeverylift/cnpg-cluster.yaml`),
+or this fires for it.
 
-- `kubectl -n logeverylift get cluster logeverylift-db`: the phase says whether a
-  failover is in progress or stuck.
-- `kubectl -n logeverylift get pods -l cnpg.io/cluster=logeverylift-db` and the
-  `postgres` container logs. A pod stuck in `ContainerCreating` is usually the NFS
+- `kubectl -n <namespace> get cluster <name>`: the phase says whether a failover is in
+  progress or stuck.
+- `kubectl -n <namespace> get pods -l cnpg.io/cluster=<name>` and the `postgres` container
+  logs. A pod stuck in `ContainerCreating` is usually the NFS
   volume ([`../storage/README.md`](../storage/README.md#synology-nfs)).
 - The operator's view: `kubectl -n cnpg-system logs deploy/cnpg-cloudnative-pg`.
 
@@ -321,6 +346,7 @@ Any `etcd*` alert from the chart's etcd group. The ones that reach Discord:
 
 | Alert | Means |
 |---|---|
+| `etcdMembersDown` | a member has been down for 20 minutes: one more loss stops the cluster (raised to critical in `values.yaml`) |
 | `etcdInsufficientMembers` | fewer than two of the three members answer the scrape: quorum is lost |
 | `etcdNoLeader` | a member has no leader for a minute |
 | `etcdHighNumberOfFailedGRPCRequests` | over 5 % of a gRPC method's requests fail |
@@ -413,6 +439,16 @@ cannot fire.
 - `kubectl -n monitoring logs <alloy pod on a control plane>`: errors from
   `loki.source.file "kube_audit"` or the Loki writer.
 - On a control plane: `talosctl -n <ip> ls /var/log/audit/kube`. The file must exist.
+
+### LokiRulerFailing
+
+The Loki ruler failed to run a rule, or failed to send to Alertmanager, for 15 minutes. The
+UniFi and kube-audit alerts may then be silent.
+
+- `kubectl -n monitoring logs loki-0 -c loki | grep -i -E "rule|notif"`: a LogQL error names
+  the rule group. A send error names the Alertmanager URL.
+- A rule change in `k8s/talos/infra/loki/*-rules.yaml` is the usual cause. Run its query in
+  Grafana Explore.
 
 ## Alerting
 

@@ -24,3 +24,15 @@ spec:
     initdb:
       database: outline
       owner: outline
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: outline-db
+  namespace: outline
+spec:
+  selector:
+    matchLabels:
+      cnpg.io/cluster: outline-db
+  podMetricsEndpoints:
+    - port: metrics
