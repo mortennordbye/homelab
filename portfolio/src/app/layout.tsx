@@ -9,6 +9,7 @@ import { CommandPalette } from "@/components/CommandPalette";
 import { site } from "@/content/site";
 import { certs } from "@/content/resume";
 import { getAllWork } from "@/lib/work";
+import { getAllPosts } from "@/lib/posts";
 import { services } from "@/content/services";
 
 // Inline before-paint script: force the dark palette class on <html> before
@@ -160,6 +161,7 @@ export default function RootLayout({
 }: Readonly<{ children: React.ReactNode }>) {
   const workLite = getAllWork().map((w) => ({ slug: w.slug, title: w.title }));
   const servicesLite = services.map((s) => ({ slug: s.slug, title: s.title }));
+  const postsLite = getAllPosts().map((p) => ({ slug: p.slug, title: p.title }));
   return (
     <html
       lang="en"
@@ -168,6 +170,14 @@ export default function RootLayout({
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeBoot }} />
+        {/* In the head and not in metadata.alternates: a route that sets its own
+            alternates replaces the layout's, and the feed link would vanish there. */}
+        <link
+          rel="alternate"
+          type="application/rss+xml"
+          title={`${site.firstName} ${site.lastName}: blog`}
+          href="/blog/index.xml"
+        />
         {/* Next's <Image priority> on the Hero portrait already emits a
             high-priority preload for /images/profile.webp — no explicit
             <link> needed here. Texture preloads were removed because the
@@ -178,7 +188,7 @@ export default function RootLayout({
         <main className="relative flex-1">{children}</main>
         <Footer />
         <ScrollToTop />
-        <CommandPalette work={workLite} services={servicesLite} />
+        <CommandPalette work={workLite} services={servicesLite} posts={postsLite} />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}

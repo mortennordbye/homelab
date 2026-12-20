@@ -12,7 +12,7 @@ export const metadata: Metadata = {
   title: "Blog",
   description:
     "Notes from running Kubernetes at home and at customers: network policy, observability, ingress migrations, Azure WAF and prompting. Every example is a real file.",
-  alternates: { canonical: "/blog/", types: { "application/rss+xml": "/blog/index.xml" } },
+  alternates: { canonical: "/blog/" },
 };
 
 /**
