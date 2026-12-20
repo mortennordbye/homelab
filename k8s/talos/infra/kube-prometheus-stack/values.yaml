@@ -216,6 +216,64 @@ alertmanager:
       limits:
         memory: 128Mi
   config:
+    # Setting this list replaces the chart's. The first four are the chart defaults.
+    inhibit_rules:
+      - source_matchers:
+          - severity = "critical"
+        target_matchers:
+          - severity =~ "warning|info"
+        equal:
+          - namespace
+          - alertname
+      - source_matchers:
+          - severity = "warning"
+        target_matchers:
+          - severity = "info"
+        equal:
+          - namespace
+          - alertname
+      - source_matchers:
+          - alertname = "InfoInhibitor"
+        target_matchers:
+          - severity = "info"
+        equal:
+          - namespace
+      - target_matchers:
+          - alertname = "InfoInhibitor"
+      # Alerts that an internet outage sets off. Some fire after the line is back.
+      - source_matchers:
+          - alertname = "InternetRecentlyDown"
+        target_matchers:
+          - alertname =~ "ErrorBudgetBurn|PublicSiteDown|UserJourneyFailing|UserJourneyNotRunning|AlertmanagerFailedToSendAlerts|AlertmanagerClusterFailedToSendAlerts"
+      - source_matchers:
+          - alertname = "InternetRecentlyDown"
+        target_matchers:
+          - alertname = "DeploymentUnavailable"
+          - namespace = "gluetun-vpn"
+      # qBittorrent and Prowlarr run in the gluetun pod; cleanuparr waits for qBittorrent.
+      - source_matchers:
+          - alertname = "DeploymentUnavailable"
+          - deployment = "gluetun"
+        target_matchers:
+          - alertname = "QbittorrentDisconnected"
+      - source_matchers:
+          - alertname = "DeploymentUnavailable"
+          - deployment = "gluetun"
+        target_matchers:
+          - alertname =~ "MediaExporterDown|ArrAppUnreachable"
+          - job = "exportarr-prowlarr"
+      - source_matchers:
+          - alertname = "DeploymentUnavailable"
+          - deployment = "gluetun"
+        target_matchers:
+          - alertname = "DeploymentUnavailable"
+          - deployment = "cleanuparr"
+      - source_matchers:
+          - alertname = "DeploymentUnavailable"
+          - deployment = "gluetun"
+        target_matchers:
+          - alertname = "InternalSiteDown"
+          - instance =~ "https://(qbittorrent|prowlarr|cleanuparr)\\.local\\.bigd\\.no"
     route:
       receiver: "null"
       group_by: ["alertname", "severity", "namespace"]
@@ -384,10 +442,11 @@ kubeProxy:
 
 defaultRules:
   create: true
-  # homelab-alerts.yaml has a KEDA-aware replacement: KEDA-driven
-  # HPAs are at max by design.
+  # homelab-alerts.yaml has a replacement for each: KEDA-driven HPAs are at max by
+  # design, and static NFS PVs report the whole NAS volume.
   disabled:
     KubeHpaMaxedOut: true
+    KubePersistentVolumeFillingUp: true
   additionalRuleGroupAnnotations:
     alertmanager:
       runbook_url: https://docs.nordbye.it/platform/observability/runbooks/#alertmanager

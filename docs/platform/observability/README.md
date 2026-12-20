@@ -230,6 +230,20 @@ network and honeypot contacts). Routing
 
 An alert that stays open repeats once every 24 hours.
 
+Inhibit rules (same file) mute alerts that only repeat a cause that already pages. A muted
+alert still shows in the Alertmanager UI, marked as inhibited.
+
+- The chart defaults: a critical alert mutes the warning and info alerts with the same name
+  and namespace.
+- `InternetRecentlyDown` (never sent) fires for one hour after any moment with all internet
+  probes down. It mutes `ErrorBudgetBurn`, `PublicSiteDown`, `UserJourneyFailing`,
+  `UserJourneyNotRunning`, the Alertmanager send failures and gluetun's
+  `DeploymentUnavailable`. Burn rates and journeys fire after the line is back, so
+  `InternetDown` alone cannot mute them.
+- gluetun's `DeploymentUnavailable` mutes the alerts of what runs in or behind the gluetun
+  pod: `QbittorrentDisconnected`, Prowlarr's exporter alerts, cleanuparr's
+  `DeploymentUnavailable`, and `InternalSiteDown` for qbittorrent, prowlarr and cleanuparr.
+
 Falco does not go through Alertmanager. falcosidekick posts to Discord directly at priority
 `notice` and above.
 
@@ -341,13 +355,13 @@ keep the chart's upstream runbook links.
 | `VolSyncBackupStale` | a ReplicationSource out of sync for 6 h | critical |
 | `NasDiskUnhealthy` | `diskStatus` or `diskHealthStatus` not 1 for 10 min | critical |
 | `NasRaidDegraded` | `raidStatus` not 1 for 10 min | critical |
-| `NasVolumeAlmostFull` | Volume 1 above 90 % for 1 h | critical |
-| `NasVolumeFillingUp` | Volume 1 full within 4 days at the last 6 h rate, for 1 h | critical |
+| `NasVolumeAlmostFull` | Volume 1 above 90 % for 1 h; stays firing 6 h after it drops under | critical |
+| `NasVolumeFillingUp` | Volume 1 full within 4 days at the last 24 h rate, for 1 h | critical |
 | `NasMetricsDown` | SNMP scrape failing for 30 min | critical |
 | `ProxmoxHostDown` | a Proxmox host offline for 5 min | critical |
-| `ProxmoxStorageAlmostFull` | a Proxmox storage above 85 % for 30 min | critical |
-| `ProxmoxStorageFillingUp` | a Proxmox storage full within 4 days at the last 6 h rate, for 1 h | critical |
-| `PersistentVolumeFillingUp` | a PVC under half free and full within 4 days at the last 6 h rate, for 1 h | critical |
+| `ProxmoxStorageAlmostFull` | a Proxmox storage above 85 % for 30 min; stays firing 6 h after it drops under | critical |
+| `ProxmoxStorageFillingUp` | a Proxmox storage over half full and full within 4 days at the last 24 h rate, for 1 h | critical |
+| `PersistentVolumeFillingUp` | a PVC under 3 % free, or under half free and full within 4 days at the last 6 h rate, for 1 h. Static NFS PVCs are skipped | critical |
 | `ProxmoxMetricsDown` | Proxmox exporter scrape failing for 30 min | critical |
 | `ProxmoxHostHot` | a Proxmox host's hottest CPU core above 90 °C for 10 min | critical |
 | `ProxmoxSensorsDown` | node-exporter on every Proxmox host failing for 30 min | critical |

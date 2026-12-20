@@ -140,17 +140,18 @@ spec:
         # cert-manager normally renews automatically. If this fires, the DNS-01 or
         # HTTP-01 challenge fails silently.
         - alert: CertificateExpiringSoon
-          expr: certmanager_certificate_expiration_timestamp_seconds - time() < 7 * 24 * 3600
+          # namespace is cert-manager's own; exported_namespace is the Certificate's.
+          expr: min by (namespace, exported_namespace, name) (certmanager_certificate_expiration_timestamp_seconds) - time() < 7 * 24 * 3600
           for: 1h
           labels:
             severity: critical
           annotations:
             runbook_url: https://docs.nordbye.it/platform/observability/runbooks/#certificateexpiringsoon
-            summary: 'Certificate {{ $labels.namespace }}/{{ $labels.name }} expires in {{ $value | humanizeDuration }}'
+            summary: 'Certificate {{ $labels.exported_namespace }}/{{ $labels.name }} expires in {{ $value | humanizeDuration }}'
             description: |
-              Certificate `{{ $labels.namespace }}/{{ $labels.name }}` expires in {{ $value | humanizeDuration }}.
+              Certificate `{{ $labels.exported_namespace }}/{{ $labels.name }}` expires in {{ $value | humanizeDuration }}.
               cert-manager should be auto-renewing — if this fires, the renewal pipeline is broken.
-              Check: kubectl -n {{ $labels.namespace }} describe certificate {{ $labels.name }}
+              Check: kubectl -n {{ $labels.exported_namespace }} describe certificate {{ $labels.name }}
 
         # KEDA-aware replacement for the upstream KubeHpaMaxedOut (disabled in
         # values.yaml defaultRules): KEDA-driven HPAs are "at max" by design, so
@@ -177,13 +178,18 @@ spec:
               HPA `{{ $labels.namespace }}/{{ $labels.horizontalpodautoscaler }}` has been at max replicas for over 15 minutes and cannot scale higher to meet demand. (KEDA-driven HPAs are excluded — their max is set by schedule/trigger, not load.)
               Check: kubectl -n {{ $labels.namespace }} describe hpa {{ $labels.horizontalpodautoscaler }}
 
+        # Replaces the chart's KubePersistentVolumeFillingUp (disabled in values.yaml).
         # The free-space floor keeps a fresh volume quiet while a restore or migration fills it.
-        # A static NFS PV (no storage class) reports the whole NAS volume; NasVolumeFillingUp covers it.
+        # A static NFS PV (no storage class) reports the whole NAS volume; the NAS alerts cover it.
+        # The max per PVC merges the series of each node that mounts it.
         - alert: PersistentVolumeFillingUp
           expr: |
             (
-              predict_linear(kubelet_volume_stats_available_bytes{job="kubelet"}[6h], 4 * 86400) < 0
-              and kubelet_volume_stats_available_bytes{job="kubelet"} / kubelet_volume_stats_capacity_bytes{job="kubelet"} < 0.5
+              (
+                max by (namespace, persistentvolumeclaim) (predict_linear(kubelet_volume_stats_available_bytes{job="kubelet"}[6h], 4 * 86400)) < 0
+                and max by (namespace, persistentvolumeclaim) (kubelet_volume_stats_available_bytes{job="kubelet"} / kubelet_volume_stats_capacity_bytes{job="kubelet"}) < 0.5
+              )
+              or max by (namespace, persistentvolumeclaim) (kubelet_volume_stats_available_bytes{job="kubelet"} / kubelet_volume_stats_capacity_bytes{job="kubelet"}) < 0.03
             )
             unless on (namespace, persistentvolumeclaim) kube_persistentvolumeclaim_info{job="kube-state-metrics", storageclass=""}
           for: 1h
@@ -191,9 +197,9 @@ spec:
             severity: critical
           annotations:
             runbook_url: https://docs.nordbye.it/platform/observability/runbooks/#persistentvolumefillingup
-            summary: 'PVC {{ $labels.namespace }}/{{ $labels.persistentvolumeclaim }} fills within 4 days'
+            summary: 'PVC {{ $labels.namespace }}/{{ $labels.persistentvolumeclaim }} is almost full or fills within 4 days'
             description: |
-              At the last 6 hours' rate, PVC `{{ $labels.namespace }}/{{ $labels.persistentvolumeclaim }}` runs out of space within 4 days.
+              PVC `{{ $labels.namespace }}/{{ $labels.persistentvolumeclaim }}` has less than 3 % free, or runs out of space within 4 days at the last 6 hours' rate.
               Check what is writing to it, then expand the PVC or cut retention.
 
     # Media stack (arr-stack, exportarr + qbittorrent-exporter). Critical so they reach Discord.
@@ -312,14 +318,16 @@ spec:
         # succeeded for 32 days.
         - alert: RestoreTestFailed
           expr: |
-            kube_cronjob_status_last_schedule_time{cronjob=~"restore-test|logeverylift-db-restore-test"}
-              > on (namespace, cronjob) kube_cronjob_status_last_successful_time
-            or
-            (time() - kube_cronjob_status_last_successful_time{cronjob=~"restore-test|logeverylift-db-restore-test"}) > 32 * 24 * 3600
-            or
-            (
+            max by (namespace, cronjob) (
               kube_cronjob_status_last_schedule_time{cronjob=~"restore-test|logeverylift-db-restore-test"}
-              unless on (namespace, cronjob) kube_cronjob_status_last_successful_time
+                > on (namespace, cronjob) kube_cronjob_status_last_successful_time
+              or
+              (time() - kube_cronjob_status_last_successful_time{cronjob=~"restore-test|logeverylift-db-restore-test"}) > 32 * 24 * 3600
+              or
+              (
+                kube_cronjob_status_last_schedule_time{cronjob=~"restore-test|logeverylift-db-restore-test"}
+                unless on (namespace, cronjob) kube_cronjob_status_last_successful_time
+              )
             )
           for: 6h
           labels:
@@ -392,6 +400,18 @@ spec:
               Every internet probe (Google, Cloudflare) has failed for over a minute. The UniFi gateway's system log shows whether the WAN dropped.
               Latency history: probe_duration_seconds{job="internet"} in Grafana.
 
+        # Not sent. An inhibit rule in values.yaml mutes the alerts that an outage sets off,
+        # some of which fire after the line is back: burn rates, journeys, Discord sends, gluetun.
+        - alert: InternetRecentlyDown
+          expr: max_over_time((max(probe_success{job="internet"}) == 0)[1h:1m])
+          labels:
+            severity: none
+          annotations:
+            runbook_url: https://docs.nordbye.it/platform/observability/runbooks/#internetdown
+            summary: 'The internet was down in the last hour'
+            description: |
+              Inhibit source only. While it fires, the alerts that follow an outage do not reach Discord.
+
         # Silent while the whole internet is down; InternetDown covers that case.
         - alert: PublicSiteDown
           expr: |
@@ -457,7 +477,9 @@ spec:
         # diskStatus and diskHealthStatus are 1 when normal. Any other value is a
         # disk that DSM itself reports as failing, crashed or uninitialised.
         - alert: NasDiskUnhealthy
-          expr: (diskStatus{job="snmp-exporter"} != 1) or (diskHealthStatus{job="snmp-exporter"} != 1)
+          expr: |
+            (max by (diskID) (diskStatus{job="snmp-exporter"}) != 1)
+            or (max by (diskID) (diskHealthStatus{job="snmp-exporter"}) != 1)
           for: 10m
           labels:
             severity: critical
@@ -470,7 +492,9 @@ spec:
         # SYNOLOGY-RAID-MIB raidStatus: 1 normal, 11 degraded, 12 crashed. The other
         # values are DSM tasks such as 13 data scrubbing, which a schedule starts.
         - alert: NasRaidDegraded
-          expr: raidStatus{job="snmp-exporter"} == 11 or raidStatus{job="snmp-exporter"} == 12
+          expr: |
+            max by (raidName) (raidStatus{job="snmp-exporter"}) == 11
+            or max by (raidName) (raidStatus{job="snmp-exporter"}) == 12
           for: 10m
           labels:
             severity: critical
@@ -480,11 +504,15 @@ spec:
             description: |
               DSM reports {{ $labels.raidName }} with RAID status {{ $value }} (11 degraded, 12 crashed). Check Storage Manager on nas.local.bigd.no before anything else writes to it.
 
+        # Info: no action, the scheduled scrub sets it. Not sent.
         - alert: NasRaidBusy
-          expr: raidStatus{job="snmp-exporter"} != 1 and raidStatus{job="snmp-exporter"} != 11 and raidStatus{job="snmp-exporter"} != 12
+          expr: |
+            max by (raidName) (raidStatus{job="snmp-exporter"}) != 1
+            and max by (raidName) (raidStatus{job="snmp-exporter"}) != 11
+            and max by (raidName) (raidStatus{job="snmp-exporter"}) != 12
           for: 10m
           labels:
-            severity: warning
+            severity: info
           annotations:
             runbook_url: https://docs.nordbye.it/platform/observability/runbooks/#nasraidbusy
             summary: 'NAS {{ $labels.raidName }} runs a DSM task'
@@ -492,8 +520,10 @@ spec:
               DSM reports {{ $labels.raidName }} with RAID status {{ $value }}, for example 13 data scrubbing. The data is safe. The NAS is slower until the task ends.
 
         - alert: NasVolumeAlmostFull
-          expr: 1 - raidFreeSize{raidName="Volume 1"} / raidTotalSize{raidName="Volume 1"} > 0.9
+          expr: 1 - max by (raidName) (raidFreeSize{raidName="Volume 1"}) / max by (raidName) (raidTotalSize{raidName="Volume 1"}) > 0.9
           for: 1h
+          # Downloads and Tdarr move the volume up and down around the line.
+          keep_firing_for: 6h
           labels:
             severity: critical
           annotations:
@@ -503,7 +533,8 @@ spec:
               Volume 1 holds the media, the cluster volumes and every backup. Free space before it fills.
 
         - alert: NasVolumeFillingUp
-          expr: predict_linear(raidFreeSize{raidName="Volume 1"}[6h], 4 * 86400) < 0
+          # 24h, not 6h: a download batch is not a trend.
+          expr: predict_linear(max by (raidName) (raidFreeSize{raidName="Volume 1"})[24h:5m], 4 * 86400) < 0
           for: 1h
           labels:
             severity: critical
@@ -511,7 +542,7 @@ spec:
             runbook_url: https://docs.nordbye.it/platform/observability/runbooks/#nasvolumefillingup
             summary: 'NAS Volume 1 fills within 4 days'
             description: |
-              At the last 6 hours' rate, Volume 1 runs out of space within 4 days. It holds the media, the cluster volumes and every backup.
+              At the last 24 hours' rate, Volume 1 runs out of space within 4 days. It holds the media, the cluster volumes and every backup.
 
         - alert: NasMetricsDown
           expr: up{job="snmp-exporter"} == 0
@@ -528,7 +559,7 @@ spec:
     - name: homelab.proxmox
       rules:
         - alert: ProxmoxHostDown
-          expr: pve_up{id=~"node/.*"} == 0
+          expr: max by (id) (pve_up{id=~"node/.*"}) == 0
           for: 5m
           labels:
             severity: critical
@@ -538,28 +569,50 @@ spec:
             description: |
               The Proxmox cluster reports {{ $labels.id }} offline for 5 minutes; its Talos VMs are down with it.
 
-        # Shared storages (pbs, nfs-vmstore) report once per host. The max keeps one alert each.
+        # Shared storages (pbs, nfs-vmstore) report once per host, so they lose the host in
+        # the storage label and the max keeps one alert each. Host-local storages keep it.
+        - record: homelab:pve_storage_used:ratio
+          expr: |
+            max by (storage) (
+              label_replace(
+                label_replace(pve_disk_usage_bytes{id=~"storage/.*"} / pve_disk_size_bytes, "storage", "$1", "id", "storage/(.*)"),
+                "storage", "$1", "id", "storage/[^/]+/(pbs|nfs-vmstore)"
+              )
+            )
+        - record: homelab:pve_storage_free:bytes
+          expr: |
+            max by (storage) (
+              label_replace(
+                label_replace(pve_disk_size_bytes{id=~"storage/.*"} - pve_disk_usage_bytes, "storage", "$1", "id", "storage/(.*)"),
+                "storage", "$1", "id", "storage/[^/]+/(pbs|nfs-vmstore)"
+              )
+            )
+
         - alert: ProxmoxStorageAlmostFull
-          expr: max by (id) (pve_disk_usage_bytes{id=~"storage/.*"} / pve_disk_size_bytes) > 0.85
+          expr: homelab:pve_storage_used:ratio > 0.85
           for: 30m
+          keep_firing_for: 6h
           labels:
             severity: critical
           annotations:
             runbook_url: https://docs.nordbye.it/platform/observability/runbooks/#proxmoxstoragealmostfull
-            summary: 'Proxmox {{ $labels.id }} is {{ $value | humanizePercentage }} full'
+            summary: 'Proxmox storage {{ $labels.storage }} is {{ $value | humanizePercentage }} full'
             description: |
               local-lvm holds the proxmox-local PVCs, where Proxmox-CSI leaves orphaned volumes; pbs holds every VM backup.
 
+        # 24h, not 6h, and half full: the nightly PBS backups are not a trend.
         - alert: ProxmoxStorageFillingUp
-          expr: max by (id) (predict_linear(pve_disk_usage_bytes{id=~"storage/.*"}[6h], 4 * 86400) - pve_disk_size_bytes) > 0
+          expr: |
+            predict_linear(homelab:pve_storage_free:bytes[24h], 4 * 86400) < 0
+            and homelab:pve_storage_used:ratio > 0.5
           for: 1h
           labels:
             severity: critical
           annotations:
             runbook_url: https://docs.nordbye.it/platform/observability/runbooks/#proxmoxstoragefillingup
-            summary: 'Proxmox {{ $labels.id }} fills within 4 days'
+            summary: 'Proxmox storage {{ $labels.storage }} fills within 4 days'
             description: |
-              At the last 6 hours' rate, {{ $labels.id }} runs out of space within 4 days.
+              At the last 24 hours' rate, {{ $labels.storage }} runs out of space within 4 days.
 
         - alert: ProxmoxMetricsDown
           expr: max(up{job="pve-exporter"}) == 0
