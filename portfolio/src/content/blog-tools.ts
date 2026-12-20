@@ -1,5 +1,4 @@
-// Relative: schemas.ts imports this file, and scripts/build-cv.ts loads that under tsx.
-import { logoFor } from "../components/work/logos";
+import { logoFor } from "@/components/work/logos";
 
 /**
  * The tools a post can be filed under on /blog. The first entry of a post's
@@ -42,4 +41,5 @@ export const BLOG_TOOLS = {
 } satisfies Record<string, BlogTool>;
 
 export type BlogToolKey = keyof typeof BLOG_TOOLS;
-export const BLOG_TOOL_KEYS = Object.keys(BLOG_TOOLS) as [BlogToolKey, ...BlogToolKey[]];
+export const BLOG_TOOL_KEYS = Object.keys(BLOG_TOOLS) as BlogToolKey[];
+export const isBlogTool = (k: string): k is BlogToolKey => k in BLOG_TOOLS;

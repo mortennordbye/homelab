@@ -1,6 +1,4 @@
 import { z } from "zod";
-// Relative: scripts/build-cv.ts loads this file under tsx, which does not resolve "@/".
-import { BLOG_TOOL_KEYS } from "./blog-tools";
 
 export const skillSchema = z.object({
   label: z.string(),
@@ -89,8 +87,9 @@ export const postFrontmatterSchema = z.object({
   tags: z.array(z.string()),
   cover: z.string(),
   draft: z.boolean().optional(),
-  // The first entry is the post's mark on /blog; the rest file it under more tools.
-  tools: z.array(z.enum(BLOG_TOOL_KEYS)).min(1),
+  // Keys of BLOG_TOOLS; the first is the post's mark on /blog. Checked in lib/posts.ts,
+  // because the CV build loads this file without src/components.
+  tools: z.array(z.string()).min(1),
 });
 export type PostFrontmatter = z.infer<typeof postFrontmatterSchema>;
 
