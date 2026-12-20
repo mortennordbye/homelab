@@ -171,11 +171,11 @@ Raise `maxReplicas` or the resource requests, or find what drives the load.
 
 ### PersistentVolumeFillingUp
 
-A PVC has less than half of its space free. At the rate of the last 6 hours, it is full
-within 4 days. The app's writes fail when it fills. A database stops.
+A PVC has less than 3 % of its space free, or less than half free and full within 4 days at
+the rate of the last 6 hours. The app's writes fail when it fills. A database stops.
 
 Static NFS volumes (no storage class) are not checked. They report the whole NAS volume, and
-[NasVolumeFillingUp](#nasvolumefillingup) covers it.
+the [NAS alerts](#nasvolumealmostfull) cover it.
 
 - `kubectl -n <namespace> exec <pod> -- du -sh /<mount>/*` to find what grew.
 
@@ -453,6 +453,8 @@ Every internet probe has failed for a minute. This message arrives after the lin
 with the start time.
 
 Every public site is down for visitors, and nothing reaches Discord until the line returns.
+For one hour after the outage, `InternetRecentlyDown` mutes the alerts it sets off
+([README.md](README.md#alert-path)).
 
 - The UniFi gateway's system log in Loki (`{application="unifi_system_log"}`) shows whether
   the WAN dropped.
@@ -598,15 +600,16 @@ Then check Storage Manager on nas.local.bigd.no.
 
 ### NasRaidBusy
 
-DSM runs a task on the RAID, for example a scheduled data scrub (status 13). This is a
-warning, so it does not reach Discord.
+DSM runs a task on the RAID, for example a scheduled data scrub (status 13). This is info,
+so it does not reach Discord.
 
 No action. The data is safe. NFS volumes and backups are slower until the task ends.
 Storage Manager on nas.local.bigd.no shows the progress.
 
 ### NasVolumeAlmostFull
 
-Volume 1 is over 90 % full. It holds the media, the cluster volumes and every backup.
+Volume 1 is over 90 % full. It holds the media, the cluster volumes and every backup. The
+alert stays open for 6 hours after the volume drops under 90 %.
 
 Writes, including backups, fail when it fills.
 
@@ -615,7 +618,7 @@ Free space: old media first, then backup retention on PBS
 
 ### NasVolumeFillingUp
 
-At the rate of the last 6 hours, Volume 1 is full within 4 days. This alert fires before
+At the rate of the last 24 hours, Volume 1 is full within 4 days. This alert fires before
 `NasVolumeAlmostFull` when something writes fast. The usual causes are a large download, a
 backup that grew, or a log that grows without limit.
 
@@ -646,14 +649,17 @@ Check the host's power and network, then the Proxmox UI. See
 ### ProxmoxStorageAlmostFull
 
 A Proxmox storage is over 85 % full. `local-lvm` holds the proxmox-local PVCs, where
-Proxmox CSI leaves orphaned volumes. `pbs` holds every VM backup.
+Proxmox CSI leaves orphaned volumes. `pbs` holds every VM backup. Host-local storages are
+named `<host>/<storage>`. Shared ones (`pbs`, `nfs-vmstore`) alert once, without a host. The
+alert stays open for 6 hours after the storage drops under 85 %.
 
 - For `local-lvm`, compare `lvs` on the host with `kubectl get pv`. Volumes with no PV
   are orphans ([`../storage/README.md`](../storage/README.md#deleting-a-pvc)).
 
 ### ProxmoxStorageFillingUp
 
-At the rate of the last 6 hours, a Proxmox storage is full within 4 days.
+A Proxmox storage is over half full, and at the rate of the last 24 hours it is full within
+4 days.
 
 - `local-lvm`: a PVC on `proxmox-local` grows, or orphaned volumes accumulate. Check as
   for [ProxmoxStorageAlmostFull](#proxmoxstoragealmostfull).
