@@ -98,11 +98,11 @@ config:
         - dev.to:
             - icon: si-devdotto
               href: https://dev.to/mortennordbye
-              description: Blog cross-posts, canonical to blog.nordbye.it
+              description: Blog cross-posts, canonical to nordbye.it/blog
         - Hashnode:
             - icon: si-hashnode
               href: https://mortennordbye.hashnode.dev
-              description: Blog cross-posts, canonical to blog.nordbye.it
+              description: Blog cross-posts, canonical to nordbye.it/blog
 
   services:
     - Network:
