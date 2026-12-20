@@ -169,7 +169,9 @@ have apps that depend on each other:
 - Media: requests, downloads behind a VPN, Plex, subtitles and re-encoding, with a
   separate 4K film library ([`../apps/media-stack/README.md`](../apps/media-stack/README.md)).
 - Sites: portfolio and blog. Each has a stage and a prod, and Kargo promotes them
-  ([`../apps/portfolio/README.md`](../apps/portfolio/README.md)).
+  ([`../apps/portfolio/README.md`](../apps/portfolio/README.md)). The portfolio serves the
+  blog at nordbye.it/blog. The Hugo blog app gets no public traffic: Cloudflare redirects
+  blog.nordbye.it to nordbye.it/blog ([`../apps/blog/README.md`](../apps/blog/README.md)).
 - Own apps: logeverylift (with Postgres), headroom and headroom-demo, reelsmith
   ([`../apps/reelsmith/README.md`](../apps/reelsmith/README.md)), verksted
   ([`../apps/verksted/README.md`](../apps/verksted/README.md)), bigd.

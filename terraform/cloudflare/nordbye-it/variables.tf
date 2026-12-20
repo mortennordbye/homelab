@@ -19,7 +19,7 @@ variable "origin_hostname" {
 variable "proxied_hostnames" {
   description = "Hostnames whose HTML the cache rule may cache. Not the same as what is proxied: gate and headroom are proxied too but excluded here, because caching authenticated or stateful HTML at a shared edge can serve one visitor's page to another."
   type        = list(string)
-  default     = ["blog.nordbye.it", "nordbye.it", "www.nordbye.it"]
+  default     = ["nordbye.it", "www.nordbye.it"]
 }
 
 variable "edge_cache_ttl_seconds" {

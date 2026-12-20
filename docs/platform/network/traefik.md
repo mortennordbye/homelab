@@ -6,7 +6,7 @@ hypervisor (required anti-affinity on `topology.kubernetes.io/zone`). The Helm c
 [`values.yaml`](../../../k8s/talos/infra/traefik/values.yaml). Routes are Gateway API
 `HTTPRoute`s. The Kubernetes CRD provider is on for `Middleware` objects, with
 `allowCrossNamespace: true`. [Surviving the NGINX Ingress
-EOL](https://blog.nordbye.it/blog/surviving-nginx-eol/) describes the zero-downtime move
+EOL](https://nordbye.it/blog/surviving-nginx-eol/) describes the zero-downtime move
 from ingress-nginx.
 
 [![Public requests pass Cloudflare, the UniFi port forward, the public VIP, Traefik and the middlewares to the app; LAN requests use the private VIP](../../assets/diagrams/network-traefik.svg)](../../assets/diagrams/network-traefik.svg)

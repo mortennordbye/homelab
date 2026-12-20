@@ -161,9 +161,9 @@ config:
             href: https://portfolio-stage.local.bigd.no
             description: Staging environment
         - Blog (Production):
-            icon: https://blog.nordbye.it/apple-touch-icon.png
-            href: https://blog.nordbye.it
-            siteMonitor: https://blog.nordbye.it
+            icon: https://nordbye.it/favicon/android-chrome-192x192.png
+            href: https://nordbye.it/blog/
+            siteMonitor: https://nordbye.it/blog/
             description: Tech blog
         - Blog (Staging):
             icon: https://blog.nordbye.it/apple-touch-icon.png

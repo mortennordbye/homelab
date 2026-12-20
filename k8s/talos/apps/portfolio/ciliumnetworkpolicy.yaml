@@ -19,7 +19,7 @@ spec:
     - fromEntities:
         - host
         - health
-  # The server fetches the GitHub repo list and the blog feed. Nothing else.
+  # The server fetches the GitHub repo list. Nothing else.
   egress:
     - toEndpoints:
         - matchLabels:
@@ -34,7 +34,6 @@ spec:
               - matchPattern: "*"
     - toFQDNs:
         - matchName: "api.github.com"
-        - matchName: "blog.nordbye.it"
       toPorts:
         - ports:
             - port: "443"
