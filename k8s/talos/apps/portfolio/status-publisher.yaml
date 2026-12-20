@@ -143,7 +143,7 @@ spec:
           containers:
             - name: publish
               # sh and curl; kubectl and jq come from the image volumes below.
-              image: docker.io/curlimages/curl:8.23.0
+              image: docker.io/curlimages/curl:8.24.0
               env:
                 # kubectl writes discovery cache under $HOME
                 - name: HOME
@@ -461,7 +461,7 @@ spec:
             - name: kubectl
               image:
                 # Tag tracks the cluster version.
-                reference: registry.k8s.io/kubectl:v1.36.5 # renovate: docker=registry.k8s.io/kubectl
+                reference: registry.k8s.io/kubectl:v1.37.4 # renovate: docker=registry.k8s.io/kubectl
             - name: jq
               image:
-                reference: ghcr.io/jqlang/jq:1.8.1 # renovate: docker=ghcr.io/jqlang/jq
+                reference: ghcr.io/jqlang/jq:1.8.2 # renovate: docker=ghcr.io/jqlang/jq

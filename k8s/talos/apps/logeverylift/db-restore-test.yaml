@@ -79,7 +79,7 @@ spec:
               type: RuntimeDefault
           containers:
             - name: restore-test
-              image: docker.io/alpine/k8s:1.37.3
+              image: docker.io/alpine/k8s:1.37.4
               env:
                 - name: HOME
                   value: /tmp
