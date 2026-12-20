@@ -9,6 +9,7 @@ resources:
 - data-pvc.yaml
 - nfs-volumes.yaml
 - deployment.yaml
+- cpu-schedule.yaml
 - service.yaml
 - httproute.yaml
 - middleware-authentik.yaml

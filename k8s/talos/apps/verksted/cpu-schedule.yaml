@@ -1,0 +1,117 @@
+# Caps the verksted container at 3 CPU by day and gives it the Deployment's 6 CPU at night,
+# when the reelsmith render runs. An in-place resize: the pod does not restart. It runs every
+# 10 minutes, so a restarted pod gets the right cap again. Own token: sessions never see it.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: cpu-schedule
+  namespace: verksted
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: cpu-schedule
+  namespace: verksted
+rules:
+  - apiGroups: [""]
+    resources: ["pods"]
+    verbs: ["get", "list"]
+  - apiGroups: [""]
+    resources: ["pods/resize"]
+    verbs: ["patch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: cpu-schedule
+  namespace: verksted
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: cpu-schedule
+subjects:
+  - kind: ServiceAccount
+    name: cpu-schedule
+    namespace: verksted
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: cpu-schedule
+  namespace: verksted
+spec:
+  schedule: "*/10 * * * *"
+  timeZone: Europe/Oslo
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 300
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 1
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      activeDeadlineSeconds: 120
+      template:
+        spec:
+          restartPolicy: Never
+          enableServiceLinks: false
+          serviceAccountName: cpu-schedule
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65534
+            runAsGroup: 65534
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: resize
+              image: docker.io/library/python:3.15-alpine
+              command:
+                - python3
+                - -c
+                - |
+                  import datetime, json, ssl, urllib.request
+                  from zoneinfo import ZoneInfo
+
+                  # The night window must cover the nightly render (starts about 02:00, ends about 05:05).
+                  now = datetime.datetime.now(ZoneInfo("Europe/Oslo")).time()
+                  want = 6000 if datetime.time(1, 30) <= now < datetime.time(6, 30) else 3000
+
+                  sa = "/var/run/secrets/kubernetes.io/serviceaccount"
+                  token = open(f"{sa}/token").read()
+                  ctx = ssl.create_default_context(cafile=f"{sa}/ca.crt")
+                  base = "https://kubernetes.default.svc/api/v1/namespaces/verksted/pods"
+
+                  def call(method, path, body=None):
+                      headers = {"Authorization": "Bearer " + token}
+                      if body is not None:
+                          headers["Content-Type"] = "application/strategic-merge-patch+json"
+                          body = json.dumps(body).encode()
+                      req = urllib.request.Request(base + path, data=body, method=method, headers=headers)
+                      return json.load(urllib.request.urlopen(req, context=ctx, timeout=30))
+
+                  def millicores(q):
+                      return int(q[:-1]) if q.endswith("m") else int(float(q) * 1000)
+
+                  for pod in call("GET", "?labelSelector=app%3Dverksted-app")["items"]:
+                      name = pod["metadata"]["name"]
+                      if pod["status"].get("phase") != "Running":
+                          continue
+                      c = next(c for c in pod["spec"]["containers"] if c["name"] == "verksted")
+                      have = millicores(c["resources"]["limits"]["cpu"])
+                      if have == want:
+                          print(f"{name}: cpu limit {have}m, no change")
+                          continue
+                      call("PATCH", f"/{name}/resize",
+                           {"spec": {"containers": [{"name": "verksted", "resources": {"limits": {"cpu": f"{want}m"}}}]}})
+                      print(f"{name}: cpu limit {have}m -> {want}m")
+              securityContext:
+                readOnlyRootFilesystem: true
+                allowPrivilegeEscalation: false
+                capabilities:
+                  drop:
+                    - ALL
+              resources:
+                requests:
+                  cpu: 10m
+                  memory: 32Mi
+                limits:
+                  memory: 64Mi

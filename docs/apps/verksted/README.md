@@ -26,7 +26,7 @@ the etcd keys. Two containers:
 
 | Container | Image | Runs as | Resources |
 |---|---|---|---|
-| `verksted` | `ghcr.io/mortennordbye/verksted` (tag set by Kargo in `kustomization.yaml`) | root, `allowPrivilegeEscalation: false`, seccomp `RuntimeDefault` | 1 CPU / 6Gi requested, 6 CPU / 10Gi limit |
+| `verksted` | `ghcr.io/mortennordbye/verksted` (tag set by Kargo in `kustomization.yaml`) | root, `allowPrivilegeEscalation: false`, seccomp `RuntimeDefault` | 1 CPU / 6Gi requested, 6 CPU / 10Gi limit (3 CPU by day, see below) |
 | `dind` | `docker:29-dind` | privileged | 100m / 256Mi requested, 2 CPU / 2Gi limit |
 
 The app talks to the Docker daemon at `tcp://localhost:2375` over the pod's shared network
@@ -36,6 +36,14 @@ Synology share refuses uid 1001, so agent processes run as root.
 A restart ends every tmux session, so the probes are lenient. Liveness on `/api/health`
 fails only after six 30 s misses. Readiness on `/api/ready` checks tmux and a write to the
 sessions directory. The startup probe allows 30 minutes.
+
+A render in Blender uses every core it gets and makes hyper2's fan loud. The CronJob
+`cpu-schedule` ([`cpu-schedule.yaml`](../../../k8s/talos/apps/verksted/cpu-schedule.yaml))
+runs every 10 minutes and resizes the running `verksted` container in place, with no
+restart: 6 CPU from 01:30 to 06:30 Europe/Oslo for the nightly reelsmith render, 3 CPU at
+other times. The Deployment keeps 6 CPU, so a new pod starts with 6 and gets the day cap at
+the next run. The job has its own ServiceAccount that can only read pods and patch
+`pods/resize` in `verksted`. The sessions do not get its token.
 
 ## Storage
 
