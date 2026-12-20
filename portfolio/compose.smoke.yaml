@@ -3,6 +3,11 @@
 services:
   web:
     image: ${IMAGE:-portfolio:dev}
+    # Chromium preloads HSTS for a bare "web" host and sends it to https; .internal is never public.
+    networks:
+      default:
+        aliases:
+          - portfolio.internal
 
   smoke:
     # Keep the tag equal to @playwright/test in package.json, or the bundled browsers go missing.
@@ -10,7 +15,7 @@ services:
     working_dir: /app
     command: sh -c "npm ci --no-audit --no-fund && npx playwright test"
     environment:
-      BASE_URL: http://web:3000
+      BASE_URL: http://portfolio.internal:3000
       CI: ${CI:-}
     volumes:
       - .:/app
