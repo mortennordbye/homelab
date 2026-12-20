@@ -197,17 +197,19 @@ export function BlogIndexMotion() {
             try {
               const res = await fetch(print.dataset.cover!, { signal: ac.signal });
               if (!res.ok) return;
-              const svg = parseCover(await res.text(), `c${prints.indexOf(print)}`);
-              if (!svg || ac.signal.aborted) return;
-              print.querySelector("img")?.replaceWith(svg);
-              const scene = setupScene(svg);
+              const src = parseCover(await res.text());
+              if (!src || ac.signal.aborted) return;
+              print.append(src);
+              const scene = setupScene(src);
+              src.remove();
+              print.querySelector("img")?.after(scene.svg);
               const piece = print.closest(".bi-piece")!;
               piece.addEventListener("pointerenter", () => (scene.target = 2.1), { signal: ac.signal });
               piece.addEventListener("pointerleave", () => (scene.target = 1), { signal: ac.signal });
               scenes.push(scene);
-              visible.observe(svg);
+              visible.observe(scene.svg);
             } catch {
-              // The PNG stays; a cover that fails to load is still a cover.
+              // The still cover stays; a cover that fails to load is still a cover.
             }
           }),
         { rootMargin: "400px 0px" },
