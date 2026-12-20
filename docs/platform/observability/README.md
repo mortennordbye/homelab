@@ -222,9 +222,13 @@ network and honeypot contacts). Routing
 - namespace `proxmox` or `synology` → `discord-event`: one-shot pushes from Proxmox, PBS and
   DSM, no resolved message. These alerts expire. They do not resolve.
 - namespace `reelsmith` → `discord` at every severity.
+- `KubeJobFailed` in namespace `synthetics` is dropped. `UserJourneyFailing` covers the
+  journey.
 - `severity=warning` → `discord-digest`: one message with every warning still firing, at
   most once a day, no resolved message. A new warning can wait up to 24 hours to show.
 - everything else is dropped.
+
+An alert that stays open repeats once every 24 hours.
 
 Falco does not go through Alertmanager. falcosidekick posts to Discord directly at priority
 `notice` and above.
@@ -330,7 +334,7 @@ keep the chart's upstream runbook links.
 | `InternalSiteDown` | a `local.bigd.no` host fails through the private gateway for 10 min | critical |
 | `ErrorBudgetBurn` | the public-site probe SLO burns budget at 7x or faster ([slos.md](slos.md)) | critical; slower burns warning (not sent) |
 | `SLOMetricAbsent` | the probe metric behind an SLO is gone for 6 min | critical |
-| `UserJourneyFailing` | a step of a k6 user journey fails on two runs in a row while the internet is up | critical |
+| `UserJourneyFailing` | a step of a k6 user journey fails on three runs in a row while the internet is up | critical |
 | `UserJourneyNotRunning` | no logeverylift journey result for 30 min | critical |
 | `BackupJobStale` | etcd, a `*-db-backup` or a `*-backup-check` CronJob not successful for 26 h, or scheduled and never succeeded | critical |
 | `RestoreTestFailed` | the monthly restore test did not pass, or has not passed for 32 days | critical |

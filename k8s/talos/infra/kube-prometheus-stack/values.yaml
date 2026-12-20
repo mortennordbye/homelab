@@ -221,7 +221,7 @@ alertmanager:
       group_by: ["alertname", "severity", "namespace"]
       group_wait: 30s
       group_interval: 5m
-      repeat_interval: 12h
+      repeat_interval: 24h
       routes:
         # The always-firing Watchdog goes to the Cloudflare watchdog Worker every 5 min.
         # The Worker alerts Discord when it stops. Keep this route first.
@@ -248,6 +248,11 @@ alertmanager:
         - matchers:
             - severity = "critical"
           receiver: discord
+        # A failed journey Job stays until the next one fails. UserJourneyFailing covers the journey.
+        - matchers:
+            - alertname = "KubeJobFailed"
+            - namespace = "synthetics"
+          receiver: "null"
         # Warnings reach Discord as one list, at most once a day. group_by [] puts them
         # all in one group. Info and the rest are dropped.
         - matchers:

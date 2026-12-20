@@ -2,6 +2,7 @@
 # The window cannot exceed Prometheus retention (30d). A longer window uses partial data.
 # Request SLOs do not alert: a few requests an hour make burn rates noise. The probe SLO pages.
 # Platform SLOs do not alert either: each component already has a symptom alert in homelab-alerts.yaml.
+# Request SLOs set absent: false: a quiet site has no Traefik series until its first request.
 # The release label puts Pyrra's generated PrometheusRule into Prometheus's ruleSelector.
 # Wave 1 and SkipDryRun: the CRD ships in this same app, so the first sync would fail dry-run.
 apiVersion: pyrra.dev/v1alpha1
@@ -20,6 +21,7 @@ spec:
   window: 28d
   alerting:
     disabled: true
+    absent: false
   indicator:
     ratio:
       errors:
@@ -43,6 +45,7 @@ spec:
   window: 28d
   alerting:
     disabled: true
+    absent: false
   indicator:
     latency:
       success:
@@ -66,6 +69,7 @@ spec:
   window: 28d
   alerting:
     disabled: true
+    absent: false
   indicator:
     ratio:
       errors:
@@ -89,6 +93,7 @@ spec:
   window: 28d
   alerting:
     disabled: true
+    absent: false
   indicator:
     latency:
       success:
@@ -112,6 +117,7 @@ spec:
   window: 28d
   alerting:
     disabled: true
+    absent: false
   indicator:
     ratio:
       errors:
@@ -135,6 +141,7 @@ spec:
   window: 28d
   alerting:
     disabled: true
+    absent: false
   indicator:
     latency:
       success:
@@ -178,6 +185,7 @@ spec:
   window: 28d
   alerting:
     disabled: true
+    absent: false
   indicator:
     ratio:
       errors:
@@ -201,6 +209,7 @@ spec:
   window: 28d
   alerting:
     disabled: true
+    absent: false
   indicator:
     ratio:
       errors:

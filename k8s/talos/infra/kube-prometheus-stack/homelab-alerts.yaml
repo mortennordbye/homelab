@@ -37,12 +37,13 @@ spec:
               Check: kubectl -n {{ $labels.namespace }} logs {{ $labels.pod }} -c {{ $labels.container }} --previous
 
         # Deployment desires >0 replicas but has 0 available for >5 min.
-        # Filters out deployments intentionally scaled to 0.
+        # Filters out deployments intentionally scaled to 0. The max drops the
+        # kube-state-metrics pod label: a move of that pod must not fire it again.
         - alert: DeploymentUnavailable
           expr: |
-            (kube_deployment_status_replicas_available == 0)
+            (max by (namespace, deployment) (kube_deployment_status_replicas_available) == 0)
               and on(namespace, deployment)
-            (kube_deployment_spec_replicas > 0)
+            (max by (namespace, deployment) (kube_deployment_spec_replicas) > 0)
           for: 5m
           labels:
             severity: critical
@@ -177,10 +178,14 @@ spec:
               Check: kubectl -n {{ $labels.namespace }} describe hpa {{ $labels.horizontalpodautoscaler }}
 
         # The free-space floor keeps a fresh volume quiet while a restore or migration fills it.
+        # A static NFS PV (no storage class) reports the whole NAS volume; NasVolumeFillingUp covers it.
         - alert: PersistentVolumeFillingUp
           expr: |
-            predict_linear(kubelet_volume_stats_available_bytes{job="kubelet"}[6h], 4 * 86400) < 0
-            and kubelet_volume_stats_available_bytes{job="kubelet"} / kubelet_volume_stats_capacity_bytes{job="kubelet"} < 0.5
+            (
+              predict_linear(kubelet_volume_stats_available_bytes{job="kubelet"}[6h], 4 * 86400) < 0
+              and kubelet_volume_stats_available_bytes{job="kubelet"} / kubelet_volume_stats_capacity_bytes{job="kubelet"} < 0.5
+            )
+            unless on (namespace, persistentvolumeclaim) kube_persistentvolumeclaim_info{job="kube-state-metrics", storageclass=""}
           for: 1h
           labels:
             severity: critical
@@ -272,11 +277,13 @@ spec:
         # last_successful_time yet.
         - alert: BackupJobStale
           expr: |
-            (time() - kube_cronjob_status_last_successful_time{cronjob=~"etcd-backup|.+-db-backup|.+-backup-check"}) > 26 * 3600
-            or
-            (
-              kube_cronjob_status_last_schedule_time{cronjob=~"etcd-backup|.+-db-backup|.+-backup-check"}
-              unless on (namespace, cronjob) kube_cronjob_status_last_successful_time
+            max by (namespace, cronjob) (
+              (time() - kube_cronjob_status_last_successful_time{cronjob=~"etcd-backup|.+-db-backup|.+-backup-check"}) > 26 * 3600
+              or
+              (
+                kube_cronjob_status_last_schedule_time{cronjob=~"etcd-backup|.+-db-backup|.+-backup-check"}
+                unless on (namespace, cronjob) kube_cronjob_status_last_successful_time
+              )
             )
           for: 1h
           labels:
@@ -416,19 +423,21 @@ spec:
     # Samples arrive only during a run, so the rules read the last one inside the window.
     - name: homelab.synthetics
       rules:
-        # for: 15m spans two runs, so one flaky run does not page.
+        # for: 25m spans three runs, so one or two flaky runs do not page. keep_firing_for
+        # holds it through one good run between failures.
         - alert: UserJourneyFailing
           expr: |
             min by (journey, check) (last_over_time(k6_checks_rate[25m])) < 1
             and on () max(probe_success{job="internet"}) == 1
-          for: 15m
+          for: 25m
+          keep_firing_for: 15m
           labels:
             severity: critical
           annotations:
             runbook_url: https://docs.nordbye.it/platform/observability/runbooks/#userjourneyfailing
             summary: '{{ $labels.journey }} journey breaks at step {{ $labels.check }}'
             description: |
-              A real browser signed in as the synthetic user failed the {{ $labels.check }} step of the {{ $labels.journey }} journey on two runs in a row, while the site itself may still answer 200.
+              A real browser signed in as the synthetic user failed the {{ $labels.check }} step of the {{ $labels.journey }} journey on three runs in a row, while the site itself may still answer 200.
               The step's error and the page URL are in the job log: kubectl -n synthetics logs job/<latest logeverylift-journey job>.
               Dashboard: https://grafana.local.bigd.no/d/user-journeys?var-journey={{ $labels.journey }}
 

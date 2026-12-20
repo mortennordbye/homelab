@@ -75,13 +75,14 @@ spec:
               memory: 8Gi
           # A cold load from NFS takes minutes, longer than innestemme waits for an answer.
           # The model name must match innestemme's chat-model.
+          # A cold load can time out once; the loop retries until the model is loaded.
           lifecycle:
             postStart:
               exec:
                 command:
                   - sh
                   - -c
-                  - until ollama list >/dev/null 2>&1; do sleep 1; done; ollama run gemma4:e2b-it-qat hi </dev/null >/dev/null 2>&1 || true
+                  - until ollama list >/dev/null 2>&1; do sleep 1; done; until ollama ps | grep -q gemma4:e2b-it-qat; do ollama run gemma4:e2b-it-qat hi </dev/null >/dev/null 2>&1; sleep 5; done
           readinessProbe:
             exec:
               command:

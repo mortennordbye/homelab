@@ -23,10 +23,12 @@ data:
               summary: "Admin credential {{ $labels.user }} used from {{ $labels.ip }}"
               description: "A cluster-admin certificate was used from outside the LAN and the VPN. Follow the runbook."
               runbook_url: https://docs.nordbye.it/platform/observability/runbooks/#kubeadminfromunexpectedsource
+          # The CloudNativePG operator execs "/controller/manager backup" for the nightly backup.
+          # Only that command is exempt: any other exec by the operator still alerts.
           - alert: KubeServiceAccountExec
             expr: |
               sum by (user, target_namespace, pod) (
-                count_over_time({job="kube-audit"} |~ "\"subresource\":\"(exec|attach|portforward)\"" | json user="user.username", target_namespace="objectRef.namespace", pod="objectRef.name" | user=~"system:serviceaccount:.+" [5m])
+                count_over_time({job="kube-audit"} |~ "\"subresource\":\"(exec|attach|portforward)\"" | json user="user.username", target_namespace="objectRef.namespace", pod="objectRef.name", uri="requestURI" | user=~"system:serviceaccount:.+" | user!="system:serviceaccount:cnpg-system:cnpg-cloudnative-pg" or uri!~".*/exec\\?command=%2Fcontroller%2Fmanager&command=backup&.*" [5m])
               ) > 0
             labels:
               severity: critical
@@ -50,7 +52,7 @@ data:
           - alert: KubeRbacChangedOutsideArgo
             expr: |
               sum by (user, resource) (
-                count_over_time({job="kube-audit"} |= "rbac.authorization.k8s.io" | json user="user.username", verb="verb", resource="objectRef.resource", code="responseStatus.code" | verb=~"create|update|patch|delete|deletecollection" | code=~"2.." | user!~"system:serviceaccount:(argocd:argocd-application-controller|cnpg-system:cnpg-cloudnative-pg|kube-system:generic-garbage-collector|kube-system:clusterrole-aggregation-controller)|system:apiserver|system:kube-controller-manager" [5m])
+                count_over_time({job="kube-audit"} |= "rbac.authorization.k8s.io" | json user="user.username", verb="verb", resource="objectRef.resource", code="responseStatus.code" | verb=~"create|update|patch|delete|deletecollection" | code=~"2.." | user!~"system:serviceaccount:(argocd:argocd-application-controller|cnpg-system:cnpg-cloudnative-pg|kargo:kargo-management-controller|kube-system:generic-garbage-collector|kube-system:clusterrole-aggregation-controller)|system:apiserver|system:kube-controller-manager" [5m])
               ) > 0
             labels:
               severity: critical
