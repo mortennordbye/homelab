@@ -9,6 +9,7 @@ import { StackTiles } from "@/components/work/StackTiles";
 import { ArchitectureSection } from "@/components/work/ArchitectureSection";
 import { mdxComponents } from "@/components/work/mdx-components";
 import { getAllWork, getWorkBySlug } from "@/lib/work";
+import { formatPostDate, getPostsAbout } from "@/lib/posts";
 import { site } from "@/content/site";
 import { ArrowLeft } from "@/components/icons";
 
@@ -47,6 +48,7 @@ export default async function WorkDetailPage({
   const { slug } = await params;
   const w = getWorkBySlug(slug);
   if (!w) notFound();
+  const posts = getPostsAbout(w.slug);
 
   // CreativeWork, not Article: these pages carry no publication date, and
   // `period` is when the engagement ran, not when the write-up was published.
@@ -220,6 +222,27 @@ export default async function WorkDetailPage({
           </div>
         </article>
       </Section>
+
+      {/* Built from the posts' draws_on, so the link is written once, on the post. */}
+      {posts.length > 0 && (
+        <Section width="wide" eyebrow="on the blog" heading="Written about this." className="section-rule">
+          <ul className="grid max-w-[47rem] gap-8">
+            {posts.map((p) => (
+              <li key={p.slug}>
+                <Link href={`/blog/${p.slug}/`} className="focus-ring group block">
+                  <p className="eyebrow">
+                    <time dateTime={p.date}>{formatPostDate(p.date, "short")}</time> · {p.minutes} min
+                  </p>
+                  <h3 className="mt-2 text-h3 text-fg leading-tight transition-colors group-hover:text-copper">
+                    {p.title}
+                  </h3>
+                  <p className="mt-2 text-sm text-fg-2 leading-relaxed">{p.description}</p>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </Section>
+      )}
     </main>
   );
 }

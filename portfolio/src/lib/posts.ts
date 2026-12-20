@@ -3,6 +3,7 @@ import path from "node:path";
 import matter from "gray-matter";
 import { postFrontmatterSchema, type PostFrontmatter } from "@/content/schemas";
 import { isBlogTool, type BlogToolKey } from "@/content/blog-tools";
+import { getWorkBySlug } from "@/lib/work";
 
 const POSTS_DIR = path.join(process.cwd(), "src/content/blog");
 const WORDS_PER_MINUTE = 230;
@@ -37,11 +38,19 @@ function readPosts(): Post[] {
     if (`${fm.slug}.mdx` !== file) throw new Error(`${file}: slug "${fm.slug}" does not match the file name`);
     const tools = fm.tools.filter(isBlogTool);
     if (tools.length !== fm.tools.length) throw new Error(`${file}: tools must be keys of BLOG_TOOLS, got ${fm.tools.join(", ")}`);
+    for (const slug of fm.draws_on ?? []) {
+      if (!getWorkBySlug(slug)) throw new Error(`${file}: draws_on names "${slug}", which is not a case study in src/content/work`);
+    }
     const words = content.split(/\s+/).filter(Boolean).length;
     return { ...fm, tools, body: content, words, minutes: Math.max(1, Math.round(words / WORDS_PER_MINUTE)) };
   });
   cache = posts.sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
   return cache;
+}
+
+/** Published posts that name this case study in `draws_on`, newest first. */
+export function getPostsAbout(workSlug: string): Post[] {
+  return getAllPosts().filter((p) => p.draws_on?.includes(workSlug));
 }
 
 export function getPostBySlug(slug: string): Post | undefined {
