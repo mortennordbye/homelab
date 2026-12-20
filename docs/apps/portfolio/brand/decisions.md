@@ -640,6 +640,15 @@ the one action that matters on a screen. The toggles are brass.
 
 ## Logbook
 
+**2026-12-20, later.** The front page blog section follows `/blog`. It showed the
+covers as cream paper prints, so a visitor met two blog styles one click apart. The
+three newest posts are now the same lit prints as the index, from one component
+(`PostPrint`), and the tool colour exception extends to this section. They stay
+still: no living covers, tilt or lamp, because the front page already runs the
+globe, and the covers' animation costs a steady share of a CPU core. This replaces
+the paper print of the 2026-08-28 entry; its finding, no box around a cover that
+carries its own black, still holds.
+
 **2026-12-20.** The blog's place, open since §8, is `/blog` on this site, and its index
 breaks §2 the way the repo shelf does. Each post is a print on a timeline, newest at the
 top, and casts its tool's own colour: the first entry of the post's `tools` frontmatter,

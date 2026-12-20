@@ -1,0 +1,79 @@
+import Link from "next/link";
+import type { CSSProperties } from "react";
+import { BLOG_TOOLS, type BlogTool } from "@/content/blog-tools";
+import { formatPostDate, type Post } from "@/lib/posts";
+import "@/app/blog/blog-index.css";
+
+/** A post as a lit print: the cover, the tool's light and die, and the caption. */
+export function PostPrint({
+  post: p,
+  order,
+  total,
+  thread = false,
+  eager = false,
+}: {
+  post: Post;
+  order: number;
+  total: number;
+  /** The thread to the post's date on the /blog spine. */
+  thread?: boolean;
+  eager?: boolean;
+}) {
+  const latest = order === 0;
+  const no = total - order;
+  const tool = BLOG_TOOLS[p.tools[0]];
+  const [day, month] = formatPostDate(p.date, "short").split(" ");
+  return (
+    <article className="bi-ti" style={{ ...toolColour(tool), "--i": order } as CSSProperties} data-tools={p.tools.join(" ")}>
+      <Link href={`/blog/${p.slug}/`} className="bi-piece">
+        <div className="bi-stage">
+          <div className="bi-print" data-cover={`/blog/${p.slug}/cover.svg`}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={`/blog/${p.slug}/cover.svg`} alt="" width={1200} height={630} loading={eager ? "eager" : "lazy"} decoding="async" />
+            <span className="bi-sheen" />
+            <span className="bi-glare" />
+          </div>
+          <span className="bi-pool" aria-hidden />
+          <span className="bi-die" aria-hidden title={tool.name}>
+            <ToolMark tool={tool} className="bi-die-mark" />
+          </span>
+          {thread && (
+            <span className="bi-conn" aria-hidden>
+              <span className="bi-when">
+                <b>{day}</b> {month}
+              </span>
+              <span className="bi-dot" />
+            </span>
+          )}
+        </div>
+        <div className="bi-cap">
+          <p className="bi-kicker">
+            {latest ? (
+              <span className="bi-no">
+                <span className="bi-lit" />
+                Latest
+              </span>
+            ) : (
+              <span className="bi-no">No. {String(no).padStart(2, "0")}</span>
+            )}
+            <span className="bi-tn">{tool.name}</span>
+            <time dateTime={p.date}>{formatPostDate(p.date, "short")}</time>
+            <span>{p.minutes} min</span>
+          </p>
+          <h3 className="bi-title">{p.title}</h3>
+          <p className="bi-desc">{p.description}</p>
+        </div>
+      </Link>
+    </article>
+  );
+}
+
+export function ToolMark({ tool, className }: { tool: BlogTool; className: string }) {
+  return (
+    <svg viewBox={tool.viewBox} className={className} aria-hidden>
+      <path d={tool.d} />
+    </svg>
+  );
+}
+
+export const toolColour = (tool: BlogTool) => ({ "--tc": tool.color }) as CSSProperties;
