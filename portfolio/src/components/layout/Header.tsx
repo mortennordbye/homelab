@@ -13,6 +13,9 @@ import { PaletteLauncher } from "@/components/PaletteLauncher";
 // this array and re-running it every render would re-bind the listener.
 const NAV = site.nav.filter((item) => item.href !== site.headerCta.href);
 
+// Below lg the nav sits in the menu; the blog keeps a visible link in the bar.
+const BLOG = NAV.find((item) => item.href === "/blog/");
+
 // The home page sections the hash entries point at, in document order.
 const SPY_IDS = NAV.filter((i) => i.href.startsWith("/#")).map((i) => i.href.slice(2));
 
@@ -137,6 +140,18 @@ export function Header() {
           >
             {site.headerCta.label}
           </Link>
+          {BLOG && (
+            <Link
+              href={BLOG.href}
+              aria-current={activeHref === BLOG.href ? "page" : undefined}
+              className={cn(
+                "focus-ring px-1 py-1.5 text-[14px] font-medium transition-colors hover:text-fg lg:hidden",
+                activeHref === BLOG.href ? "text-fg" : "text-fg-2",
+              )}
+            >
+              {BLOG.label}
+            </Link>
+          )}
           {/* Wrapped rather than toggled with a display utility: PaletteLauncher
               sets its own `inline-flex`, which wins over a `hidden` passed in. */}
           <span className="hidden lg:block">

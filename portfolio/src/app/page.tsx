@@ -46,9 +46,9 @@ export default function Home() {
       <AboutSection />
       <ResumeSection />
       <FeaturedWork items={work} />
+      <LatestWriting />
       <InfrastructureSection />
       <ServicesGrid />
-      <LatestWriting />
       <CtaContact />
     </>
   );
