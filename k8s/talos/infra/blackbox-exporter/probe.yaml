@@ -40,6 +40,10 @@ spec:
         - https://logeverylift.com
         - https://auth.bigd.no
         - https://hub.bigd.no
+        - https://bigd.no
+        - https://gate.nordbye.it
+        - https://headroom.nordbye.it
+        - https://seerr.bigd.no
 ---
 # Private-gateway hosts, through the gateway's DNS and Traefik. A broken route or certificate
 # then fails even while the pods are healthy. KEDA scale-to-zero hosts stay out: a probe would
@@ -72,6 +76,7 @@ spec:
         - https://hubble.local.bigd.no
         - https://jarvis.local.bigd.no
         - https://kargo.local.bigd.no
+        - https://linkgraph.local.bigd.no
         - https://mealie.local.bigd.no
         - https://opencost.local.bigd.no
         - https://prometheus.local.bigd.no

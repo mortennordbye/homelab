@@ -54,6 +54,35 @@ spec:
               Deployment `{{ $labels.namespace }}/{{ $labels.deployment }}` wants >0 replicas but has 0 available for over 5 minutes.
               Check: kubectl -n {{ $labels.namespace }} describe deploy {{ $labels.deployment }}
 
+        - alert: StatefulSetUnavailable
+          expr: |
+            (max by (namespace, statefulset) (kube_statefulset_status_replicas_ready) == 0)
+              and on (namespace, statefulset)
+            (max by (namespace, statefulset) (kube_statefulset_replicas) > 0)
+          for: 15m
+          labels:
+            severity: critical
+          annotations:
+            runbook_url: https://docs.nordbye.it/platform/observability/runbooks/#statefulsetunavailable
+            summary: 'StatefulSet {{ $labels.namespace }}/{{ $labels.statefulset }} has 0 ready replicas'
+            description: |
+              StatefulSet `{{ $labels.namespace }}/{{ $labels.statefulset }}` wants >0 replicas but has 0 ready for over 15 minutes.
+              Check: kubectl -n {{ $labels.namespace }} describe statefulset {{ $labels.statefulset }}
+
+        # Muted while a node is NotReady or unreachable (inhibit rule in values.yaml): the node alert
+        # names the cause. 20m, not 15m: the node alert (15m) must fire first, or the inhibit is late.
+        - alert: DaemonSetUnavailable
+          expr: max by (namespace, daemonset) (kube_daemonset_status_number_unavailable) > 0
+          for: 20m
+          labels:
+            severity: critical
+          annotations:
+            runbook_url: https://docs.nordbye.it/platform/observability/runbooks/#daemonsetunavailable
+            summary: 'DaemonSet {{ $labels.namespace }}/{{ $labels.daemonset }} has {{ $value | printf "%.0f" }} unavailable pod(s)'
+            description: |
+              DaemonSet `{{ $labels.namespace }}/{{ $labels.daemonset }}` has had {{ $value | printf "%.0f" }} unavailable pod(s) for over 20 minutes. The node without it is missing that function.
+              Check: kubectl -n {{ $labels.namespace }} get pods -o wide, then describe the pod that is not Ready.
+
         # A container stuck in CrashLoopBackOff for 10 min. Unlike
         # DeploymentUnavailable, this fires even when a rolling update keeps the
         # old pod serving while the new revision crash-loops. max_over_time
@@ -201,6 +230,23 @@ spec:
             description: |
               PVC `{{ $labels.namespace }}/{{ $labels.persistentvolumeclaim }}` has less than 3 % free, or runs out of space within 4 days at the last 6 hours' rate.
               Check what is writing to it, then expand the PVC or cut retention.
+
+        # The UniFi and kube-audit alerts run in the Loki ruler. A rule that fails or a send that
+        # fails makes them silent with no message of their own.
+        - alert: LokiRulerFailing
+          expr: |
+            sum(increase(loki_prometheus_rule_evaluation_failures_total[15m])) > 0
+            or sum(increase(loki_prometheus_notifications_errors_total[15m])) > 0
+          for: 15m
+          labels:
+            severity: critical
+            namespace: monitoring
+          annotations:
+            runbook_url: https://docs.nordbye.it/platform/observability/runbooks/#lokirulerfailing
+            summary: 'The Loki ruler fails to run its rules or to reach Alertmanager'
+            description: |
+              Loki rule evaluations or sends to Alertmanager have failed for 15 minutes. The UniFi and kube-audit alerts may not fire.
+              Check: kubectl -n monitoring logs loki-0 -c loki | grep -i -E "rule|notif"
 
     # Media stack (arr-stack, exportarr + qbittorrent-exporter). Critical so they reach Discord.
     - name: homelab.media
@@ -353,21 +399,22 @@ spec:
 
     - name: homelab.data
       rules:
-        # Warning, not critical: when the database is down, the logeverylift user journey
-        # and public-site probe already page. This alert names the cause.
-        # absent(): a primary that is down stops reporting. It does not report 0.
+        # Warning, not critical: when a database is down, the app's probe or user journey
+        # already pages. This alert names the cause.
+        # Every CloudNativePG Cluster with pods needs a PodMonitor, or this fires for it.
         - alert: PostgresDown
-          expr: absent(cnpg_pg_replication_in_recovery{namespace="logeverylift"} == 0)
+          expr: |
+            count by (namespace, owner_name) (kube_pod_owner{job="kube-state-metrics", owner_kind="Cluster", owner_name!=""})
+              unless on (namespace) (cnpg_pg_replication_in_recovery == 0)
           for: 5m
           labels:
             severity: warning
-            namespace: logeverylift
           annotations:
             runbook_url: https://docs.nordbye.it/platform/observability/runbooks/#postgresdown
-            summary: 'logeverylift-db has no writable primary'
+            summary: '{{ $labels.namespace }}/{{ $labels.owner_name }} has no writable primary'
             description: |
-              No instance of the CloudNativePG Cluster `logeverylift-db` has reported itself as primary for 5 minutes.
-              Check: kubectl -n logeverylift get cluster logeverylift-db and the instance pods' postgres logs.
+              No instance of the CloudNativePG Cluster `{{ $labels.namespace }}/{{ $labels.owner_name }}` has reported itself as primary for 5 minutes.
+              Check: kubectl -n {{ $labels.namespace }} get cluster {{ $labels.owner_name }} and the instance pods' postgres logs.
 
         # Critical: WAL that cannot be archived stays on the instance volume until it
         # fills and the primary stops. Point-in-time restore then has a gap.

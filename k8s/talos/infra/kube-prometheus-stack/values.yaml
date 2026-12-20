@@ -250,6 +250,10 @@ alertmanager:
         target_matchers:
           - alertname = "DeploymentUnavailable"
           - namespace = "gluetun-vpn"
+      - source_matchers:
+          - alertname =~ "KubeNodeNotReady|KubeNodeUnreachable"
+        target_matchers:
+          - alertname = "DaemonSetUnavailable"
       # qBittorrent and Prowlarr run in the gluetun pod; cleanuparr waits for qBittorrent.
       - source_matchers:
           - alertname = "DeploymentUnavailable"
@@ -439,6 +443,16 @@ kubeScheduler:
 kubeProxy:
   # Cilium runs kubeProxyReplacement; there is no kube-proxy to scrape.
   enabled: false
+
+# A Talos VM can go down while its Proxmox host stays up, and one more etcd loss stops the
+# cluster: these page, not only the daily digest.
+customRules:
+  KubeNodeNotReady:
+    severity: critical
+  KubeNodeUnreachable:
+    severity: critical
+  etcdMembersDown:
+    severity: critical
 
 defaultRules:
   create: true

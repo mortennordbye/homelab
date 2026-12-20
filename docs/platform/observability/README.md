@@ -240,6 +240,8 @@ alert still shows in the Alertmanager UI, marked as inhibited.
   `UserJourneyNotRunning`, the Alertmanager send failures and gluetun's
   `DeploymentUnavailable`. Burn rates and journeys fire after the line is back, so
   `InternetDown` alone cannot mute them.
+- `KubeNodeNotReady` or `KubeNodeUnreachable` mutes `DaemonSetUnavailable`: the node alert
+  names the cause.
 - gluetun's `DeploymentUnavailable` mutes the alerts of what runs in or behind the gluetun
   pod: `QbittorrentDisconnected`, Prowlarr's exporter alerts, cleanuparr's
   `DeploymentUnavailable`, and `InternalSiteDown` for qbittorrent, prowlarr and cleanuparr.
@@ -313,7 +315,7 @@ password under its own tag. It fires `UserJourneyFailing` in about 20 minutes, e
 | kube-prometheus-stack, `kubeEtcd` | etcd on the three control planes, `http://10.3.10.31-33:2381/metrics` | none; Talos serves only `/metrics` and `/health` there, set by `listen-metrics-urls` in the control-plane patch | `k8s/talos/infra/kube-prometheus-stack/values.yaml`, `terraform/proxmox/hyper-cluster/k8s/talos/talos-cluster.tf` |
 | blackbox-exporter, Probe `internet` | HTTPS to google.com/generate_204 and cloudflare.com/cdn-cgi/trace every 15 s | none | `k8s/talos/infra/blackbox-exporter/` |
 | blackbox-exporter, Probe `internal-sites` | every `local.bigd.no` host except the KEDA scale-to-zero ones, through the gateway's DNS and the private gateway, every 60 s | none | `k8s/talos/infra/blackbox-exporter/probe.yaml` |
-| blackbox-exporter, Probe `public-sites` | nordbye.it, nordbye.it/blog, logeverylift.com, auth.bigd.no, hub.bigd.no through public DNS and Cloudflare, every 60 s | none | `k8s/talos/infra/blackbox-exporter/probe.yaml` |
+| blackbox-exporter, Probe `public-sites` | nordbye.it, nordbye.it/blog, logeverylift.com, auth.bigd.no, hub.bigd.no, bigd.no, gate.nordbye.it, headroom.nordbye.it, seerr.bigd.no through public DNS and Cloudflare, every 60 s | none | `k8s/talos/infra/blackbox-exporter/probe.yaml` |
 | unpoller | UniFi gateway `https://10.3.10.1`, scraped every 30 s; the gateway's system log pushed to Loki every minute as `{application="unifi_system_log"}` | local UniFi user `unpoller`, Network View Only, other apps None, Bitwarden `unpoller-unifi-password` | `k8s/talos/infra/unpoller/` |
 | snmp-exporter | NAS `10.3.10.10`, modules `if_mib` + `synology`, every 60 s | SNMPv3 `snmp-exporter`, SHA/AES, Bitwarden `synology-snmp-auth-password`, `synology-snmp-priv-password` | `k8s/talos/infra/snmp-exporter/` |
 | pve-exporter | Proxmox API on hyper1-3 (`/pve`, hyper1 also cluster-wide) every 60 s | token of `prometheus@pve` (PVEAuditor), Bitwarden `proxmox-exporter-token` | `k8s/talos/infra/pve-exporter/`, identity in `terraform/proxmox/hyper-cluster/datacenter/access.tf` |
@@ -366,6 +368,12 @@ keep the chart's upstream runbook links.
 | `ProxmoxHostHot` | a Proxmox host's hottest CPU core above 90 °C for 10 min | critical |
 | `ProxmoxSensorsDown` | node-exporter on every Proxmox host failing for 30 min | critical |
 | `DeploymentUnavailable`, `PodCrashLooping` | a workload down | critical |
+| `StatefulSetUnavailable` | a StatefulSet with 0 ready replicas for 15 min | critical |
+| `DaemonSetUnavailable` | a DaemonSet pod unavailable for 20 min; muted while a node is down | critical |
+| `KubeNodeNotReady`, `KubeNodeUnreachable` | a node NotReady or unreachable for 15 min (chart rules, raised to critical in `values.yaml`) | critical |
+| `etcdMembersDown` | an etcd member down for 20 min (chart rule, raised to critical) | critical |
+| `LokiRulerFailing` | Loki rule evaluations or sends to Alertmanager fail for 15 min | critical |
+| `PostgresDown` | a CloudNativePG Cluster with pods has no writable primary for 5 min | warning (not sent) |
 | `ArrQueueStuck`, `MediaRootFolderLow`, `ArrAppUnreachable`, `MediaExporterDown`, `QbittorrentDisconnected` | media stack | critical |
 | `CertificateExpiringSoon` | a cert-manager certificate within 7 days of expiry | critical |
 | `ContainerRestartingFrequently`, `ContainerOOMKilled`, `ArgoCDAppDegraded`, `ArgoCDAppSyncStuck`, `ExternalSecretNotReady`, `KubeHpaMaxedOut` | platform | warning (not sent) |
