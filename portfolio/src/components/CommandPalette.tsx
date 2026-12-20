@@ -16,6 +16,7 @@ import {
 
 type WorkItem = { slug: string; title: string };
 type ServiceItem = { slug: string; title: string };
+type PostItem = { slug: string; title: string };
 
 type Command = {
   id: string;
@@ -27,6 +28,7 @@ type Command = {
 type Props = {
   work: WorkItem[];
   services: ServiceItem[];
+  posts: PostItem[];
 };
 
 // The slice of /api/v1/infra the screen prints. Everything shown must come
@@ -39,7 +41,7 @@ type Infra = {
 
 const noSubscribe = () => () => {};
 
-export function CommandPalette({ work, services }: Props) {
+export function CommandPalette({ work, services, posts }: Props) {
   const router = useRouter();
   const pathname = usePathname();
 
@@ -135,6 +137,19 @@ export function CommandPalette({ work, services }: Props) {
         run: () => print(["work/", ...work.map((w) => `  ${w.slug.padEnd(36)} ${w.title}`)]),
       },
       {
+        id: "ls blog",
+        label: "ls blog",
+        hint: "list posts",
+        run: () => print(["blog/", ...posts.map((p) => `  ${p.slug.padEnd(36)} ${p.title}`)]),
+      },
+      // The hint carries the title, so typing a word from it finds the post.
+      ...posts.map((p) => ({
+        id: `cat blog/${p.slug}`,
+        label: `cat blog/${p.slug}`,
+        hint: p.title,
+        run: () => jump(`/blog/${p.slug}/`),
+      })),
+      {
         id: "ls services",
         label: "ls services",
         hint: "list services",
@@ -216,7 +231,7 @@ export function CommandPalette({ work, services }: Props) {
     const seen = new Map<string, Command>();
     for (const cmd of list) seen.set(cmd.id, cmd);
     return [...seen.values()];
-  }, [router, pathname, work, services, infra]);
+  }, [router, pathname, work, services, posts, infra]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
