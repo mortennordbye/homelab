@@ -3,8 +3,11 @@
    logbook). Everything works without the script; BlogIndexMotion sets the
    custom properties the light and tilt read (--mx/--my, --sx/--sy, --rx/--ry). */
 
-.bi {
+.bi,
+.bi-grid {
   --bi-ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+.bi {
   --mx: 30vw;
   --my: 10vh;
   position: relative;

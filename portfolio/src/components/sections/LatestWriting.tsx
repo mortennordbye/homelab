@@ -1,17 +1,18 @@
 import Link from "next/link";
 import { Section } from "@/components/primitives/Section";
 import { Reveal } from "@/components/primitives/Reveal";
-import { formatPostDate, getAllPosts } from "@/lib/posts";
+import { PostPrint } from "@/components/blog/PostPrint";
+import { getAllPosts } from "@/lib/posts";
 
 /**
- * The three newest posts, as prints lying on the desk (docs/apps/portfolio/brand/decisions.md §12).
- * No bounding box — the covers carry their own black, and a second ground a
- * hairline from `--bg` reads as a pasted rectangle. The frame declares the
- * covers' native 1200x630 OG ratio; cropping to 16/9 cuts their straplines
- * (§8). Everything here is ink — the section spends no green.
+ * The three newest posts as the same lit prints as /blog, but still: no living
+ * covers, tilt or lamp, because the front page already runs the globe
+ * (docs/apps/portfolio/brand/decisions.md, logbook). The frame keeps the
+ * covers' native 1200x630 ratio; cropping to 16/9 cuts their straplines (§8).
  */
 export function LatestWriting() {
-  const posts = getAllPosts().slice(0, 3);
+  const all = getAllPosts();
+  const posts = all.slice(0, 3);
   if (posts.length === 0) return null;
 
   return (
@@ -30,31 +31,10 @@ export function LatestWriting() {
         </Link>
       }
     >
-      <ul className="grid gap-10 md:grid-cols-3 md:gap-8">
+      <ul className="bi-grid grid gap-12 md:grid-cols-3 md:gap-10">
         {posts.map((p, i) => (
           <Reveal key={p.slug} delay={i * 0.08} as="li">
-            <Link href={`/blog/${p.slug}/`} className="focus-ring group block">
-              {(
-                <figure className="print relative">
-                  {/* The wrapper is what `.print > *::after` cuts the well
-                      into, so it has to be the positioned element. */}
-                  <div className="relative aspect-[1200/630] w-full overflow-hidden">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={p.cover}
-                      alt=""
-                      loading="lazy"
-                      className="h-full w-full object-cover"
-                    />
-                  </div>
-                </figure>
-              )}
-              <p className="eyebrow mt-6">{formatPostDate(p.date, "short")}</p>
-              <h3 className="mt-3 text-h3 text-fg leading-tight transition-colors group-hover:text-copper">
-                {p.title}
-              </h3>
-              <p className="mt-3 text-sm text-fg-2 leading-relaxed">{p.description}</p>
-            </Link>
+            <PostPrint post={p} order={i} total={all.length} />
           </Reveal>
         ))}
       </ul>

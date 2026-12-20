@@ -1,9 +1,9 @@
-import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
 import type { Metadata } from "next";
 import { Section } from "@/components/primitives/Section";
 import { BlogIndexMotion } from "@/components/blog/BlogIndexMotion";
-import { BLOG_TOOLS, BLOG_TOOL_KEYS, type BlogTool } from "@/content/blog-tools";
+import { PostPrint, ToolMark, toolColour } from "@/components/blog/PostPrint";
+import { BLOG_TOOLS, BLOG_TOOL_KEYS } from "@/content/blog-tools";
 import { formatPostDate, getAllPosts, getNextDraft, type Post } from "@/lib/posts";
 import { site } from "@/content/site";
 import "./blog-index.css";
@@ -93,8 +93,8 @@ export default function BlogIndexPage() {
         <div className="bi-chips" role="group" aria-label="Filter posts by tool">
           <span className="eyebrow">Filter</span>
           {tools.map((k) => (
-            <button key={k} type="button" className="bi-chip" data-tool={k} aria-pressed="false" style={tc(BLOG_TOOLS[k])}>
-              <Mark tool={BLOG_TOOLS[k]} className="bi-chip-mark" />
+            <button key={k} type="button" className="bi-chip" data-tool={k} aria-pressed="false" style={toolColour(BLOG_TOOLS[k])}>
+              <ToolMark tool={BLOG_TOOLS[k]} className="bi-chip-mark" />
               {BLOG_TOOLS[k].name}
             </button>
           ))}
@@ -123,7 +123,7 @@ export default function BlogIndexPage() {
                     {list
                       .filter((_, i) => i % 2 === side)
                       .map((p) => (
-                        <Item key={p.slug} post={p} order={index.get(p.slug)!} total={posts.length} />
+                        <PostPrint key={p.slug} post={p} order={index.get(p.slug)!} total={posts.length} thread eager={index.get(p.slug)! < 2} />
                       ))}
                   </div>
                 ))}
@@ -148,63 +148,6 @@ export default function BlogIndexPage() {
   );
 }
 
-function Item({ post: p, order, total }: { post: Post; order: number; total: number }) {
-  const latest = order === 0;
-  const no = total - order;
-  const tool = BLOG_TOOLS[p.tools[0]];
-  const [day, month] = formatPostDate(p.date, "short").split(" ");
-  return (
-    <article className="bi-ti" style={{ ...tc(tool), "--i": order } as CSSProperties} data-tools={p.tools.join(" ")}>
-      <Link href={`/blog/${p.slug}/`} className="bi-piece">
-        <div className="bi-stage">
-          <div className="bi-print" data-cover={`/blog/${p.slug}/cover.svg`}>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={`/blog/${p.slug}/cover.svg`} alt="" width={1200} height={630} loading={order < 2 ? "eager" : "lazy"} decoding="async" />
-            <span className="bi-sheen" />
-            <span className="bi-glare" />
-          </div>
-          <span className="bi-pool" aria-hidden />
-          <span className="bi-die" aria-hidden title={tool.name}>
-            <Mark tool={tool} className="bi-die-mark" />
-          </span>
-          <span className="bi-conn" aria-hidden>
-            <span className="bi-when">
-              <b>{day}</b> {month}
-            </span>
-            <span className="bi-dot" />
-          </span>
-        </div>
-        <div className="bi-cap">
-          <p className="bi-kicker">
-            {latest ? (
-              <span className="bi-no">
-                <span className="bi-lit" />
-                Latest
-              </span>
-            ) : (
-              <span className="bi-no">No. {String(no).padStart(2, "0")}</span>
-            )}
-            <span className="bi-tn">{tool.name}</span>
-            <time dateTime={p.date}>{formatPostDate(p.date, "short")}</time>
-            <span>{p.minutes} min</span>
-          </p>
-          <h3 className="bi-title">{p.title}</h3>
-          <p className="bi-desc">{p.description}</p>
-        </div>
-      </Link>
-    </article>
-  );
-}
-
-function Mark({ tool, className }: { tool: BlogTool; className: string }) {
-  return (
-    <svg viewBox={tool.viewBox} className={className} aria-hidden>
-      <path d={tool.d} />
-    </svg>
-  );
-}
-
-const tc = (tool: BlogTool) => ({ "--tc": tool.color }) as CSSProperties;
 const delay = (i: number) => ({ animationDelay: `${0.15 + i * 0.045}s` }) as CSSProperties;
 
 function letters(text: string, start: number): ReactNode[] {
