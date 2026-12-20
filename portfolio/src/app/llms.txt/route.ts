@@ -38,7 +38,7 @@ ${work
 - [API](${site.url}/api.md): public key-free JSON API, documented as OpenAPI 3.1 at ${site.url}/api/v1/openapi.json.
 - [The room](${site.url}/fun.md): ${pageMeta.fun.description}
 - [Brand system](${site.url}/brand.md): the colour, type, spacing and imagery rules this site is built to.
-- [Blog](https://blog.nordbye.it/): long-form writing on Kubernetes, infrastructure and homelab engineering.
+- [Blog](https://nordbye.it/blog/): long-form writing on Kubernetes, infrastructure and homelab engineering.
 
 ## Certifications
 

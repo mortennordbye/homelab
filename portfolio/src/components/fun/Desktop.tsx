@@ -313,7 +313,7 @@ function FilesApp({
           ) : posts.length === 0 ? (
             <p className="px-4 py-3" style={{ color: UI.dim, fontSize: 13 }}>The blog feed could not be read.</p>
           ) : (
-            posts.map((p) => row(p.url, BookOpen, p.title, p.publishedAt?.slice(0, 10) ?? "blog.nordbye.it", () => open(p.url)))
+            posts.map((p) => row(p.url, BookOpen, p.title, p.publishedAt?.slice(0, 10) ?? "nordbye.it/blog", () => open(p.url)))
           ))}
         {place === "repos" &&
           (repos.length

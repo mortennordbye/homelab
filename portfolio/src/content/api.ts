@@ -255,28 +255,20 @@ export const endpoints: readonly Endpoint[] = [
     operationId: "getBlog",
     path: "/api/v1/blog",
     auth: "public",
-    summary: "Latest five posts from blog.nordbye.it.",
+    summary: "Latest six posts from the blog at nordbye.it/blog.",
     detail:
-      "Parses the Hugo RSS feed and revalidates hourly, which keeps the blog origin from being hit once per request. Returns 502 with the standard error envelope when the feed is unreachable.",
-    caching: "revalidated hourly",
+      "Reads the posts in the site's own content, the same ones the RSS feed at /blog/index.xml carries.",
+    caching: "public, max-age=60",
     curl: "curl -s https://nordbye.it/api/v1/blog",
-    errors: [
-      {
-        status: 502,
-        description:
-          "The blog feed could not be reached, or answered with a non-2xx status.",
-        message: "blog feed unreachable",
-      },
-    ],
     sample: {
-      source: "https://blog.nordbye.it/index.xml",
-      count: 5,
+      source: "https://nordbye.it/blog/index.xml",
+      count: 6,
       posts: [
         {
           title: "Tuning Azure WAF Without Paying Log Analytics Prices",
-          url: "https://blog.nordbye.it/blog/lawless-waf/",
+          url: "https://nordbye.it/blog/lawless-waf/",
           publishedAt: "2026-07-16T00:00:00.000Z",
-          published: "Thu, 16 Jul 2026 00:00:00 +0000",
+          published: "Thu, 16 Jul 2026 00:00:00 GMT",
         },
       ],
     },
@@ -287,9 +279,8 @@ export const endpoints: readonly Endpoint[] = [
         obj({
           title: str,
           url: uri,
-          // Null when the feed item carries no parseable pubDate.
-          publishedAt: { type: ["string", "null"], format: "date-time" },
-          published: { type: ["string", "null"] },
+          publishedAt: { type: "string", format: "date-time" },
+          published: str,
         }),
       ),
     }),
@@ -353,7 +344,7 @@ export const mcp = {
     {
       name: "search_blog",
       short: "posts by topic",
-      description: "Search Morten's blog posts at blog.nordbye.it by title and summary.",
+      description: "Search Morten's blog posts at nordbye.it/blog by title and summary.",
     },
     {
       name: "cluster_status",

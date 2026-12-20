@@ -8,13 +8,11 @@ import { Interactive } from "./interaction";
 /**
  * The blog, as the latest post covers framed together on the wall.
  *
- * Everything comes from `/api/v1/blog`, which reads the Hugo RSS feed including
- * the covers Hugo publishes as `<media:content>`. Write a post and it is on the
+ * Everything comes from `/api/v1/blog`, which reads the posts in
+ * src/content/blog, covers included. Write a post and it is on the
  * wall; there is nothing to update here.
  *
- * The covers are a DOM layer, not textures: they are served from
- * blog.nordbye.it, and a cross-origin texture needs CORS headers the blog does
- * not send. One frame holds all of them so they cost one `Html` layer, and the
+ * The covers are a DOM layer, not textures. One frame holds all of them so they cost one `Html` layer, and the
  * mat between them is painted in that layer, because a transparent gap in a
  * blended layer shows the page behind the canvas rather than the wall.
  */
