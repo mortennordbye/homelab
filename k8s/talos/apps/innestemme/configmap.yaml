@@ -53,6 +53,10 @@ data:
     # Shopping list items under their Norwegian names. Whisper small in Norwegian hears an item again
     # when it is said by itself after an add (about 380 MB in /models/hub, about 0.5 GB of memory).
     norwegian-groceries: true
+    # The same Whisper small, in English, hears a short request said to the assistant again when
+    # Parakeet's words are no request the rules know ("You might." for "Good night."). A request
+    # both hear differently gets "Sorry, I didn't get that." and not the chat model.
+    hear-again: true
     # "Party mode": every Hue light follows the music through the bridge's Entertainment API.
     hue-bridge: 10.3.10.16
     # No llm-url: the rules take every skill. Open talk they do not understand ("How are you
