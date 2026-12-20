@@ -7,7 +7,8 @@ import { Button } from "@/components/primitives/Button";
 import { StackTiles } from "@/components/work/StackTiles";
 import { postComponents } from "@/components/blog/post-components";
 import { postMdxOptions } from "@/lib/post-mdx";
-import { formatPostDate, getAllPosts, getPostBySlug, topicTags } from "@/lib/posts";
+import { formatPostDate, getAllPosts, getPostBySlug, getRelatedPosts, topicTags } from "@/lib/posts";
+import { PostPrintGrid } from "@/components/blog/PostPrint";
 import { getWorkBySlug } from "@/lib/work";
 import { site } from "@/content/site";
 import { ArrowLeft } from "@/components/icons";
@@ -47,6 +48,7 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
   const { slug } = await params;
   const p = getPostBySlug(slug);
   if (!p) notFound();
+  const related = getRelatedPosts(p.slug);
   const topics = topicTags(p.tags);
 
   const postJsonLd = {
@@ -149,6 +151,24 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
           </a>
         </p>
       </Section>
+      {related.length > 0 && (
+        <Section
+          heading="More from the blog."
+          description="Posts that share a tool with this one come first."
+          align="between"
+          className="section-rule"
+          cta={
+            <Link
+              href="/blog/"
+              className="focus-ring text-fg underline decoration-copper underline-offset-[5px] transition-colors hover:text-copper"
+            >
+              All posts
+            </Link>
+          }
+        >
+          <PostPrintGrid posts={related} all={getAllPosts()} />
+        </Section>
+      )}
     </main>
   );
 }

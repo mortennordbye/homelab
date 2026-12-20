@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { Section } from "@/components/primitives/Section";
-import { Reveal } from "@/components/primitives/Reveal";
-import { PostPrint } from "@/components/blog/PostPrint";
+import { PostPrintGrid } from "@/components/blog/PostPrint";
 import { getAllPosts } from "@/lib/posts";
 
 /**
@@ -31,13 +30,7 @@ export function LatestWriting() {
         </Link>
       }
     >
-      <ul className="bi-grid grid gap-12 md:grid-cols-3 md:gap-10">
-        {posts.map((p, i) => (
-          <Reveal key={p.slug} delay={i * 0.08} as="li">
-            <PostPrint post={p} order={i} total={all.length} />
-          </Reveal>
-        ))}
-      </ul>
+      <PostPrintGrid posts={posts} all={all} />
     </Section>
   );
 }

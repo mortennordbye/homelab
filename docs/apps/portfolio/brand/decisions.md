@@ -640,6 +640,10 @@ the one action that matters on a screen. The toggles are brass.
 
 ## Logbook
 
+**2026-12-20, end of post.** A post ends with "More from the blog": three still prints,
+the posts that share the most tools first, then the newest (`getRelatedPosts`). The tool
+colour exception extends to this block. The post itself stays a sheet and follows §2.
+
 **2026-12-20, last.** The blog must not be hard to find, so two things change. The
 Blog section moves to just after Work, and the nav follows the page order: About,
 Resume, Work, Blog, Infrastructure, Room. This is the one change to the section

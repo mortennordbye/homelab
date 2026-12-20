@@ -53,6 +53,19 @@ export function getPostsAbout(workSlug: string): Post[] {
   return getAllPosts().filter((p) => p.draws_on?.includes(workSlug));
 }
 
+/** Up to `n` other published posts: the most shared tools first, then the newest. */
+export function getRelatedPosts(slug: string, n = 3): Post[] {
+  const all = getAllPosts();
+  const self = all.find((p) => p.slug === slug);
+  if (!self) return [];
+  const shared = (p: Post) => p.tools.filter((t) => self.tools.includes(t)).length;
+  // A stable sort over a newest-first list keeps the newest first within a tie.
+  return all
+    .filter((p) => p.slug !== slug)
+    .sort((a, b) => shared(b) - shared(a))
+    .slice(0, n);
+}
+
 export function getPostBySlug(slug: string): Post | undefined {
   return getAllPosts().find((p) => p.slug === slug);
 }

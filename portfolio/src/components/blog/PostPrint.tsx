@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Reveal } from "@/components/primitives/Reveal";
 import type { CSSProperties } from "react";
 import { BLOG_TOOLS, type BlogTool } from "@/content/blog-tools";
 import { formatPostDate, type Post } from "@/lib/posts";
@@ -77,3 +78,16 @@ export function ToolMark({ tool, className }: { tool: BlogTool; className: strin
 }
 
 export const toolColour = (tool: BlogTool) => ({ "--tc": tool.color }) as CSSProperties;
+
+/** Still prints in a row of up to three; `all` gives each its number on /blog. */
+export function PostPrintGrid({ posts, all }: { posts: Post[]; all: Post[] }) {
+  return (
+    <ul className="bi-grid grid gap-12 md:grid-cols-3 md:gap-10">
+      {posts.map((p, i) => (
+        <Reveal key={p.slug} delay={i * 0.08} as="li">
+          <PostPrint post={p} order={all.indexOf(p)} total={all.length} />
+        </Reveal>
+      ))}
+    </ul>
+  );
+}
