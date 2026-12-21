@@ -4,18 +4,25 @@ import { Fragment } from "react";
 import { pinnedRepos } from "@/content/repos";
 import { site } from "@/content/site";
 import { useRepos } from "@/components/fun/feed";
+import type { Dict, Lang } from "@/lib/i18n";
+
+const text: Dict<{ openSource: string; star: string; stars: string; locale: string }> = {
+  en: { openSource: "open source", star: "star", stars: "stars", locale: "en" },
+  no: { openSource: "åpen kildekode", star: "stjerne", stars: "stjerner", locale: "nb" },
+};
 
 /**
  * The pinned repositories with their live star counts, in the same mono
  * treatment as `FooterStamp` (docs/apps/portfolio/brand/decisions.md §12).
  * A count the API could not fetch is left out rather than guessed.
  */
-export function RepoStamp() {
+export function RepoStamp({ lang = "en" }: { lang?: Lang }) {
+  const t = text[lang];
   const stars = new Map(useRepos().map((r) => [r.name.toLowerCase(), r.stars]));
 
   return (
     <p className="flex flex-wrap gap-x-2 gap-y-1 font-mono text-xs text-fg-3">
-      <span>open source</span>
+      <span>{t.openSource}</span>
       {pinnedRepos.map((name) => {
         const count = stars.get(name.toLowerCase());
         return (
@@ -33,7 +40,7 @@ export function RepoStamp() {
               {count !== undefined && (
                 <>
                   {" "}
-                  <span className="text-fg-2">{count.toLocaleString("en")}</span> {count === 1 ? "star" : "stars"}
+                  <span className="text-fg-2">{count.toLocaleString(t.locale)}</span> {count === 1 ? t.star : t.stars}
                 </>
               )}
             </span>

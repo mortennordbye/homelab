@@ -1,0 +1,25 @@
+---
+title: "Rotårsaksanalyse av thread-pool starvation i .NET"
+slug: "dotnet-thread-pool-rca"
+kind: "professional"
+client: "Konfidensiell storkunde"
+role: "Engineer"
+period: "2026"
+summary: "Jeg fant årsaken til en feil som gikk igjen i produksjon i en .NET-applikasjon: thread-pool starvation når mange synkrone kall kom samtidig. Jeg satte sammen komponentene til kunden i et eget testoppsett og fant mønsteret som fylte opp thread-poolen."
+stack:
+  - ".NET"
+  - "AKS"
+  - "Kubernetes"
+  - "Observability"
+outcomes:
+  - "Jeg gjenskapte feilen fra produksjon i et isolert testoppsett bygget av komponentene til kunden."
+  - "Jeg fant rotårsaken: for mange synkrone kall, som fylte opp thread-poolen ved lasttopper."
+  - "Hill Climbing-flagget ble satt i .NET-runtimen, slik at algoritmen som skalerer poolen, kunne reagere raskt ved lasttopper."
+  - "Utviklerne hos kunden skrev om de synkrone kallene til async, og jeg gikk gjennom endringene. Det fjernet kilden til metningen."
+  - "Applikasjonen har vært stabil siden."
+cover: "/images/work/dotnet-thread-pool-rca/front.webp"
+featured: false
+order: 9
+---
+
+{/* Norwegian body: step 2 */}

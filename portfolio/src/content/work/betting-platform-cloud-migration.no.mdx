@@ -1,0 +1,32 @@
+---
+title: "Migrering til AKS i Azure for en stor virksomhet"
+slug: "betting-platform-cloud-migration"
+kind: "professional"
+client: "Konfidensiell storkunde"
+role: "Cloud Engineer, fungerende arkitekt"
+period: "jan 2026–aug 2026"
+summary: "Jeg migrerte en .NET-portefølje på 30 tjenester fra Windows hos Orange til AKS i Azure, tok over arkitektansvaret på Orange-siden midt i prosjektet og ledet overleveringen til Managed Services."
+stack:
+  - "Azure"
+  - "AKS"
+  - "Terraform"
+  - "ArgoCD"
+  - "Helm"
+  - "Front Door + WAF"
+  - "vWAN"
+  - "ExpressRoute"
+  - "Azure Monitor"
+  - "Managed Grafana"
+  - "Traefik"
+outcomes:
+  - "Rundt 30 mikrotjenester ble migrert til AKS én og én, og hver forgjenger sto til etterfølgeren var verifisert i produksjon. Vi valgte tjeneste for tjeneste fordi produksjonen når over 33 millioner forespørsler i døgnet på store spilledager, og en samlet overgang på én gang var en risiko kunden ikke kunne ta."
+  - "Jeg bygde en komplett overvåkingsstack fra bunnen av på Azure Monitor Workspace, Log Analytics Workspaces og Managed Grafana, med alle varsler skrevet som Terraform-kode etter AMBA-baselinen."
+  - "Jeg bidro upstream til Traefik med støtte for flere sertifikater per listener i Gateway API. Endringen ble merget og kom med i v3.7.0, og den erstattet en omvei kunden hadde kjørt med én listener per sertifikat i NGINX-stil."
+  - "En plan for katastrofegjenoppretting ved feil i en hel region, der alt rulles ut på nytt fra kode, med KEDA og cluster-autoscaler tilpasset lastprofilen til kunden."
+  - "Produksjonen ble flyttet tjeneste for tjeneste i rundt 25 vinduer fra slutten av januar til 19. februar 2026, med ett planlagt vindu med nedetid og uten at noen tjeneste måtte rulles tilbake."
+cover: "/images/work/betting-platform-cloud-migration/front.webp"
+featured: true
+order: 4
+---
+
+{/* Norwegian body: step 2 */}

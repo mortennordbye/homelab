@@ -10,6 +10,7 @@ import { OAK } from "@/components/materials/oak";
 import { FirstFrame } from "@/components/scene/FirstFrame";
 import type { NodeState } from "@/content/hardware";
 import { HOSTS } from "@/content/hardware";
+import type { Dict, Lang } from "@/lib/i18n";
 
 /**
  * The homelab as it actually stands: a BESTÅ at its real 180 x 42 x 38 with
@@ -171,14 +172,18 @@ function plateMaterial(text: string) {
 /** Each bay carries its own name, which is the shelf's move: the split between
     network, storage and compute becomes a property of the object rather than
     something you operate a control to discover. */
-const BAY_LABELS = ["network", "storage", "compute"];
+const BAY_LABELS: Dict<string[]> = {
+  en: ["network", "storage", "compute"],
+  no: ["nettverk", "lagring", "regnekraft"],
+};
 
-function BayPlates() {
-  const mats = useMemo(() => BAY_LABELS.map(plateMaterial), []);
+function BayPlates({ lang }: { lang: Lang }) {
+  const labels = BAY_LABELS[lang];
+  const mats = useMemo(() => labels.map(plateMaterial), [labels]);
   return (
     <>
       {mats.map((m, i) => (
-        <mesh key={BAY_LABELS[i]} position={[BAY_X[i], FLOOR + 0.30, BENCH_D / 2 + 0.04]}>
+        <mesh key={labels[i]} position={[BAY_X[i], FLOOR + 0.30, BENCH_D / 2 + 0.04]}>
           <planeGeometry args={[4.0, 0.5]} />
           <primitive object={m} attach="material" />
         </mesh>
@@ -904,7 +909,7 @@ const AT: Record<string, [number, number, number]> = {
   ),
 };
 
-function Estate({ feed, pick }: { feed: Feed; pick: Pick }) {
+function Estate({ lang, feed, pick }: { lang: Lang; feed: Feed; pick: Pick }) {
   const lit = pick.selected ? AT[pick.selected] : undefined;
 
   return (
@@ -926,7 +931,7 @@ function Estate({ feed, pick }: { feed: Feed; pick: Pick }) {
       </mesh>
 
       <Bench />
-      <BayPlates />
+      <BayPlates lang={lang} />
 
       {/* The picking lamp. It stands above and just in front of whatever is
           selected and goes out when nothing is, which with the rig at half
@@ -1132,7 +1137,8 @@ function Breath() {
   return null;
 }
 
-export default function BenchScene({ feed, selected, onSelect, onReady }: {
+export default function BenchScene({ lang, feed, selected, onSelect, onReady }: {
+  lang: Lang;
   feed: Feed;
   selected: string | null;
   onSelect: (id: string) => void;
@@ -1158,7 +1164,7 @@ export default function BenchScene({ feed, selected, onSelect, onReady }: {
         <Lights dim={selected !== null} />
         <Framing />
         <Breath />
-        <Estate feed={feed} pick={pick} />
+        <Estate lang={lang} feed={feed} pick={pick} />
         <FirstFrame onReady={onReady} />
       </Suspense>
     </Canvas>
