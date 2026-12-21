@@ -1,0 +1,793 @@
+---
+title: "Kom raskt i gang med Kubernetes"
+slug: "kubernetes-quick-start"
+description: "En hurtigstart i Kubernetes for nybegynnere. De viktigste objektene, hvordan pods, deployments og services henger sammen, og de første kommandoene som får en app til å kjøre."
+date: "2026-01-21"
+tags: ["kubernetes","tutorial","beginner","homelab"]
+cover: "/blog/kubernetes-quick-start/featured.png"
+tools: [kubernetes]
+---
+
+<Img src="/blog/images/kubernetes-logo.png" alt="Kubernetes" title="Kubernetes-logo" width="30%" />
+
+Folk spør meg stadig om det samme. "Hvordan kommer jeg i gang med Kubernetes?" Og ærlig talt har jeg aldri hatt et godt svar å sende dem. Så jeg skrev dette innlegget.
+
+_Er du ute etter produksjonsklare konfigurasjoner, kan du ta en titt i [Homelab-repoet mitt](https://github.com/mortennordbye/Homelab). Der kjører jeg et komplett K8s-cluster på Talos med Argo CD, overvåking og mer. Eller la være. Jeg er ikke sjefen din._
+
+## Hva er Kubernetes? (30-sekundersversjonen)
+
+Kubernetes (K8s) er Googles gave til menneskeheten. Eller straff, kommer an på hvem du spør. Det er en plattform for container-orkestrering som tar Docker-containerne dine og kjører dem i stor skala. Du sier hva du vil ha, og den tar seg av resten.
+
+Noen ganger virker det til og med på første forsøk.
+
+Satt litt på spissen ser det slik ut.
+
+**Docker** = én container på laptopen din
+
+**Kubernetes** = hundrevis av containere fordelt på flere servere, med automatisk omstart, lastbalansering og utrulling uten nedetid
+
+<Img src="/blog/images/kubernetes-architecture.svg" alt="Kubernetes-arkitektur" title="Kubernetes-komponenter" width="70%" />
+
+Er det overkill for sideprosjektet ditt? Helt klart.
+
+Kommer du til å bruke det likevel? Selvfølgelig gjør du det.
+
+Det er derfor vi er her.
+
+## Forutsetninger
+
+Før vi starter, trenger du dette.
+
+1. **Docker** (Docker Desktop eller Docker Engine)
+2. **kind** (Kubernetes in Docker)
+3. **kubectl** (kommandolinjeverktøyet til Kubernetes)
+4. En terminal og en teksteditor
+5. 30 minutter og toleranse for YAML
+
+Det er alt. Ingen skykonto, ikke noe kredittkort, ikke noe "gratisnivå som utløper om 12 måneder". Vi kjører alt lokalt, for vi liker det gratis, ikke sant?
+
+## Installer verktøyene
+
+Installer verktøyene etter den offisielle dokumentasjonen.
+
+- Docker lastes ned [her](https://www.docker.com/products/docker-desktop/)
+- kind har en [installasjonsguide](https://kind.sigs.k8s.io/docs/user/quick-start/#installation)
+- kubectl har også en [installasjonsguide](https://kubernetes.io/docs/tasks/tools/)
+
+Når alle tre er installert, er du klar til å lage et cluster.
+
+## Lag et Kind-cluster
+
+Vi lager et cluster med portmapping satt opp, så NodePort-services virker som de skal. Lag en fil som heter `kind-config.yaml`.
+
+```yaml
+# kind-config.yaml
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+nodes:
+  - role: control-plane
+    extraPortMappings:
+      - containerPort: 30080
+        hostPort: 8080
+        protocol: TCP
+```
+
+Dette mapper port 30080 inne i clusteret til port 8080 på localhost. Det bruker vi senere i nettverksdemoene.
+
+Lag clusteret.
+
+```bash
+kind create cluster --name quickstart --config kind-config.yaml
+```
+
+Dette tar 1 til 2 minutter. Kind laster ned et node-image for Kubernetes og kjører det som en Docker-container.
+
+Sjekk at det kjører.
+
+```bash
+kubectl cluster-info --context kind-quickstart
+```
+
+Du skal se noe om et Kubernetes control plane. Gjør du det, gratulerer. Du kjører Kubernetes.
+
+## Det grunnleggende
+
+Kubernetes bruker YAML-filer til å beskrive hva du vil kjøre. Dette er hovedobjektene du kommer til å bruke.
+
+**Pods** er den minste enheten. En pod har som regel én container.
+
+**Deployments** styrer flere like pods. De tar seg av skalering og oppdateringer.
+
+**Services** tar seg av nettverk mellom pods og trafikk utenfra.
+
+**Namespaces** er en logisk inndeling som holder orden på ressursene.
+
+Du starter med Deployments og Services. Namespaces og nettverk går vi gjennom i detalj lenger ned.
+
+### Kort om YAML og JSON
+
+Internt lagrer Kubernetes alt som JSON. Men YAML er måten vi mennesker jobber med det på, fordi det er lettere å lese og mindre ordrikt. Når du kjører `kubectl apply -f deployment.yaml`, gjør kubectl om YAML-en til JSON før den sendes til API-serveren.
+
+Du kan faktisk bruke JSON om du vil (`kubectl apply -f deployment.json`), men det gjør ingen. YAML er konge i Kubernetes-verdenen.
+
+## Deklarativt og imperativt
+
+Før vi ruller ut noe som helst, må du forstå hvordan Kubernetes fungerer. Du kan jobbe med det på to måter.
+
+### Deklarativt (den riktige måten)
+
+```bash
+kubectl apply -f deployment.yaml
+```
+
+Du skriver YAML-filer som beskriver hva du vil ha (ønsket tilstand). Kubernetes finner ut hvordan det kommer dit. Det kan gjentas, det ligger i versjonskontroll, og det er slik produksjonssystemer fungerer.
+
+### Imperativt (kjapt og slurvete)
+
+```bash
+kubectl create deployment whoami --image=ghcr.io/traefik/whoami:v1.11 --replicas=3
+kubectl scale deployment whoami --replicas=5
+kubectl delete deployment whoami
+```
+
+Du sier til Kubernetes hva det skal gjøre, med kommandoer. Raskt når du tester, men det kan ikke gjentas, og du mister oversikten over hva du har gjort.
+
+### Det beste fra begge verdener
+
+Gidder du ikke skrive YAML fra bunnen av? Bruk `--dry-run=client -o yaml` for å generere den.
+
+```bash
+kubectl create deployment whoami --image=ghcr.io/traefik/whoami:v1.11 --replicas=3 --dry-run=client -o yaml > whoami-deployment.yaml
+```
+
+Dette lager YAML-filen uten å rulle ut noe. Åpne den, sjekk at den ser riktig ut, og kjør så `kubectl apply -f whoami-deployment.yaml`.
+
+Vi bruker den deklarative måten i denne guiden. Hold deg til den for alt som betyr noe.
+
+## Rull ut din første applikasjon
+
+Vi ruller ut `whoami`, en liten webtjeneste som svarer med informasjon om poden som tar imot forespørselen din. Perfekt når du lærer, for du ser bokstavelig talt at ulike pods svarer når du skalerer. Visuell tilbakemelding er alt.
+
+Lag en fil som heter `whoami-deployment.yaml`.
+
+```yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: whoami-deployment
+  labels:
+    app: whoami
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: whoami
+  template:
+    metadata:
+      labels:
+        app: whoami
+    spec:
+      containers:
+        - name: whoami
+          image: ghcr.io/traefik/whoami:v1.11
+          ports:
+            - containerPort: 80
+```
+
+Dette lager en Deployment som heter `whoami-deployment`. Den kjører 3 kopier (replicas) av whoami-containeren og eksponerer port 80 i hver container.
+
+Rull den ut.
+
+```bash
+kubectl apply -f whoami-deployment.yaml
+```
+
+Sjekk om den kjører.
+
+```bash
+kubectl get pods
+```
+
+Du skal se 3 pods med navn som `whoami-deployment-xxxxx-xxxxx`. Etter noen sekunder skal alle vise `STATUS: Running`.
+
+Flott! Podene dine kjører. Men de er isolert inne i clusteret. Det fikser vi nå.
+
+## Eksponer den med en Service
+
+whoami-podene kjører, men du kommer ikke til dem ennå. Services gir nettverk og lastbalansering.
+
+Lag `whoami-service.yaml`.
+
+```yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: whoami-service
+spec:
+  selector:
+    app: whoami
+  ports:
+    - protocol: TCP
+      port: 80
+      targetPort: 80
+```
+
+Dette lager en ClusterIP-Service (standardtypen) som sender trafikk til alle pods med labelen `app: whoami`. Servicen kan bare nås fra innsiden av clusteret.
+
+Rull den ut.
+
+```bash
+kubectl apply -f whoami-service.yaml
+```
+
+Sjekk servicen.
+
+```bash
+kubectl get service whoami-service
+```
+
+For å nå den fra laptopen bruker du port-forwarding.
+
+```bash
+kubectl port-forward service/whoami-service 8080:80
+```
+
+La den terminalen kjøre, og åpne `http://localhost:8080` i nettleseren. Du skal se noe slikt.
+
+```text
+Hostname: whoami-deployment-7d8f9c5b4-x9k2l
+IP: 127.0.0.1
+IP: ::1
+IP: 10.244.0.5
+RemoteAddr: 10.244.0.1:42568
+GET / HTTP/1.1
+Host: localhost:8080
+...
+```
+
+Nå kommer det morsomme. Last siden på nytt noen ganger. Ser du at `Hostname` endrer seg? Det er Kubernetes som lastbalanserer mellom de 3 podene dine. Hver gang kan du treffe en ny pod. Det er akkurat dette du vil se, for det beviser at lastbalanseringen virker.
+
+Et ord om Service-typer. Vi brukte `ClusterIP` (standardtypen), som bare virker inne i clusteret. Vil du eksponere services ordentlig? Se avsnittet "Kubernetes-nettverk i dybden" lenger ned.
+
+Gratulerer. Du har nettopp rullet ut en lastbalansert applikasjon til Kubernetes og kan se med egne øyne at den virker.
+
+Trykk `Ctrl+C` i terminalen med port-forward når du er klar til å gå videre.
+
+## Skaler opp og ned
+
+Vil du ha flere replicas? Enkelt.
+
+```bash
+kubectl scale deployment whoami-deployment --replicas=5
+```
+
+Se dem starte.
+
+```bash
+kubectl get pods -w
+```
+
+Trykk `Ctrl+C` for å slutte å følge med.
+
+Last `http://localhost:8080` på nytt en haug ganger (sjekk at port-forward fortsatt kjører). Du ser 5 ulike vertsnavn gå på rundgang. Visuelt bevis på skalering.
+
+Skaler ned igjen.
+
+```bash
+kubectl scale deployment whoami-deployment --replicas=2
+```
+
+Kubernetes avslutter de ekstra podene automatisk. Servicen virker hele tiden.
+
+Last siden på nytt. Nå ser du bare 2 vertsnavn.
+
+## Oppdater applikasjonen
+
+Nå bytter vi versjon på whoami. Åpne `whoami-deployment.yaml` i vim.
+
+```bash
+vim whoami-deployment.yaml
+```
+
+Bytt image-versjon.
+
+```yaml
+# Change this line:
+image: ghcr.io/traefik/whoami:v1.11
+# To this:
+image: ghcr.io/traefik/whoami:v1.10
+```
+
+Lagre og avslutt (`:wq`).
+
+Rull ut endringen.
+
+```bash
+kubectl apply -f whoami-deployment.yaml
+```
+
+Kubernetes gjør en rullerende oppdatering. Den starter nye pods med det nye imaget, venter til de er klare og avslutter så de gamle. Null nedetid.
+
+Sjekk status på utrullingen.
+
+```bash
+kubectl rollout status deployment/whoami-deployment
+```
+
+Fortsett å laste `http://localhost:8080` på nytt mens utrullingen pågår. Legger du merke til at du aldri får en feil?
+
+Det er utrulling uten nedetid i praksis. Vel, i teorien. Helsesjekkene må være riktig satt opp for at det faktisk skal virke i produksjon, men ideen er der.
+
+Det er styrken i Kubernetes. Deklarative oppdateringer. Du endrer YAML-en og kjører apply.
+
+## Forstå namespaces
+
+Nå som du har rullet ut og oppdatert applikasjoner, ser vi på hvordan du organiserer dem med namespaces.
+
+Namespaces er måten Kubernetes deler opp ressursene i et cluster på. Se på dem som virtuelle cluster inne i det fysiske clusteret. Flere team eller applikasjoner kan dele samme cluster uten å tråkke hverandre på tærne.
+
+### Hvorfor bruke namespaces?
+
+- **Isolasjon** gjør at ressurser i ett namespace ikke kan forstyrre et annet ved et uhell
+- **Organisering** samler ressurser som hører sammen (alle bloggkomponentene i namespacet `blog`)
+- **Tilgangsstyring** lar deg bruke ulike RBAC-policyer per namespace
+- **Ressurskvoter** begrenser CPU og minne per namespace, så én app ikke sluker alt
+
+### Se eksisterende namespaces
+
+```bash
+kubectl get namespaces
+```
+
+Du ser systemnamespaces som `kube-system` (Kubernetes' egne interne deler), `kube-public` (lesbart for alle) og `default` (der tingene dine havner hvis du ikke sier noe annet).
+
+### Lag et namespace
+
+```bash
+kubectl create namespace demo
+```
+
+Eller på den deklarative måten.
+
+```yaml
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: demo
+```
+
+Lagre som `namespace.yaml` og kjør `kubectl apply -f namespace.yaml`.
+
+### Rull ut til et bestemt namespace
+
+Legg til `namespace: demo` i metadataen til ressursen.
+
+```yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: whoami-deployment
+  namespace: demo # This line
+  labels:
+    app: whoami
+```
+
+Eller bruk flagget `-n`.
+
+```bash
+kubectl apply -f whoami-deployment.yaml -n demo
+kubectl get pods -n demo
+```
+
+### Sett standard-namespace for konteksten din
+
+Lei av å skrive `-n demo` hver gang?
+
+```bash
+kubectl config set-context --current --namespace=demo
+```
+
+Nå bruker alle kommandoer `demo` som standard. Bytt tilbake til `default` når du vil.
+
+```bash
+kubectl config set-context --current --namespace=default
+```
+
+### Når du bør bruke namespaces
+
+- Flere miljøer i ett cluster (dev, staging, prod)
+- Flere team som deler et cluster
+- For å skille ulike applikasjoner fra hverandre
+- For å bruke ressurskvoter eller network policies
+
+### Når du IKKE bør bruke namespaces
+
+- Når du lærer Kubernetes for første gang (hold deg til `default`)
+- I små homelaber med én bruker og 3 til 4 apper
+- Når ressurser må snakke sammen på tvers av grensene (namespaces gjør nettverket mer komplisert)
+
+I denne guiden holdt vi oss til namespacet `default`. Men i produksjon ville du helt klart brukt namespaces til å organisere workloadene dine.
+
+## Kubernetes-nettverk i dybden
+
+Nå ser vi på hvordan nettverk faktisk fungerer i Kubernetes. Det er her de fleste nybegynnere går seg vill, og her produksjonsoppsett varierer voldsomt.
+
+### De tre Service-typene
+
+Kubernetes har tre hovedmåter å eksponere applikasjonene dine på.
+
+**1. ClusterIP (standard)**
+
+Det er denne vi brukte for `whoami-service` tidligere. Den kan bare nås inne i clusteret.
+
+**Når du bruker den**
+
+- Interne tjenester (databaser, meldingskøer)
+- Backend-API-er som andre tjenester kaller
+- Alt som ikke skal eksponeres utenfor
+
+**Slik når du den**
+
+- Fra andre pods via `http://whoami-service:80`
+- Fra laptopen med `kubectl port-forward` (bare i utvikling)
+- Via en Ingress controller (produksjon)
+
+**2. NodePort**
+
+Eksponerer servicen på en fast port på IP-en til hver node.
+
+```yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: whoami-nodeport
+spec:
+  type: NodePort
+  selector:
+    app: whoami
+  ports:
+    - port: 80
+      targetPort: 80
+      nodePort: 30080 # Optional: auto-assigned if omitted (range 30000-32767)
+```
+
+**Når du bruker den**
+
+- Raske demoer
+- Bare metal-cluster uten lastbalanserer
+- Når du vil nå nodene direkte
+
+**Ulemper**
+
+- Høye portnumre (området 30000-32767)
+- Eksponerer servicen på hver eneste node
+- Ingen automatisk lastbalansering mellom nodene
+- Ikke anbefalt i produksjon
+
+**3. LoadBalancer**
+
+Lager en ekstern lastbalanserer (hvis miljøet ditt støtter det).
+
+```yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: whoami-lb
+spec:
+  type: LoadBalancer
+  selector:
+    app: whoami
+  ports:
+    - port: 80
+      targetPort: 80
+```
+
+**Når du bruker den**
+
+- Produksjonstjenester som må nås utenfra
+- Når du trenger en stabil ekstern IP
+- I skyen, eller på bare metal med MetalLB eller Cilium LB
+
+### Nettverk i ulike miljøer
+
+#### Kind-cluster (lokal utvikling)
+
+Kind kjører Kubernetes inne i Docker-containere på laptopen din. Nettverket er begrenset.
+
+**LoadBalancer-services virker ikke** som standard. `EXTERNAL-IP` blir stående som `<pending>` for alltid.
+
+```bash
+$ kubectl get service whoami-lb
+NAME        TYPE           CLUSTER-IP      EXTERNAL-IP   PORT(S)
+whoami-lb   LoadBalancer   10.96.100.200   <pending>     80:31234/TCP
+```
+
+Du kan nå den via NodePort (`31234` over). Husker du at vi satte opp portmapping da vi lagde clusteret? Det er derfor dette virker. Du når NodePort 30080 på `http://localhost:8080`.
+
+**Beste praksis for kind**
+
+- Bruk `kubectl port-forward` til raske tester
+- Eller installer [Traefik](https://doc.traefik.io/traefik/providers/kubernetes-ingress/) for et mer realistisk oppsett
+
+#### Skyleverandører (AWS, GCP, Azure)
+
+Skyleverandørene har innebygd støtte for LoadBalancer. Når du lager en `LoadBalancer`-service, skjer dette.
+
+1. Kubernetes snakker med API-et til skyleverandøren
+2. Skyen setter opp en ekte lastbalanserer (AWS ELB, GCP Load Balancer, Azure LB)
+3. Den eksterne IP-en tildeles automatisk
+4. Trafikken går fra internett via lastbalansereren i skyen til nodene og videre til podene
+
+```bash
+$ kubectl get service whoami-lb
+NAME        TYPE           EXTERNAL-IP       PORT(S)
+whoami-lb   LoadBalancer   35.123.45.67      80:31234/TCP
+```
+
+**Kostnader.** En lastbalanserer i skyen koster 15 til 30 dollar i måneden, per stykk. Ikke lag dusinvis av LoadBalancer-services. Bruk heller en Ingress controller (én LB, mange tjenester).
+
+#### Selvhostet / bare metal (MetalLB)
+
+[MetalLB](https://metallb.universe.tf/) gir deg LoadBalancer-services på bare metal-cluster.
+
+**Slik fungerer det**
+
+1. Du setter opp MetalLB med en pool av IP-adresser
+2. Når du lager en LoadBalancer-service, tildeler MetalLB en IP fra poolen
+3. MetalLB annonserer IP-en via Layer 2 (ARP) eller BGP
+4. Trafikk til den IP-en når clusteret ditt
+
+**Installer MetalLB**
+
+```bash
+kubectl apply -f https://raw.githubusercontent.com/metallb/metallb/v0.14.9/config/manifests/metallb-native.yaml
+```
+
+**Sett opp IP-poolen** (tilpass den til nettverket ditt)
+
+```yaml
+apiVersion: metallb.io/v1beta1
+kind: IPAddressPool
+metadata:
+  name: homelab-pool
+  namespace: metallb-system
+spec:
+  addresses:
+    - 192.168.1.240-192.168.1.250 # 11 IPs for services
+---
+apiVersion: metallb.io/v1beta1
+kind: L2Advertisement
+metadata:
+  name: homelab-l2
+  namespace: metallb-system
+spec:
+  ipAddressPools:
+    - homelab-pool
+```
+
+Nå får LoadBalancer-services ekte IP-er.
+
+```bash
+$ kubectl get service whoami-lb
+NAME        TYPE           EXTERNAL-IP     PORT(S)
+whoami-lb   LoadBalancer   192.168.1.240   80:31234/TCP
+```
+
+Du når den direkte på `http://192.168.1.240`.
+
+**Når du bruker MetalLB**
+
+- I en homelab eller et cluster on-premise
+- Når du styrer nettverket selv
+- Layer 2-modus (enkelt) eller BGP-modus (avansert)
+
+#### Selvhostet med Cilium (mitt oppsett)
+
+[Cilium](https://cilium.io/) er en CNI av den nye generasjonen med innebygd lastbalansering via eBPF.
+
+Jeg bruker Cilium LB i homelaben. Den er raskere enn MetalLB (ingen overhead fra iptables) og spiller sammen med [Gateway API](https://gateway-api.sigs.k8s.io/) for moderne HTTP-ruting.
+
+**Cilium LB-konfigurasjon**
+
+```yaml
+apiVersion: cilium.io/v2alpha1
+kind: CiliumLoadBalancerIPPool
+metadata:
+  name: homelab-pool
+spec:
+  cidrs:
+    - cidr: 192.168.1.240/28 # 16 IPs
+```
+
+Hele konfigurasjonen ligger i [Cilium-oppsettet mitt](https://github.com/mortennordbye/Homelab/tree/main/k8s/talos/infra/cilium).
+
+**Hvorfor Cilium framfor MetalLB**
+
+- Bedre ytelse (eBPF mot iptables)
+- Innebygd støtte for Gateway API
+- Innebygde [network policies](/no/blog/cilium-network-policy-rollout/)
+- Observability med Hubble
+
+**Ulempen** er at det er mer komplisert å sette opp og feilsøke.
+
+### Ingress controllers (den riktige måten™)
+
+Å lage en LoadBalancer-service for hver app er sløsing (kostnader i skyen) eller bruker opp IP-er (bare metal). Bruk heller en Ingress controller.
+
+**Merk.** Kubernetes beveger seg bort fra tradisjonell Ingress og over til [Gateway API](https://gateway-api.sigs.k8s.io/), som gir mer fleksibilitet og et bedre rollebasert design. Gateway API er framtiden, og jeg har skrevet om [en migrering til Traefik og Gateway API uten nedetid](/no/blog/surviving-nginx-eol/) hvis du vil se hvordan det går i praksis. Foreløpig er tradisjonell Ingress fortsatt mye brukt og helt greit å lære med.
+
+**Slik fungerer det**
+
+1. Rull ut én Ingress controller (Traefik, Cilium Gateway)
+2. Lag én LoadBalancer-service for controlleren
+3. Lag Ingress-ressurser for hver app
+4. Controlleren ruter trafikk etter vertsnavn og stier
+
+Trafikkflyten er `Internet → LB → Ingress Controller → Service → Pods`.
+
+**Eksempel på Ingress (Traefik)**
+
+```yaml
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: whoami-ingress
+spec:
+  ingressClassName: traefik
+  rules:
+    - host: whoami.example.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: whoami-service
+                port:
+                  number: 80
+```
+
+Nå går `http://whoami.example.com` til `whoami-service` uten at den trenger sin egen LoadBalancer.
+
+**Populære valg**
+
+- [Traefik](https://doc.traefik.io/traefik/) har auto-discovery og innebygd Let's Encrypt, og støtter både Ingress og Gateway API ([min konfigurasjon](https://github.com/mortennordbye/Homelab/tree/main/k8s/talos/infra/traefik))
+- [Cilium Gateway API](https://docs.cilium.io/en/latest/network/servicemesh/gateway-api/) er en moderne implementasjon av Gateway API, drevet av eBPF
+
+### Kort oppsummert
+
+Start med ClusterIP og port-forwarding. Legg til en Ingress controller når du trenger vertsnavn. Legg til MetalLB eller Cilium når du går over til bare metal. Ikke overtenk det. ClusterIP tar deg 90 % av veien.
+
+## Feilsøk når ting går i stykker
+
+Det kommer til å skje. Ikke om, men når.
+
+Kubernetes har et eget talent for å feile på kreative måter. Her er verktøykassa for feilsøking.
+
+- Sjekk status på podene med `kubectl get pods`
+- Se hvorfor en pod feilet med `kubectl describe pod <pod-name>`
+- Se containerlogger med `kubectl logs <pod-name>` (én pod) eller `kubectl logs deployment/whoami-deployment` (samlede logger fra alle pods)
+- Få et shell inne i en pod med `kubectl exec -it <pod-name> -- /bin/bash`
+
+Når ingenting annet hjelper, sletter du alt og starter på nytt.
+
+```bash
+kubectl delete deployment whoami-deployment
+kubectl delete service whoami-service
+```
+
+Deretter kjører du apply på YAML-filene igjen.
+
+## Rydd opp (valgfritt)
+
+Når du er ferdig med å eksperimentere, kan du slette clusteret.
+
+```bash
+kind delete cluster --name quickstart
+```
+
+Dette fjerner alt. Vil du starte på nytt, kjører du bare `kind create cluster` igjen.
+
+## Velg Kubernetes-distribusjon til homelaben
+
+Vil du bygge ditt eget Kubernetes-cluster i homelaben? Her er alternativene, fra det enkleste til det mest komplekse.
+
+### Én VM (enkelt oppsett)
+
+#### kind
+
+Som du har sett over, kjører [kind](https://kind.sigs.k8s.io/) Kubernetes i Docker-containere. Perfekt for læring og utvikling. Nettverksvalgene er begrenset, men det tar deg 90 % av veien.
+
+**Til homelab-bruk.** Har du en homelab, men er ikke klar for et HA-cluster med 6 noder? Kjør heller et kind-cluster med én node på en VM. Du får alt det gode fra Kubernetes (GitOps, overvåking, ingress) uten kompleksiteten med nettverk over flere noder eller distribuert lagring. Installer Docker på en VM, lag et kind-cluster, og du er ferdig. Samme arbeidsflyt som i denne guiden, men clusteret overlever en omstart.
+
+#### MicroK8s
+
+[MicroK8s](https://microk8s.io/) er Kubernetes i én pakke fra Canonical. Det kjører som en snap på Ubuntu. Det er enkelt å installere og har tillegg for det vanlige (DNS, lagring, ingress). Veldig bra til et oppsett på én VM. Bare kjør `snap install microk8s`, så er du i gang.
+
+### Flere noder (nesten produksjon)
+
+#### k3s
+
+[k3s](https://k3s.io/) er en lettvektsutgave av Kubernetes fra Rancher. Den er laget for edge og miljøer med lite ressurser. Oppsett med flere noder er enkelt, Traefik følger med som standard, og den bruker SQLite i stedet for etcd (du kan bytte til etcd for HA). Installer på flere VM-er, pek dem mot hverandre, ferdig. Det var favoritten min før jeg oppdaget Talos.
+
+### Komplekst, men sikkert (mitt oppsett)
+
+#### Talos Linux
+
+[Talos Linux](https://www.talos.dev/) er et uforanderlig Linux-OS bygget spesielt for Kubernetes. Ingen SSH, ikke noe shell, alt styres via API. Svært sikkert, bygget for GitOps og med automatiske oppdateringer. Konfigurasjonen skrives i YAML. Læringskurven er bratt, men det er absolutt verdt det for en homelab på produksjonsnivå.
+
+Dette er grunnene til at jeg bruker Talos.
+
+- Uforanderlig infrastruktur (ingen snøfnugg-servere)
+- Styring kun via API (ingen SSH betyr ingen SSH-sårbarheter)
+- Innebygd støtte for diskkryptering og secure boot
+- Deklarativt alt (noder, konfigurasjon, oppgraderinger)
+- Faktisk laget for Kubernetes, ikke ettermontert
+
+Ta en titt på [Talos-konfigurasjonen min](https://github.com/mortennordbye/homelab/tree/main/terraform/proxmox/hyper-cluster/k8s/talos) for å se hvordan jeg setter opp alt med Terraform.
+
+### Gjør det selv (på den harde måten)
+
+#### Manuell Kubernetes
+
+Installer Kubernetes-binærfilene selv. [Kubernetes The Hard Way](https://github.com/kelseyhightower/kubernetes-the-hard-way) er gullstandarden blant guidene. Du kommer til å forstå hver komponent i dybden. Du kommer også til å hate deg selv litt. Anbefales bare hvis du leser til CKA eller virkelig vil forstå hvordan Kubernetes er bygget innvendig.
+
+### Min anbefaling
+
+- **For læring** holder du deg til kind (det vi brukte her)
+- **En enkel homelab (1 til 2 VM-er)** klarer seg med kind eller MicroK8s
+- **En homelab med flere noder** passer for k3s
+- **En homelab på produksjonsnivå** kjører Talos (mitt oppsett)
+- **Masochister** installerer manuelt
+
+Start enkelt. Du kan alltid migrere senere. Jeg kjørte k3s i et år før jeg gikk over til Talos.
+
+## Hva nå?
+
+Du har lært det grunnleggende. Dette kan du prøve videre.
+
+**Rull ut en ekte app.** [Bloggdeploymenten min](https://github.com/mortennordbye/Homelab/tree/main/k8s/talos/apps/blog) er et godt utgangspunkt. Den har en Deployment, en Service og en HTTPRoute. Du kan stjele hele greia og tilpasse den.
+
+**Legg til helsesjekker.** Se hvordan jeg har satt opp [livenessProbe og readinessProbe](https://github.com/mortennordbye/Homelab/blob/main/k8s/talos/apps/blog/deployment.yaml#L30-L37) i bloggdeploymenten. Kopier det mønsteret.
+
+**Prøv Helm.** Installer noe fra et Helm chart. Kjør `helm repo add traefik https://traefik.github.io/charts` og så `helm install traefik traefik/traefik`. Mye enklere enn å skrive YAML fra bunnen av.
+
+**GitOps med Argo CD.** Det er her ting virkelig endrer seg. Ta en titt på [Argo CD-oppsettet mitt](https://github.com/mortennordbye/Homelab/tree/main/k8s/talos/infra/argocd) for å se hvordan jeg synkroniserer alt automatisk fra Git. Push YAML og se det bli rullet ut av seg selv.
+
+**Produksjonscluster.** Jeg skal snart skrive en full guide om oppsettet mitt med Proxmox, Terraform og Talos. Vil du se koden nå, kan du ta en titt på [Talos-konfigurasjonen](https://github.com/mortennordbye/homelab/tree/main/terraform/proxmox/hyper-cluster/k8s/talos). Det er Infrastructure as Code hele veien ned.
+
+Det viktigste er å ødelegge ting med vilje. Slett tilfeldige pods. Rull ut dårlige images. Du lærer mer av feil enn av guider.
+
+## Vanlige feil du bør unngå
+
+Jeg har gjort alle sammen. Lær av smerten min.
+
+**Ikke bruk `latest` som image-tag.** Lås alltid til en bestemt versjon, som `v1.11` eller `1.27.0`. "Det virker på min maskin" blir fort til "det virket i går" med `latest`.
+
+**Ikke rediger pods direkte.** Kjører du `kubectl edit pod`, forsvinner endringene når poden starter på nytt. Rediger alltid Deploymenten i stedet. Deploymenten er fasiten.
+
+**YAML-innrykk betyr noe.** Bruk 2 mellomrom, ikke tabulator. Ett feil innrykk, og Kubernetes avviser hele manifestet med en kryptisk feilmelding.
+
+**Ikke overse labels og selectors.** Det er slik Services finner Pods, og slik Deployments styrer Pods. Får du dem feil, henger ingenting sammen. Dobbeltsjekk at de stemmer overens.
+
+**Ikke kjør databaser i Kubernetes med en gang.** Stateful workloads er vanskelige. Start med stateless apper. Lær å gå før du prøver å kjøre Postgres i produksjon.
+
+## Ressurser
+
+- [Offisiell Kubernetes-dokumentasjon](https://kubernetes.io/docs/home/) - Faktisk ganske grei når du vet hva du leter etter
+- [kind-dokumentasjonen](https://kind.sigs.k8s.io/) - Lokale Kubernetes-cluster
+- [Kubernetes The Hard Way](https://github.com/kelseyhightower/kubernetes-the-hard-way) - Hvis du vil forstå hvordan Kubernetes er bygget innvendig (og hate deg selv litt)
+- [Homelab-repoet mitt](https://github.com/mortennordbye/Homelab) - Kubernetes-konfigurasjoner fra virkeligheten
+- [kubectl Cheat Sheet](https://kubernetes.io/docs/reference/kubectl/cheatsheet/) - Verdt et bokmerke
+
+## Avsluttende tanker
+
+Kubernetes har rykte på seg for å være komplekst. Det er det, men ikke i starten.
+
+Du trenger ikke forstå CRD-er, operators, service mesh eller CNI-plugins for å rulle ut din første app. Du trenger bare Deployments og Services. Alt annet er noen som prøver å rettferdiggjøre CNCF-sertifiseringen sin.
+
+Start enkelt. Rull ut noe. Ødelegg det. Fiks det. Les dokumentasjonen når du står fast. Du bygger intuisjon raskere enn noen guide kan lære deg.
+
+Har du hatt nytte av dette, gi [Homelab-repoet](https://github.com/mortennordbye/Homelab) en stjerne.
+
+Gå og ødelegg noe i Kubernetes nå. Det er sånn du lærer.
