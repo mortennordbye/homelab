@@ -3,10 +3,13 @@
 import { RoundedBox } from "@/components/scene/RoundedBox";
 import { useMemo } from "react";
 import * as THREE from "three";
-import { DEVICE, HOUSE, type HouseDevice } from "@/content/hardware";
+import { DEVICE, HOUSE as HOUSE_EN, type DeviceId, type HouseDevice } from "@/content/hardware";
+import { HOUSE as HOUSE_NO, localDevice } from "@/content/no/hardware";
+import type { Dict, Lang } from "@/lib/i18n";
 import { at } from "./flat";
 import type { InfoCard } from "./Hud";
 import { Interactive } from "./interaction";
+import { useRoomLang } from "./lang";
 import { MERGE_STATIC } from "./StaticMerge";
 import { Sonos } from "./Sonos";
 import { Led } from "./Leds";
@@ -461,9 +464,72 @@ export function AqaraLeak({ position, rotation = [0, 0, 0] }: Placed) {
 /** What the room needs to name and card a device. */
 export type Inspected = HouseDevice;
 
+type Where =
+  | "left"
+  | "middle"
+  | "right"
+  | "benchTop"
+  | "peninsula"
+  | "sill"
+  | "bedroomDoor"
+  | "overBed"
+  | "bathroom"
+  | "glazingBar"
+  | "frontDoor"
+  | "sink";
+
+const text: Dict<{ location: string; inspect: string; lookThrough: string; where: Record<Where, string> }> = {
+  en: {
+    location: "location",
+    inspect: "inspect",
+    lookThrough: "look through",
+    where: {
+      left: "Living room, TV bench, left bay",
+      middle: "Living room, TV bench, middle bay",
+      right: "Living room, TV bench, right bay",
+      benchTop: "Living room, on top of the TV bench",
+      peninsula: "Kitchen, on the peninsula",
+      sill: "Bedroom, on the window sill",
+      bedroomDoor: "Living room, by the bedroom door",
+      overBed: "Bedroom, over the bed",
+      bathroom: "Bathroom, on the north wall",
+      glazingBar: "Living room, on the window's glazing bar",
+      frontDoor: "Entré, on the front door",
+      sink: "Kitchen, under the sink",
+    },
+  },
+  no: {
+    location: "sted",
+    inspect: "undersøke",
+    lookThrough: "se gjennom",
+    where: {
+      left: "Stua, TV-benken, venstre del",
+      middle: "Stua, TV-benken, midtre del",
+      right: "Stua, TV-benken, høyre del",
+      benchTop: "Stua, oppå TV-benken",
+      peninsula: "Kjøkkenet, på kjøkkenøya",
+      sill: "Soverommet, i vinduskarmen",
+      bedroomDoor: "Stua, ved døra til soverommet",
+      overBed: "Soverommet, over senga",
+      bathroom: "Badet, på nordveggen",
+      glazingBar: "Stua, på sprossen i vinduet",
+      frontDoor: "Gangen, på inngangsdøra",
+      sink: "Kjøkkenet, under vasken",
+    },
+  },
+};
+
+const HOUSE: Dict<typeof HOUSE_EN> = { en: HOUSE_EN, no: HOUSE_NO };
+
 /** The device's card with where it stands in the flat as its last row. */
-function located(hw: Inspected, where: string): Inspected {
-  return { ...hw, facts: [...hw.facts, ["location", where]] };
+function located(hw: Inspected, where: Where, lang: Lang): Inspected {
+  return { ...hw, facts: [...hw.facts, [text[lang].location, text[lang].where[where]]] };
+}
+
+/** A cabinet device with its prose in the room's language. */
+function useDevices(): { lang: Lang; device: (id: DeviceId) => Inspected } {
+  const lang = useRoomLang();
+  return { lang, device: (id) => localDevice(DEVICE[id], lang) };
 }
 
 /**
@@ -483,10 +549,11 @@ function Inspectable({
   onInspect: (hw: Inspected) => void;
   children: React.ReactNode;
 }) {
+  const lang = useRoomLang();
   return (
     <Interactive
       label={hw.model}
-      verb="inspect"
+      verb={text[lang].inspect}
       detail={hw.tag}
       onActivate={() => onInspect(hw)}
     >
@@ -504,9 +571,6 @@ function Inspectable({
 export const SIDEBOARD_H = 0.42;
 export const SIDEBOARD_TV: [number, number, number] = [-0.08, SIDEBOARD_H + 0.021, 0];
 
-const LEFT_BAY = "Living room, TV bench, left bay";
-const MIDDLE_BAY = "Living room, TV bench, middle bay";
-const RIGHT_BAY = "Living room, TV bench, right bay";
 
 /** The sideboard: an open-fronted oak unit with the homelab living in it. */
 export function Sideboard({
@@ -523,6 +587,8 @@ export function Sideboard({
   /** Looking through the security camera. */
   onWatch: () => void;
 }) {
+  const { lang, device } = useDevices();
+  const house = HOUSE[lang];
 
   // The real cabinet, at the size /infrastructure models it: a BESTÅ at
   // 180 x 42 x 38 with three bays. The television stands on it, because in the
@@ -597,36 +663,36 @@ export function Sideboard({
           from the README hardware tables via ./hardware — the three ThinkCentres
           are three different machines, so they are labelled individually rather
           than as "a ThinkCentre" three times. */}
-      <Inspectable hw={located(DEVICE.hyper1, LEFT_BAY)} onInspect={onInspect}>
+      <Inspectable hw={located(device("hyper1"), "left", lang)} onInspect={onInspect}>
         <ThinkCentre position={[-0.78, floorY + 0.0915, 0.02]} />
       </Inspectable>
-      <Inspectable hw={located(DEVICE.hyper2, LEFT_BAY)} onInspect={onInspect}>
+      <Inspectable hw={located(device("hyper2"), "left", lang)} onInspect={onInspect}>
         <ThinkCentre position={[-0.72, floorY + 0.0915, 0.02]} />
       </Inspectable>
-      <Inspectable hw={located(DEVICE.hyper3, LEFT_BAY)} onInspect={onInspect}>
+      <Inspectable hw={located(device("hyper3"), "left", lang)} onInspect={onInspect}>
         <ThinkCentre position={[-0.66, floorY + 0.0915, 0.02]} />
       </Inspectable>
-      <Inspectable hw={located(DEVICE.modem, LEFT_BAY)} onInspect={onInspect}>
+      <Inspectable hw={located(device("modem"), "left", lang)} onInspect={onInspect}>
         <IspRouter position={[-0.44, floorY + 0.1, 0.01]} />
       </Inspectable>
 
-      <Inspectable hw={located(DEVICE.gateway, MIDDLE_BAY)} onInspect={onInspect}>
+      <Inspectable hw={located(device("gateway"), "middle", lang)} onInspect={onInspect}>
         <CloudGateway position={[-0.16, floorY + 0.015, 0.03]} />
       </Inspectable>
-      <Inspectable hw={located(DEVICE.ha, MIDDLE_BAY)} onInspect={onInspect}>
+      <Inspectable hw={located(device("ha"), "middle", lang)} onInspect={onInspect}>
         <FanlessBox position={[0.09, floorY + 0.019, -0.02]} />
       </Inspectable>
-      <Inspectable hw={located(HOUSE.flexMini, MIDDLE_BAY)} onInspect={onInspect}>
+      <Inspectable hw={located(house.flexMini, "middle", lang)} onInspect={onInspect}>
         <UnifiFlexMini position={[0.16, floorY + 0.011, 0.12]} />
       </Inspectable>
-      <Inspectable hw={located(DEVICE.zigbee, MIDDLE_BAY)} onInspect={onInspect}>
+      <Inspectable hw={located(device("zigbee"), "middle", lang)} onInspect={onInspect}>
         <ZigbeeStick position={[-0.045, floorY, 0.1]} />
       </Inspectable>
 
-      <Inspectable hw={located(DEVICE.nas, RIGHT_BAY)} onInspect={onInspect}>
+      <Inspectable hw={located(device("nas"), "right", lang)} onInspect={onInspect}>
         <SynologyNas position={[0.68, floorY + 0.083, -0.02]} />
       </Inspectable>
-      <Inspectable hw={located(DEVICE.switch, RIGHT_BAY)} onInspect={onInspect}>
+      <Inspectable hw={located(device("switch"), "right", lang)} onInspect={onInspect}>
         <UnifiSwitch8 position={[0.44, floorY + 0.013, 0.09]} />
       </Inspectable>
       {/* Clear of the 8-port switch rather than tucked in behind it. Sat at
@@ -634,19 +700,19 @@ export function Sideboard({
           crosshair could never land on it and it was the one device in the
           room you could not name. Anything given a label has to be lookable
           at from where a visitor can actually stand. */}
-      <Inspectable hw={located(DEVICE.hue, RIGHT_BAY)} onInspect={onInspect}>
+      <Inspectable hw={located(device("hue"), "right", lang)} onInspect={onInspect}>
         <HubPuck position={[0.26, floorY + 0.012, -0.09]} />
       </Inspectable>
 
       {/* access point on top, flat, where a TV would sit in front of it */}
-      <Inspectable hw={located(DEVICE.ap, "Living room, on top of the TV bench")} onInspect={onInspect}>
+      <Inspectable hw={located(device("ap"), "benchTop", lang)} onInspect={onInspect}>
         <UnifiAccessPoint position={[0.62, H + 0.032, -0.1]} />
       </Inspectable>
 
       {/* Between the access point and the Sonos, tipped up at whoever stands
           in front of the bench. Pressing it looks through it rather than
           opening a spec sheet. */}
-      <Interactive label={HOUSE.camera.model} verb="look through" detail={HOUSE.camera.tag} onActivate={onWatch}>
+      <Interactive label={house.camera.model} verb={text[lang].lookThrough} detail={house.camera.tag} onActivate={onWatch}>
         <group userData={MERGE_STATIC}>
           <G6Instant position={[0.75, H + 0.021, 0.04]} rotation={[0, -0.45, 0]} tilt={-0.22} />
         </group>
@@ -694,51 +760,53 @@ const ORIGIN: [number, number, number] = [0, 0, 0];
  * faces, the bedroom sill, the kitchen peninsula, the cupboard under the sink and the front door's casing.
  */
 export function HouseDevices({ onInspect }: { onInspect: (hw: Inspected) => void }) {
+  const lang = useRoomLang();
+  const house = HOUSE[lang];
   const H = Math.PI / 2;
   return (
     <>
-      <Inspectable hw={located(HOUSE.voice, "Kitchen, on the peninsula")} onInspect={onInspect}>
+      <Inspectable hw={located(house.voice, "peninsula", lang)} onInspect={onInspect}>
         <Spot position={at(2.6, 0.898, 4.3)} rotation={[0, 0.3, 0]} hit={[0.1, 0.06, 0.1]}>
           <VoicePe position={ORIGIN} />
         </Spot>
       </Inspectable>
-      <Inspectable hw={located(HOUSE.bleProxy, "Bedroom, on the window sill")} onInspect={onInspect}>
+      <Inspectable hw={located(house.bleProxy, "sill", lang)} onInspect={onInspect}>
         <Spot position={at(4.55, 1.05, 0.05)} hit={[0.06, 0.06, 0.05]}>
           <AtomLite position={ORIGIN} />
         </Spot>
       </Inspectable>
 
       {/* Wall-mounted sensors: each faces into its room, its back on the wall face. */}
-      <Inspectable hw={located(HOUSE.climate, "Living room, by the bedroom door")} onInspect={onInspect}>
+      <Inspectable hw={located(house.climate, "bedroomDoor", lang)} onInspect={onInspect}>
         <Spot position={at(3.895, 1.5, 0.15)} rotation={[0, -H, 0]} hit={[0.07, 0.07, 0.03]}>
           <AqaraClimate position={ORIGIN} />
         </Spot>
       </Inspectable>
-      <Inspectable hw={located(HOUSE.climate, "Bedroom, over the bed")} onInspect={onInspect}>
+      <Inspectable hw={located(house.climate, "overBed", lang)} onInspect={onInspect}>
         <Spot position={at(5.0, 0.9, 2.695)} rotation={[0, Math.PI, 0]} hit={[0.07, 0.07, 0.03]}>
           <AqaraClimate position={ORIGIN} />
         </Spot>
       </Inspectable>
-      <Inspectable hw={located(HOUSE.climate, "Bathroom, on the north wall")} onInspect={onInspect}>
+      <Inspectable hw={located(house.climate, "bathroom", lang)} onInspect={onInspect}>
         <Spot position={at(5.3, 1.5, 2.805)} hit={[0.07, 0.07, 0.03]}>
           <AqaraClimate position={ORIGIN} />
         </Spot>
       </Inspectable>
-      <Inspectable hw={located(HOUSE.vibration, "Living room, on the window's glazing bar")} onInspect={onInspect}>
+      <Inspectable hw={located(house.vibration, "glazingBar", lang)} onInspect={onInspect}>
         <Spot position={at(2.45, 1.2, 0.036)} hit={[0.05, 0.07, 0.03]}>
           <AqaraVibration position={ORIGIN} />
         </Spot>
       </Inspectable>
       {/* Sensor on the casing at the latch side, magnet on the leaf, which
           stands 17.5mm proud of the casing. */}
-      <Inspectable hw={located(HOUSE.contact, "Entré, on the front door")} onInspect={onInspect}>
+      <Inspectable hw={located(house.contact, "frontDoor", lang)} onInspect={onInspect}>
         <Spot position={at(6.165, 1.85, 6.0465)} rotation={[0, Math.PI, 0]} hit={[0.08, 0.07, 0.04]}>
           <AqaraContact position={ORIGIN} gap={0.085} step={0.0175} />
         </Spot>
       </Inspectable>
       {/* On the floor of the sink cupboard, clear of the stock in it: only
           seen with the door open. */}
-      <Inspectable hw={located(HOUSE.leak, "Kitchen, under the sink")} onInspect={onInspect}>
+      <Inspectable hw={located(house.leak, "sink", lang)} onInspect={onInspect}>
         <Spot position={at(3.45, 0.1, 2.38)} hit={[0.08, 0.05, 0.08]}>
           <AqaraLeak position={ORIGIN} />
         </Spot>

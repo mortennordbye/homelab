@@ -11,29 +11,94 @@
 import type { Metadata } from "next";
 import { pageMeta } from "@/content/pages";
 import { getAllWork } from "@/lib/work";
-import { certs, education, experience } from "@/content/resume";
+import * as enResume from "@/content/resume";
+import * as noResume from "@/content/no/resume";
 import { site } from "@/content/site";
-import { projectRepos } from "@/content/repos";
+import { projectRepos as enRepos } from "@/content/repos";
+import { projectRepos as noRepos } from "@/content/no/repos";
 import type { CareerData, ShelfData } from "@/components/fun/shelf";
 import { sourceExcerpt } from "@/lib/source-excerpt";
 import FunRoomClient from "./FunRoomClient";
+import { localePath, type Dict, type Lang } from "@/lib/i18n";
 import { pageLang, type LangParams } from "@/lib/page-lang";
 
-export const metadata: Metadata = {
-  ...pageMeta.fun,
-  alternates: { canonical: "/fun/", types: { "text/markdown": "/fun.md" } },
-  openGraph: {
-    url: "/fun/",
-    title: "The room",
-    description:
+const path = (lang: Lang) => (lang === "no" ? "/no/fun/" : "/fun/");
+
+const text: Dict<{
+  title: string;
+  description: string;
+  ogDescription: string;
+  heading: string;
+  intro: string;
+  shelfHeading: string;
+  certsHeading: string;
+  projectsHeading: string;
+  shownAs: (object: string) => string;
+  sep: string;
+  careerHeading: string;
+  back: string;
+}> = {
+  en: {
+    ...pageMeta.fun,
+    ogDescription:
       "An explorable 3D room built from this site's own content: case studies on the shelf, certifications, and real source on the desk monitor.",
+    heading: "The room",
+    intro:
+      "An explorable 3D version of this portfolio. Everything below is reachable through the normal navigation as well.",
+    shelfHeading: "Case studies on the shelf",
+    certsHeading: "Certifications",
+    projectsHeading: "Projects on the wall shelf",
+    shownAs: (object) => `Shown as ${object}.`,
+    sep: " — ",
+    careerHeading: "Career",
+    back: "Back to the main portfolio",
+  },
+  no: {
+    title: "Rommet",
+    description:
+      "Et 3D-rom du kan gå rundt i, bygget av innholdet på denne siden. Prosjektene står i hylla, og sertifikatene og karrieren henger på veggen. Skjermen på pulten viser ekte kildekode.",
+    ogDescription:
+      "Et 3D-rom du kan gå rundt i, bygget av innholdet på denne siden. Prosjektene står i hylla, og skjermen på pulten viser ekte kildekode.",
+    heading: "Rommet",
+    intro:
+      "En 3D-versjon av porteføljen som du kan utforske. Alt under finner du også gjennom den vanlige menyen.",
+    shelfHeading: "Prosjekter i hylla",
+    certsHeading: "Sertifikater",
+    projectsHeading: "Prosjekter i vegghylla",
+    shownAs: (object) => `Vises som ${object}.`,
+    sep: ", ",
+    careerHeading: "Karriere",
+    back: "Tilbake til porteføljen",
   },
 };
 
+export async function generateMetadata({ params }: LangParams): Promise<Metadata> {
+  const lang = await pageLang(params);
+  const t = text[lang];
+  return {
+    title: t.title,
+    description: t.description,
+    alternates: {
+      canonical: path(lang),
+      languages: { en: "/fun/", nb: "/no/fun/", "x-default": "/fun/" },
+      // The Markdown copy is English.
+      ...(lang === "en" ? { types: { "text/markdown": "/fun.md" } } : {}),
+    },
+    openGraph: {
+      url: path(lang),
+      title: t.title,
+      description: t.ogDescription,
+    },
+  };
+}
+
 export default async function FunPage({ params }: LangParams) {
-  await pageLang(params, ["en"]);
+  const lang = await pageLang(params);
+  const t = text[lang];
+  const { certs, education, experience } = lang === "no" ? noResume : enResume;
+  const projectRepos = lang === "no" ? noRepos : enRepos;
   const shelf: ShelfData = {
-    books: getAllWork().map((w) => ({
+    books: getAllWork(lang).map((w) => ({
       slug: w.slug,
       title: w.title,
       client: w.client,
@@ -73,55 +138,61 @@ export default async function FunPage({ params }: LangParams) {
           content the room holds, in the order it holds it — a text
           alternative, not a second page. sr-only: no pixels change. */}
       <section className="sr-only">
-        <h1>The room</h1>
-        <p>
-          An explorable 3D version of this portfolio. Everything below is
-          reachable through the normal navigation as well.
-        </p>
+        <h1>{t.heading}</h1>
+        <p>{t.intro}</p>
 
-        <h2>Case studies on the shelf</h2>
+        <h2>{t.shelfHeading}</h2>
         <ul>
           {shelf.books.map((b) => (
             <li key={b.slug}>
-              <a href={`/work/${b.slug}/`}>{b.title}</a>
-              {` — ${b.client}, ${b.period}. ${b.summary}`}
+              <a href={localePath(lang, `/work/${b.slug}/`)}>{b.title}</a>
+              {`${t.sep}${b.client}, ${b.period}. ${b.summary}`}
             </li>
           ))}
         </ul>
 
-        <h2>Certifications</h2>
+        <h2>{t.certsHeading}</h2>
         <ul>
           {shelf.certs.map((c) => (
-            <li key={c.title}>{`${c.title} — ${c.issuer}, ${c.date}`}</li>
+            <li key={c.title}>
+              {lang === "en" ? (
+                `${c.title}${t.sep}${c.issuer}, ${c.date}`
+              ) : (
+                <>
+                  <span lang="en">{c.title}</span>
+                  {`${t.sep}${c.issuer}, ${c.date}`}
+                </>
+              )}
+            </li>
           ))}
         </ul>
 
-        <h2>Projects on the wall shelf</h2>
+        <h2>{t.projectsHeading}</h2>
         <ul>
           {projectRepos.map((p) => (
             <li key={p.name}>
               <a href={`https://github.com/${site.github}/${p.name}`}>{p.name}</a>
-              {` — ${p.about} Shown as ${p.object}.`}
+              {`${t.sep}${p.about} ${t.shownAs(p.object)}`}
             </li>
           ))}
         </ul>
 
-        <h2>Career</h2>
+        <h2>{t.careerHeading}</h2>
         <ul>
           {career.roles.map((r) => (
-            <li key={`${r.role}-${r.company}-${r.period}`}>{`${r.role} — ${r.company}, ${r.period}`}</li>
+            <li key={`${r.role}-${r.company}-${r.period}`}>{`${r.role}${t.sep}${r.company}, ${r.period}`}</li>
           ))}
           {career.education.map((e) => (
-            <li key={e.title}>{`${e.title} — ${e.institution}, ${e.period}`}</li>
+            <li key={e.title}>{`${e.title}${t.sep}${e.institution}, ${e.period}`}</li>
           ))}
         </ul>
 
         <p>
-          <a href={`${site.url}/`}>Back to the main portfolio</a>
+          <a href={`${site.url}${localePath(lang, "/")}`}>{t.back}</a>
         </p>
       </section>
 
-      <FunRoomClient shelf={shelf} career={career} source={sourceExcerpt()} />
+      <FunRoomClient lang={lang} shelf={shelf} career={career} source={sourceExcerpt()} />
     </>
   );
 }

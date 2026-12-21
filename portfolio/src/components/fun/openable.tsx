@@ -3,8 +3,15 @@
 import { useFrame, useThree } from "@react-three/fiber";
 import { cloneElement, useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
+import type { Dict } from "@/lib/i18n";
 import { Interactive, Occluder } from "./interaction";
+import { useRoomLang } from "./lang";
 import { MERGE_LEAF } from "./StaticMerge";
+
+const text: Dict<{ open: string; close: string }> = {
+  en: { open: "open", close: "close" },
+  no: { open: "åpne", close: "lukke" },
+};
 
 /** A front lands in about a third of a second. Slower reads as a cutscene,
  *  faster loses the mass. */
@@ -91,15 +98,16 @@ export function Door({
   onToggle?: (open: boolean) => void;
   children: React.ReactNode;
 }) {
+  const t = text[useRoomLang()];
   const [open, setOpen] = useState(startOpen);
   useEffect(() => onToggle?.(open), [open, onToggle]);
   const g = useRef<THREE.Group>(null);
-  useEase(open, (t) => {
-    if (g.current) g.current.rotation[axis] = t * angle;
+  useEase(open, (e) => {
+    if (g.current) g.current.rotation[axis] = e * angle;
   });
 
   return (
-    <Interactive label={label} verb={open ? "close" : "open"} onActivate={() => setOpen((o) => !o)}>
+    <Interactive label={label} verb={open ? t.close : t.open} onActivate={() => setOpen((o) => !o)}>
       <group position={pivot}>
         <group ref={g} userData={MERGE_LEAF}>
           <group position={[-pivot[0], -pivot[1], -pivot[2]]}>{children}</group>
@@ -122,12 +130,13 @@ export function Drawer({
   to: [number, number, number];
   children: React.ReactNode;
 }) {
+  const t = text[useRoomLang()];
   const [open, setOpen] = useState(false);
   const g = useRef<THREE.Group>(null);
-  useEase(open, (t) => g.current?.position.set(to[0] * t, to[1] * t, to[2] * t));
+  useEase(open, (e) => g.current?.position.set(to[0] * e, to[1] * e, to[2] * e));
 
   return (
-    <Interactive label={label} verb={open ? "close" : "open"} onActivate={() => setOpen((o) => !o)}>
+    <Interactive label={label} verb={open ? t.close : t.open} onActivate={() => setOpen((o) => !o)}>
       <group ref={g} userData={MERGE_LEAF}>{children}</group>
     </Interactive>
   );

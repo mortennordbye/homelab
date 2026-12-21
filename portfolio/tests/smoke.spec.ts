@@ -119,6 +119,15 @@ test("/fun/ shell loads without errors", async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
+test("/no/fun/ shell loads without errors", async ({ page }) => {
+  const errors = collectErrors(page);
+  const res = await page.goto("/no/fun/");
+  expect(res?.status()).toBe(200);
+  await expect(page.getByRole("heading", { name: "Rommet" })).toBeAttached();
+  await page.waitForLoadState("load");
+  expect(errors).toEqual([]);
+});
+
 test("/api/v1/infra serves the snapshot", async ({ request }) => {
   const res = await request.get("/api/v1/infra");
   expect(res.status()).toBe(200);

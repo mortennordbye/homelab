@@ -2,9 +2,16 @@
 
 import { RoundedBox } from "@/components/scene/RoundedBox";
 import { useMemo } from "react";
+import type { Dict } from "@/lib/i18n";
 import { Interactive } from "./interaction";
+import { useRoomLang } from "./lang";
 import { MERGE_STATIC } from "./StaticMerge";
 import type { ShelfBook } from "./shelf";
+
+const text: Dict<{ read: string }> = {
+  en: { read: "read" },
+  no: { read: "lese" },
+};
 
 /**
  * The case studies as books, standing in a row along a bay and wrapping into
@@ -63,11 +70,12 @@ function Book({
   z: number;
   onOpen: () => void;
 }) {
+  const t = text[useRoomLang()];
   const lean = hash01(book.slug, 7) < 0.12 ? 0.09 : 0;
   return (
     <Interactive
       label={book.title}
-      verb="read"
+      verb={t.read}
       detail={`${book.client} · ${book.period}`}
       onActivate={onOpen}
     >

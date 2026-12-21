@@ -8,6 +8,10 @@ import { SKIN } from "./Body";
 import { isTyping } from "./FirstPerson";
 import { RemoteModel } from "./Furniture";
 import { useSay } from "./interaction";
+import { useRoomLang } from "./lang";
+import type { Dict } from "@/lib/i18n";
+
+const NO_SURFACE: Dict<string> = { en: "nowhere flat to put it there", no: "ingen flat plass å legge den der" };
 
 /** Where the remote sits in view: down and to the right, a forearm out. */
 const IN_HAND = new THREE.Vector3(0.2, -0.23, -0.52);
@@ -57,6 +61,7 @@ export function HeldRemote({
 }) {
   const g = useRef<THREE.Group>(null);
   const say = useSay();
+  const lang = useRoomLang();
   const { camera, scene } = useThree();
 
   /* Q lays it on the first upward-facing surface the crosshair finds within
@@ -93,11 +98,11 @@ export function HeldRemote({
           return;
         }
       }
-      say("nowhere flat to put it there", 1800);
+      say(NO_SURFACE[lang], 1800);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [camera, scene, say, onPutDown, onThrow]);
+  }, [camera, scene, say, lang, onPutDown, onThrow]);
 
   /* In first person only. The mirrors render at priority 0 and see the body's
      own hand holding its own remote; this one, floating at the eye, is hidden

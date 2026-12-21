@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { statusSnapshot } from "@/content/infrastructure";
+import type { Lang } from "@/lib/i18n";
 
 /**
  * Shape served by /api/v1/infra, as the room reads it. Only the fields the
@@ -62,11 +63,18 @@ export function isStale(generatedAt: string | undefined): boolean {
   return Number.isNaN(age) || age > STALE_AFTER_MS;
 }
 
-export function relative(iso: string | undefined): string | null {
+export function relative(iso: string | undefined, lang: Lang = "en"): string | null {
   if (!iso) return null;
   const ms = Date.now() - new Date(iso).getTime();
   if (Number.isNaN(ms) || ms < 0) return null;
   const min = Math.round(ms / 60_000);
+  if (lang === "no") {
+    if (min < 1) return "akkurat nå";
+    if (min < 60) return `for ${min} min siden`;
+    const h = Math.round(min / 60);
+    if (h < 48) return `for ${h} t siden`;
+    return `for ${Math.round(h / 24)} dager siden`;
+  }
   if (min < 1) return "just now";
   if (min < 60) return `${min} min ago`;
   const h = Math.round(min / 60);

@@ -2,6 +2,8 @@
 
 import Image from "next/image";
 import { useEffect, useState } from "react";
+import { useRoomLang } from "./lang";
+import type { Dict } from "@/lib/i18n";
 
 /** The drifting poster behind both RoomLoading and RoomIntro, which have to
  *  match or the handover between them is a visible cut. */
@@ -30,37 +32,71 @@ export function RoomBackdrop() {
   );
 }
 
-const JOKES = [
-  "it's always DNS",
-  "terraform plan: 1 room to add, 0 to change, 0 to destroy",
-  "asking etcd for quorum on where the sofa goes",
-  "restarting the pod that was fine all along",
-  "hanging the certificates slightly crooked, for realism",
-  "convincing the GPU this was a good idea",
-  "untangling the cables behind the TV bench",
-  "lighting the stove. cold starts take a while",
-  "rolling the wallpaper back to the last known good version",
-  "teaching the printer to print instead of jam",
-  "the cache is cold, and so is the flat",
-  "kubectl apply -f furniture.yaml",
-  "vacuuming under the sofa. it is a stateful workload",
-  "renewing the doormat's TLS certificate",
-  "the coffee machine is in CrashLoopBackOff",
-  "hiding the laundry in a namespace you can't list",
-  "giving the houseplants a liveness probe",
-  "scaling the bookshelf to three replicas",
-  "fixing a typo in production. the front door is production",
-  "waiting for the ArgoCD sync. it says Progressing, it means vibes",
-  "explaining to the cat that this is not a load balancer",
-  "pinning the furniture to a specific version, never latest",
-  "running terraform apply on a Friday. what could go wrong",
-  "taking out the trash. garbage collection is manual here",
-  "tightening the network policy on the fridge",
-  "rebasing the rug onto the new floor",
-  "checking if the stove passed its security scan",
-  "this loading screen has a 99.9% uptime SLA",
-  "drawing the curtains. the neighbours can see the dashboards",
-];
+/* Same count in both languages: `jokeAt` carries over between them. */
+const JOKES: Dict<string[]> = {
+  en: [
+    "it's always DNS",
+    "terraform plan: 1 room to add, 0 to change, 0 to destroy",
+    "asking etcd for quorum on where the sofa goes",
+    "restarting the pod that was fine all along",
+    "hanging the certificates slightly crooked, for realism",
+    "convincing the GPU this was a good idea",
+    "untangling the cables behind the TV bench",
+    "lighting the stove. cold starts take a while",
+    "rolling the wallpaper back to the last known good version",
+    "teaching the printer to print instead of jam",
+    "the cache is cold, and so is the flat",
+    "kubectl apply -f furniture.yaml",
+    "vacuuming under the sofa. it is a stateful workload",
+    "renewing the doormat's TLS certificate",
+    "the coffee machine is in CrashLoopBackOff",
+    "hiding the laundry in a namespace you can't list",
+    "giving the houseplants a liveness probe",
+    "scaling the bookshelf to three replicas",
+    "fixing a typo in production. the front door is production",
+    "waiting for the ArgoCD sync. it says Progressing, it means vibes",
+    "explaining to the cat that this is not a load balancer",
+    "pinning the furniture to a specific version, never latest",
+    "running terraform apply on a Friday. what could go wrong",
+    "taking out the trash. garbage collection is manual here",
+    "tightening the network policy on the fridge",
+    "rebasing the rug onto the new floor",
+    "checking if the stove passed its security scan",
+    "this loading screen has a 99.9% uptime SLA",
+    "drawing the curtains. the neighbours can see the dashboards",
+  ],
+  no: [
+    "det er alltid DNS",
+    "terraform plan sier 1 rom å legge til, 0 å endre, 0 å slette",
+    "ber etcd om quorum på hvor sofaen skal stå",
+    "starter poden på nytt, den var i orden hele tiden",
+    "henger sertifikatene litt skjevt, for realismens skyld",
+    "overbeviser GPU-en om at dette var en god idé",
+    "rydder i kablene bak TV-benken",
+    "fyrer opp i ovnen. kaldstart tar sin tid",
+    "ruller tapetet tilbake til siste versjon som virket",
+    "lærer skriveren å skrive ut i stedet for å sette seg fast",
+    "cachen er kald, og det er leiligheten også",
+    "kubectl apply -f furniture.yaml",
+    "støvsuger under sofaen. det er en stateful workload",
+    "fornyer TLS-sertifikatet til dørmatta",
+    "kaffemaskinen står i CrashLoopBackOff",
+    "gjemmer klesvasken i et namespace du ikke får liste ut",
+    "gir potteplantene en liveness-probe",
+    "skalerer bokhylla til tre replikaer",
+    "retter en skrivefeil i produksjon. inngangsdøra er produksjon",
+    "venter på synk i Argo CD. det står Progressing, men det betyr magefølelse",
+    "forklarer katten at dette ikke er en lastbalanserer",
+    "låser møblene til en bestemt versjon, aldri latest",
+    "kjører terraform apply på en fredag. hva kan vel gå galt",
+    "tar ut søpla. garbage collection skjer manuelt her",
+    "strammer inn nettverkspolicyen på kjøleskapet",
+    "rebaser teppet på det nye gulvet",
+    "sjekker om ovnen besto sikkerhetsskanningen",
+    "denne lasteskjermen har en SLA på 99,9 % oppetid",
+    "trekker for gardinene. naboene kan se dashboardene",
+  ],
+};
 
 /* Module-level so the fallback screen and the intro that replaces it carry on
    from the same joke instead of both starting at the first. */
@@ -68,16 +104,17 @@ let jokeAt = -1;
 
 /** One joke at a time while the room loads, swapped every few seconds. */
 export function LoadingJoke() {
+  const jokes = JOKES[useRoomLang()];
   const [i, setI] = useState(jokeAt);
   useEffect(() => {
     /* The random start waits for the client: picked during render, the server
        HTML and the first client render would disagree. */
     const start = setTimeout(() => {
-      if (jokeAt < 0) jokeAt = Math.floor(Math.random() * JOKES.length);
+      if (jokeAt < 0) jokeAt = Math.floor(Math.random() * JOKES.en.length);
       setI(jokeAt);
     }, 0);
     const t = setInterval(() => {
-      jokeAt = (jokeAt + 1) % JOKES.length;
+      jokeAt = (jokeAt + 1) % JOKES.en.length;
       setI(jokeAt);
     }, 3800);
     return () => {
@@ -92,7 +129,7 @@ export function LoadingJoke() {
       aria-live="polite"
       className="room-joke mt-5 max-w-[40ch] text-center font-mono text-[12px] text-snow/55"
     >
-      {JOKES[i]}
+      {jokes[i]}
     </p>
   );
 }
@@ -127,6 +164,23 @@ function RoomLights({ stage }: { stage: LoadStage }) {
   );
 }
 
+const text: Dict<{ eyebrow: string; building: string; warming: string; ready: string; loading: string }> = {
+  en: {
+    eyebrow: "nordbye.it · the room",
+    building: "building the room",
+    warming: "warming up the room…",
+    ready: "ready",
+    loading: "loading the room",
+  },
+  no: {
+    eyebrow: "nordbye.it · rommet",
+    building: "bygger rommet",
+    warming: "varmer opp rommet…",
+    ready: "klar",
+    loading: "laster rommet",
+  },
+};
+
 /**
  * The screen between the hero and the room: the hero's poster, drifting
  * inward until the scene resolves behind it. Only works while the poster's
@@ -147,6 +201,7 @@ export function RoomLoading({
    *  sitting at 100%. */
   stage?: LoadStage;
 }) {
+  const t = text[useRoomLang()];
   const building = stage === "building" && !done;
   const indeterminate = progress === undefined || building;
 
@@ -173,7 +228,7 @@ export function RoomLoading({
 
       <div className="absolute inset-0 grid place-content-center">
         <p className="eyebrow mb-6 text-center text-[0.65rem] text-fg-3">
-          nordbye.it · the room
+          {t.eyebrow}
         </p>
         <div className="h-[3px] w-[260px] overflow-hidden rounded-full bg-fg/10">
           <div
@@ -187,12 +242,12 @@ export function RoomLoading({
         </div>
         <p className="mt-4 text-center font-mono text-[11px] tabular-nums text-fg-3">
           {building
-            ? "building the room"
+            ? t.building
             : indeterminate
-            ? "warming up the room…"
+            ? t.warming
             : done
-              ? "ready"
-              : `loading the room · ${Math.round(progress)}%`}
+              ? t.ready
+              : `${t.loading} · ${Math.round(progress)}%`}
         </p>
         {!done && <LoadingJoke />}
       </div>

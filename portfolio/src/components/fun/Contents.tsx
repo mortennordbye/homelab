@@ -3,6 +3,8 @@
 import { useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { Interactive, useSay } from "./interaction";
+import { useRoomLang } from "./lang";
+import type { Dict } from "@/lib/i18n";
 
 /**
  * What stands inside the flat's cupboards, drawers and fridge: boxes, cans and
@@ -28,13 +30,25 @@ const CYLINDER = new THREE.CylinderGeometry(0.5, 0.5, 1, 14);
 const UPRIGHT = new THREE.Quaternion();
 const ALONG_X = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), Math.PI / 2);
 
-const NOT_PORTFOLIO = "why are you trying to steal my stuff? this is not my portfolio";
+const STUFF: Dict<{ label: string; verb: string; telling: string }> = {
+  en: {
+    label: "my stuff",
+    verb: "take",
+    telling: "why are you trying to steal my stuff? this is not my portfolio",
+  },
+  no: {
+    label: "tingene mine",
+    verb: "ta",
+    telling: "hvorfor prøver du å stjele tingene mine? dette er ikke porteføljen min",
+  },
+};
 
 /** Household stuff, as opposed to portfolio content: pickable, and E gets told off. */
 export function MyStuff({ children }: { children: React.ReactNode }) {
   const say = useSay();
+  const t = STUFF[useRoomLang()];
   return (
-    <Interactive label="my stuff" verb="take" onActivate={() => say(NOT_PORTFOLIO)}>
+    <Interactive label={t.label} verb={t.verb} onActivate={() => say(t.telling)}>
       {children}
     </Interactive>
   );

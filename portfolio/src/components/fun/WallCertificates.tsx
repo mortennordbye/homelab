@@ -4,6 +4,7 @@ import { RoundedBox } from "@/components/scene/RoundedBox";
 import { useEffect, useState } from "react";
 import * as THREE from "three";
 import { Interactive } from "./interaction";
+import { useRoomLang } from "./lang";
 import { MERGE_STATIC } from "./StaticMerge";
 import type { ShelfCert } from "./shelf";
 import { useSurface } from "@/components/materials/surface";
@@ -107,10 +108,11 @@ function Certificate({
   onOpen: () => void;
 }) {
   const icon = useIcon(iconFor(cert));
+  const lang = useRoomLang();
   return (
     <Interactive
       label={cert.title}
-      verb="look at"
+      verb={lang === "no" ? "se på" : "look at"}
       detail={`${cert.issuer} · ${cert.date}`}
       onActivate={onOpen}
     >

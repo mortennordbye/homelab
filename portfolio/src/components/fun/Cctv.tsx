@@ -3,7 +3,14 @@
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useState } from "react";
 import * as THREE from "three";
+import type { Dict } from "@/lib/i18n";
 import { CCTV_LENS } from "./Devices";
+import { useRoomLang } from "./lang";
+
+const text: Dict<{ cam: string; locale: string; tap: string; keys: string }> = {
+  en: { cam: "CAM 01", locale: "en-GB", tap: "tap to look away", keys: "Esc or E to look away" },
+  no: { cam: "KAMERA 01", locale: "nb-NO", tap: "trykk for å se bort", keys: "Esc eller E for å se bort" },
+};
 
 const at = new THREE.Vector3();
 const ahead = new THREE.Vector3();
@@ -60,8 +67,9 @@ export function CctvOverlay({
   touch: boolean;
   onExit: () => void;
 }) {
+  const t = text[useRoomLang()];
   const now = useClock();
-  const stamp = now.toLocaleString("en-GB", { hour12: false }).replace(",", "");
+  const stamp = now.toLocaleString(t.locale, { hour12: false }).replace(",", "");
   return (
     <div className="pointer-events-none absolute inset-0 z-30 font-mono text-xs text-snow/80">
       <div
@@ -72,7 +80,7 @@ export function CctvOverlay({
         }}
       />
       <div className="absolute left-6 top-14 space-y-1" style={SHADOW}>
-        <div className="tracking-[0.2em]">CAM 01 · {where.toUpperCase()}</div>
+        <div className="tracking-[0.2em]">{t.cam} · {where.toUpperCase()}</div>
         <div className="text-snow/60">{model}</div>
       </div>
       <div className="absolute bottom-6 left-6 tabular-nums tracking-[0.15em]" style={SHADOW}>
@@ -84,7 +92,7 @@ export function CctvOverlay({
           onClick={onExit}
           className="focus-ring pointer-events-auto rounded-[2px] border border-snow/30 bg-black/40 px-3 py-1.5 text-snow/85 hover:border-snow/60"
         >
-          {touch ? "tap to look away" : "Esc or E to look away"}
+          {touch ? t.tap : t.keys}
         </button>
       </div>
     </div>

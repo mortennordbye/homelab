@@ -12,6 +12,8 @@ import { LiveMirror } from "./Mirror";
 import { MERGE_STATIC, NO_MERGE } from "./StaticMerge";
 import { DancingCat } from "./Cat";
 import { MicroTown } from "./MicroTown";
+import type { Dict } from "@/lib/i18n";
+import { useRoomLang } from "./lang";
 import {
   COLUMN_STOCK,
   FRIDGE_DOOR,
@@ -27,6 +29,107 @@ import {
   wallStock,
   wardrobeStock,
 } from "./Contents";
+
+const text: Dict<{
+  remote: string;
+  pickUp: string;
+  pointAtTv: string;
+  stove: string;
+  putOut: string;
+  light: string;
+  cupboard: string;
+  drawer: string;
+  column: Record<string, string>;
+  oven: string;
+  microwave: string;
+  kitchenTap: string;
+  basinTap: string;
+  turnOff: string;
+  runTap: string;
+  turnOn: string;
+  flushPlate: string;
+  flush: string;
+  toiletLid: string;
+  mirrorCabinet: string;
+  showerDoor: string;
+  shower: string;
+  washingMachine: string;
+  wardrobe: string;
+  curtains: string;
+  open: string;
+  close: string;
+  blind: string;
+  lower: string;
+  raise: string;
+  lookOutside: string;
+}> = {
+  en: {
+    remote: "the remote",
+    pickUp: "pick up",
+    pointAtTv: "and point it at the TV",
+    stove: "the wood stove",
+    putOut: "put it out",
+    light: "light it",
+    cupboard: "the cupboard",
+    drawer: "the drawer",
+    column: { "the freezer": "the freezer", "the fridge": "the fridge", "the cupboard": "the cupboard" },
+    oven: "the oven",
+    microwave: "the microwave",
+    kitchenTap: "the kitchen tap",
+    basinTap: "the basin tap",
+    turnOff: "turn it off",
+    runTap: "run the tap",
+    turnOn: "turn it on",
+    flushPlate: "the flush plate",
+    flush: "flush",
+    toiletLid: "the toilet lid",
+    mirrorCabinet: "the mirror cabinet",
+    showerDoor: "the shower door",
+    shower: "the shower",
+    washingMachine: "the washing machine",
+    wardrobe: "the wardrobe",
+    curtains: "the curtains",
+    open: "open",
+    close: "close",
+    blind: "the blind",
+    lower: "lower",
+    raise: "raise",
+    lookOutside: "and look outside",
+  },
+  no: {
+    remote: "fjernkontrollen",
+    pickUp: "ta opp",
+    pointAtTv: "og rette den mot TV-en",
+    stove: "vedovnen",
+    putOut: "slukke den",
+    light: "tenne opp",
+    cupboard: "skapet",
+    drawer: "skuffen",
+    column: { "the freezer": "fryseren", "the fridge": "kjøleskapet", "the cupboard": "skapet" },
+    oven: "stekeovnen",
+    microwave: "mikrobølgeovnen",
+    kitchenTap: "kjøkkenkranen",
+    basinTap: "servantkranen",
+    turnOff: "skru av",
+    runTap: "skru på vannet",
+    turnOn: "skru på",
+    flushPlate: "spyleknappen",
+    flush: "skylle ned",
+    toiletLid: "toalettlokket",
+    mirrorCabinet: "speilskapet",
+    showerDoor: "dusjdøra",
+    shower: "dusjen",
+    washingMachine: "vaskemaskinen",
+    wardrobe: "klesskapet",
+    curtains: "gardinene",
+    open: "trekke fra",
+    close: "trekke for",
+    blind: "plisségardinen",
+    lower: "trekke ned",
+    raise: "trekke opp",
+    lookOutside: "og se ut",
+  },
+};
 
 /** How far a cupboard door in a run swings: just short of square. Past 90
  *  degrees it leans back into the neighbouring door, or the wall at the end. */
@@ -348,9 +451,10 @@ export function TvRemote({
   held: boolean;
   onPickUp: () => void;
 }) {
+  const txt = text[useRoomLang()];
   if (held) return null;
   return (
-    <Interactive label="the remote" verb="pick up" detail="and point it at the TV" onActivate={onPickUp}>
+    <Interactive label={txt.remote} verb={txt.pickUp} detail={txt.pointAtTv} onActivate={onPickUp}>
       {(hovered) => (
         <group position={position} rotation={rotation}>
           <RemoteModel hovered={hovered} />
@@ -494,6 +598,7 @@ export function WoodStove({
   lit: boolean;
   onToggle: () => void;
 }) {
+  const txt = text[useRoomLang()];
   const BREAST_W = 0.86;
   const BREAST_D = 0.28;
   /** Firebox centre, out from the wall. */
@@ -505,8 +610,8 @@ export function WoodStove({
 
   return (
     <Interactive
-      label="the wood stove"
-      verb={lit ? "put it out" : "light it"}
+      label={txt.stove}
+      verb={lit ? txt.putOut : txt.light}
       onActivate={onToggle}
     >
       <group position={position} rotation={rotation}>
@@ -1159,6 +1264,7 @@ export function KitchenRun({
   topDrop?: number;
   children?: React.ReactNode;
 }) {
+  const txt = text[useRoomLang()];
   const H = 0.9;
   const D = 0.6;
   const TOP = 0.04;
@@ -1231,7 +1337,7 @@ export function KitchenRun({
           return (
             <group key={i}>
               <Door
-                label="the cupboard"
+                label={txt.cupboard}
                 pivot={[x + (w - 0.016) / 2, PLINTH + bodyH / 2, D / 2]}
                 angle={DOOR_OPEN}
               >
@@ -1258,7 +1364,7 @@ export function KitchenRun({
             </mesh>
           );
           return (
-            <Drawer key={`${i}-${j}`} label="the drawer" to={[0, 0, 0.42]}>
+            <Drawer key={`${i}-${j}`} label={txt.drawer} to={[0, 0, 0.42]}>
               {front}
               <group position={[x, y + h / 2 - 0.012 - trayH / 2, 0.035]}>
                 <OpenBox
@@ -1315,6 +1421,7 @@ export function FridgeColumn({
    *  moment somebody opened the fridge. */
   door?: React.ReactNode;
 }) {
+  const txt = text[useRoomLang()];
   const W = 0.6;
   const D = 0.65;
   const PLINTH = 0.1;
@@ -1353,7 +1460,7 @@ export function FridgeColumn({
           ))}
           <Items items={COLUMN_STOCK[label]} />
           {/* All three hinge the same side, as one appliance does. */}
-          <Door label={label} pivot={[-W / 2, h / 2, D / 2]} angle={-DOOR_OPEN}>
+          <Door label={txt.column[label]} pivot={[-W / 2, h / 2, D / 2]} angle={-DOOR_OPEN}>
             <mesh position={[0, h / 2, D / 2 + 0.005]} castShadow>
               <boxGeometry args={[W - 0.016, h - 0.014, 0.018]} />
               <meshStandardMaterial {...oak} color={OAK.carcass} roughness={0.6} metalness={0} />
@@ -1550,6 +1657,7 @@ export function WallUnits({
   oak: Surface;
   doors?: number;
 }) {
+  const txt = text[useRoomLang()];
   const BOTTOM = 1.45;
   const TOP = 2.44;
   const H = TOP - BOTTOM;
@@ -1594,7 +1702,7 @@ export function WallUnits({
         return (
           <Door
             key={i}
-            label="the cupboard"
+            label={txt.cupboard}
             pivot={[cx + (right ? hw : -hw), BOTTOM + H / 2, D / 2]}
             angle={right ? DOOR_OPEN : -DOOR_OPEN}
           >
@@ -1646,6 +1754,7 @@ function rackTexture(): THREE.CanvasTexture {
 }
 
 export function Oven({ position }: { position: [number, number, number] }) {
+  const txt = text[useRoomLang()];
   const { w: W, h: H, y: Y, z: Z } = OVEN;
   /** The cavity: inside the face frame, and set back so its mouth meets it. */
   const CW = W - 0.06;
@@ -1717,7 +1826,7 @@ export function Oven({ position }: { position: [number, number, number] }) {
 
       {/* The door drops forward off its bottom edge, the way an oven does and
           nothing else in the flat. */}
-      <Door label="the oven" pivot={[0, Y, Z]} axis="x" angle={1.5}>
+      <Door label={txt.oven} pivot={[0, Y, Z]} axis="x" angle={1.5}>
         <mesh position={[0, Y + H / 2, Z + 0.008]} castShadow>
           <boxGeometry args={[W, H, 0.018]} />
           <meshStandardMaterial color="#141516" roughness={0.3} metalness={0.4} />
@@ -1772,6 +1881,7 @@ export function Microwave({
   position: [number, number, number];
   rotation?: [number, number, number];
 }) {
+  const txt = text[useRoomLang()];
   const W = 0.46;
   const H = 0.27;
   const D = 0.34;
@@ -1804,7 +1914,7 @@ export function Microwave({
       {/* The turntable carries a town, turning while the door is open. */}
       <MicroTown position={[-W / 2 + CAV / 2, 0.012, 0]} running={open} />
 
-      <Door label="the microwave" pivot={[-W / 2, H / 2, D / 2]} angle={-1.9} onToggle={setOpen}>
+      <Door label={txt.microwave} pivot={[-W / 2, H / 2, D / 2]} angle={-1.9} onToggle={setOpen}>
         <mesh position={[-W / 2 + CAV / 2, H / 2, D / 2 + 0.008]} castShadow>
           <boxGeometry args={[CAV, H - 0.01, 0.016]} />
           <meshStandardMaterial color="#7c7668" roughness={0.5} metalness={0.06} />
@@ -1985,6 +2095,7 @@ export const SINK_HOLE = { w: 0.42, d: 0.36 };
  * nothing about it works until the hole is real.
  */
 export function Sink({ position }: { position: [number, number, number] }) {
+  const txt = text[useRoomLang()];
   /** The oak's top face. The steel rim sits a hair over it the way a
    *  top-mounted sink does: flush would share a plane with the wood it laps
    *  onto, and a shared plane flickers. */
@@ -2031,8 +2142,8 @@ export function Sink({ position }: { position: [number, number, number] }) {
           its two ends land on the column and on the nozzle without either
           having to be aimed by hand. */}
       <Interactive
-        label="the kitchen tap"
-        verb={on ? "turn it off" : "run the tap"}
+        label={txt.kitchenTap}
+        verb={on ? txt.turnOff : txt.runTap}
         onActivate={() => setOn((o) => !o)}
       >
         <group userData={MERGE_STATIC}>
@@ -2162,6 +2273,7 @@ export function Toilet({
   position: [number, number, number];
   rotation?: [number, number, number];
 }) {
+  const txt = text[useRoomLang()];
   const DUCT_W = 0.55;
   const DUCT_D = 0.2;
   /** Boxing height, and the plate on it. The plate has to clear a raised lid:
@@ -2219,8 +2331,8 @@ export function Toilet({
       {/* Flush plate: a plate and the two buttons on it, which is the pair
           every cistern buried in a wall here has. */}
       <Interactive
-        label="the flush plate"
-        verb="flush"
+        label={txt.flushPlate}
+        verb={txt.flush}
         onActivate={() => {
           phase.current = 0;
         }}
@@ -2302,7 +2414,7 @@ export function Toilet({
 
           It stops a few degrees past upright — far enough to stay there,
           not so far that its top edge swings back inside the boxing. */}
-      <Door label="the toilet lid" pivot={[0, RIM + 0.05, 0.03]} axis="x" angle={-1.62}>
+      <Door label={txt.toiletLid} pivot={[0, RIM + 0.05, 0.03]} axis="x" angle={-1.62}>
         <group position={[0, RIM + 0.05, PAN_Z]} scale={[1, 1, OVAL]}>
           <mesh castShadow receiveShadow>
             <cylinderGeometry args={[R_TOP + 0.004, R_TOP + 0.008, 0.022, 26]} />
@@ -2329,6 +2441,7 @@ export function Vanity({
   rotation?: [number, number, number];
   length: number;
 }) {
+  const txt = text[useRoomLang()];
   const H = 0.85;
   const D = 0.35;
   const PLINTH = 0.08;
@@ -2364,7 +2477,7 @@ export function Vanity({
         const y = PLINTH + (H - PLINTH) * f;
         const trayH = Math.min(h - 0.03, 0.17);
         return (
-          <Drawer key={f} label="the drawer" to={[0, 0, 0.22]}>
+          <Drawer key={f} label={txt.drawer} to={[0, 0, 0.22]}>
             <mesh position={[0, y, D + 0.004]} castShadow>
               <boxGeometry args={[length - 0.014, h, 0.016]} />
               <meshStandardMaterial {...PORCELAIN} roughness={0.42} />
@@ -2412,8 +2525,8 @@ export function Vanity({
           fittings: column, half-round gooseneck, nozzle. The arc's two ends
           land on the column and over the waste by construction. */}
       <Interactive
-        label="the basin tap"
-        verb={on ? "turn it off" : "run the tap"}
+        label={txt.basinTap}
+        verb={on ? txt.turnOff : txt.runTap}
         onActivate={() => setOn((o) => !o)}
       >
         <group userData={MERGE_STATIC}>
@@ -2474,6 +2587,7 @@ export function WallCabinet({
   position: [number, number, number];
   rotation?: [number, number, number];
 }) {
+  const txt = text[useRoomLang()];
   const W = 0.7;
   const H = 0.66;
   const D = 0.16;
@@ -2516,7 +2630,7 @@ export function WallCabinet({
       {([-1, 1] as const).map((side) => (
         <Door
           key={side}
-          label="the mirror cabinet"
+          label={txt.mirrorCabinet}
           pivot={[side * (W / 2), 0, D]}
           angle={side * 1.9}
         >
@@ -2557,6 +2671,7 @@ export function Shower({
   rotation?: [number, number, number];
   size?: number;
 }) {
+  const txt = text[useRoomLang()];
   const S = size;
   const HEIGHT = 1.9;
   /** Glass, and how far anything meeting a wall is buried in it. */
@@ -2607,7 +2722,7 @@ export function Shower({
           room. Stopped at 63 degrees: the pan's nearest corner is 0.79m off
           this hinge against a 0.85m leaf, so anywhere between about 66 and 82
           degrees the outer edge is inside the china. */}
-      <Door label="the shower door" pivot={[S, 0, 0]} angle={1.1}>
+      <Door label={txt.showerDoor} pivot={[S, 0, 0]} angle={1.1}>
         <mesh position={[S - T / 2, TRAY + HEIGHT / 2, (S - BURY) / 2]}>
           <boxGeometry args={[T, HEIGHT, S + BURY]} />
           {glass}
@@ -2639,8 +2754,8 @@ export function Shower({
 
       {/* riser in the corner: a rain head on the gooseneck, a handset below */}
       <Interactive
-        label="the shower"
-        verb={on ? "turn it off" : "turn it on"}
+        label={txt.shower}
+        verb={on ? txt.turnOff : txt.turnOn}
         onActivate={() => setOn((o) => !o)}
       >
         <mesh position={[0.11, 1.05, 0.11]}>
@@ -3003,6 +3118,7 @@ export function WashingMachine({
   position: [number, number, number];
   rotation?: [number, number, number];
 }) {
+  const txt = text[useRoomLang()];
   /* The front, with the porthole cut out of it. A solid front and a disc drawn
      on top would leave nothing for the door to open onto. */
   const front = useMemo(() => {
@@ -3047,7 +3163,7 @@ export function WashingMachine({
       {/* Only seen with the door open, and only then dancing. Just above the
           drum's floor (0.44 - 0.185), so his feet clear its curve. */}
       <DancingCat position={[0, 0.27, 0.13]} dancing={open} />
-      <Door label="the washing machine" pivot={[-0.21, 0.44, 0.3]} angle={-1.5} onToggle={setOpen}>
+      <Door label={txt.washingMachine} pivot={[-0.21, 0.44, 0.3]} angle={-1.5} onToggle={setOpen}>
         <mesh position={[0, 0.44, 0.312]} rotation={[Math.PI / 2, 0, 0]} castShadow>
           <cylinderGeometry args={[0.21, 0.21, 0.02, 28]} />
           <meshStandardMaterial color="#b4b6b3" roughness={0.4} metalness={0.2} />
@@ -3099,6 +3215,7 @@ export function MirrorWardrobe({
   width: number;
   oak: Surface;
 }) {
+  const txt = text[useRoomLang()];
   const H = 2.36;
   const D = 0.58;
   const F = 0.035;
@@ -3157,7 +3274,7 @@ export function MirrorWardrobe({
       <Occluder>
         <group position={[lw / 2, 0, 0]}>{leaf(D / 2 + 0.01)}</group>
       </Occluder>
-      <Drawer label="the wardrobe" to={[lw, 0, 0]}>
+      <Drawer label={txt.wardrobe} to={[lw, 0, 0]}>
         <group position={[-lw / 2, 0, 0]}>{leaf(D / 2 + 0.032)}</group>
       </Drawer>
 
@@ -3190,6 +3307,7 @@ export function OverbedUnits({
   oak: Surface;
   cols?: number;
 }) {
+  const txt = text[useRoomLang()];
   const bottom = 1.3;
   const top = 2.36;
   const H = top - bottom;
@@ -3235,7 +3353,7 @@ export function OverbedUnits({
         return (
           <Door
             key={i}
-            label="the cupboard"
+            label={txt.cupboard}
             pivot={[cx + (right ? hw : -hw), cy, D / 2]}
             angle={right ? DOOR_OPEN : -DOOR_OPEN}
           >
@@ -3346,6 +3464,7 @@ export function Curtains({
   height: number;
   gather?: number;
 }) {
+  const txt = text[useRoomLang()];
   const half = width / 2;
   const left = useMemo(() => curtainPanel(half, height, 1), [half, height]);
   const right = useMemo(() => curtainPanel(half, height, -1), [half, height]);
@@ -3385,8 +3504,8 @@ export function Curtains({
       ))}
 
       <Interactive
-        label="the curtains"
-        verb={shut ? "open" : "close"}
+        label={txt.curtains}
+        verb={shut ? txt.open : txt.close}
         onActivate={() => setShut((v) => !v)}
       >
         <group>
@@ -3422,6 +3541,7 @@ export function PleatedBlind({
   width: number;
   drop: number;
 }) {
+  const txt = text[useRoomLang()];
   const map = useMemo(() => {
     const t = pleatTexture();
     t.repeat.set(1, drop / 0.03);
@@ -3443,9 +3563,9 @@ export function PleatedBlind({
   return (
     <group position={position} rotation={rotation}>
       <Interactive
-        label="the blind"
-        verb={raised ? "lower" : "raise"}
-        detail={raised ? undefined : "and look outside"}
+        label={txt.blind}
+        verb={raised ? txt.lower : txt.raise}
+        detail={raised ? undefined : txt.lookOutside}
         onActivate={() => setRaised((v) => !v)}
       >
         <mesh ref={cloth} position={[0, -drop / 2, 0]} castShadow receiveShadow>

@@ -2,7 +2,9 @@
 
 import { useEffect, useMemo } from "react";
 import * as THREE from "three";
+import type { Dict, Lang } from "@/lib/i18n";
 import { Interactive, useSay } from "./interaction";
+import { useRoomLang } from "./lang";
 
 /**
  * The flat's paintings: quiet Norwegian nature, each with something hidden in
@@ -18,18 +20,39 @@ export type Art =
   | { kind: "hytte" }
   | { kind: "birch" };
 
-const TITLES: Record<Art["kind"], string> = {
-  fjord: "fjord at dusk",
-  aurora: "northern lights",
-  hytte: "hytte by the lake",
-  birch: "birch forest",
+const TITLES: Dict<Record<Art["kind"], string>> = {
+  en: {
+    fjord: "fjord at dusk",
+    aurora: "northern lights",
+    hytte: "hytte by the lake",
+    birch: "birch forest",
+  },
+  no: {
+    fjord: "fjord i skumringen",
+    aurora: "nordlys",
+    hytte: "hytte ved vannet",
+    birch: "bjørkeskog",
+  },
 };
 
-const HINTS: Record<Art["kind"], string> = {
-  fjord: "every notch in that ridge is a bad day for the cluster",
-  aurora: "count the bright stars",
-  hytte: "someone's on holiday",
-  birch: "you're being watched",
+const HINTS: Dict<Record<Art["kind"], string>> = {
+  en: {
+    fjord: "every notch in that ridge is a bad day for the cluster",
+    aurora: "count the bright stars",
+    hytte: "someone's on holiday",
+    birch: "you're being watched",
+  },
+  no: {
+    fjord: "hvert hakk i fjellkammen er en dårlig dag for clusteret",
+    aurora: "tell de klare stjernene",
+    hytte: "noen er på ferie",
+    birch: "noen holder øye med deg",
+  },
+};
+
+const text: Dict<{ smoke: string; label: string; verb: string }> = {
+  en: { smoke: "it's always DNS", label: "the painting", verb: "look closer" },
+  no: { smoke: "det er alltid DNS", label: "maleriet", verb: "se nærmere" },
 };
 
 /** Canvas size for a painting's face; detail has to survive a close look. */
@@ -75,7 +98,7 @@ function wash(x: CanvasRenderingContext2D, cx: number, cy: number, r: number, co
 
 /* --- fjord at dusk: the ridge is notched by the cluster's bad days ------- */
 
-function fjord(history: UptimeDay[] | undefined) {
+function fjord(history: UptimeDay[] | undefined, lang: Lang) {
   const { c, x } = canvas();
   const { m, w, h } = mount(x);
   const horizon = m + h * 0.56;
@@ -142,7 +165,7 @@ function fjord(history: UptimeDay[] | undefined) {
   x.fillText("genesis", 0, 0);
   x.restore();
 
-  caption(x, TITLES.fjord);
+  caption(x, TITLES[lang].fjord);
   return finish(c);
 }
 
@@ -155,7 +178,7 @@ function moonPhase(now = new Date()) {
   return ((days / 29.530588853) % 1 + 1) % 1;
 }
 
-function aurora() {
+function aurora(lang: Lang) {
   const { c, x } = canvas();
   const { m, w, h } = mount(x);
   const sky = x.createLinearGradient(0, m, 0, m + h);
@@ -244,13 +267,13 @@ function aurora() {
     x.fill();
   }
 
-  caption(x, TITLES.aurora);
+  caption(x, TITLES[lang].aurora);
   return finish(c);
 }
 
 /* --- hytte by the lake: a duck on holiday, smoke that blames DNS ---------- */
 
-function hytte() {
+function hytte(lang: Lang) {
   const { c, x } = canvas();
   const { m, w, h } = mount(x);
   const horizon = m + h * 0.52;
@@ -300,7 +323,7 @@ function hytte() {
   x.save();
   x.fillStyle = "rgba(90,90,90,0.55)";
   x.font = "italic 15px Georgia, serif";
-  const words = "it's always DNS";
+  const words = text[lang].smoke;
   let sx = cx + 104;
   let sy = cy - 58;
   for (let k = 0; k < words.length; k++) {
@@ -332,13 +355,13 @@ function hytte() {
   x.fillStyle = "#d98a2b";
   x.fillRect(dx + 8, dy - 5.5, 3, 1.6);
 
-  caption(x, TITLES.hytte);
+  caption(x, TITLES[lang].hytte);
   return finish(c);
 }
 
 /* --- birch forest: an elk among the trunks, Morse on the bark ----------- */
 
-function birch() {
+function birch(lang: Lang) {
   const { c, x } = canvas();
   const { m, w, h } = mount(x, "#e9e3d7");
   wash(x, m + w * 0.5, m + h * 0.3, 320, "rgba(173,186,140,0.55)");
@@ -387,20 +410,20 @@ function birch() {
     }
   });
 
-  caption(x, TITLES.birch);
+  caption(x, TITLES[lang].birch);
   return finish(c);
 }
 
-function draw(art: Art) {
+function draw(art: Art, lang: Lang) {
   switch (art.kind) {
     case "fjord":
-      return fjord(art.history);
+      return fjord(art.history, lang);
     case "aurora":
-      return aurora();
+      return aurora(lang);
     case "hytte":
-      return hytte();
+      return hytte(lang);
     case "birch":
-      return birch();
+      return birch(lang);
   }
 }
 
@@ -424,19 +447,20 @@ export function Painting({
   height?: number;
 }) {
   const say = useSay();
+  const lang = useRoomLang();
   // The fjord redraws when the history changes; the rest draw once.
   const key = art.kind === "fjord" ? JSON.stringify(art.history?.slice(-30) ?? []) : art.kind;
   // eslint-disable-next-line react-hooks/exhaustive-deps -- `key` stands in for `art`
-  const map = useMemo(() => draw(art), [key]);
+  const map = useMemo(() => draw(art, lang), [key, lang]);
   useEffect(() => () => map.dispose(), [map]);
   const inset = Math.min(width, height) * 0.06;
 
   return (
     <Interactive
-      label="the painting"
-      verb="look closer"
-      detail={TITLES[art.kind]}
-      onActivate={() => say(HINTS[art.kind])}
+      label={text[lang].label}
+      verb={text[lang].verb}
+      detail={TITLES[lang][art.kind]}
+      onActivate={() => say(HINTS[lang][art.kind])}
     >
       <group position={position} rotation={rotation}>
         <mesh position={[0, 0, 0.012]} castShadow>

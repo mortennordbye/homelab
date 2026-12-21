@@ -13,6 +13,11 @@ import {
 import * as THREE from "three";
 import { FLAT, sightBoxes } from "./flat";
 import { NO_MERGE } from "./StaticMerge";
+import { useRoomLang } from "./lang";
+import type { Dict } from "@/lib/i18n";
+
+/** The verb a target shows when its caller names none. */
+const DEFAULT_VERB: Dict<string> = { en: "use", no: "bruke" };
 
 /**
  * Look-at-and-press interaction.
@@ -324,7 +329,7 @@ export function InteractionProvider({
  */
 export function Interactive({
   label,
-  verb = "use",
+  verb: verbProp,
   detail,
   onActivate,
   disabled,
@@ -342,6 +347,8 @@ export function Interactive({
   const [group, setGroup] = useState<THREE.Group | null>(null);
   const registry = useContext(RegistryCtx);
   const hoveredObject = useContext(HoverCtx);
+  const lang = useRoomLang();
+  const verb = verbProp ?? DEFAULT_VERB[lang];
 
   // Kept current after every render so the registry always sees live values
   // without the registration effect having to re-run. Updated in an effect

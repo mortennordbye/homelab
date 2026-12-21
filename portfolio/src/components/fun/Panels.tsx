@@ -7,6 +7,7 @@ import {
   type ClusterStatus,
   type FeedState,
 } from "./feed";
+import type { Dict, Lang } from "@/lib/i18n";
 
 // Accents come from the site tokens so the room reads as the same product.
 export const ACCENT = {
@@ -88,12 +89,12 @@ function Bar({ pct, tone }: { pct: number; tone: string }) {
   );
 }
 
-function Empty({ what }: { what: string }) {
+function Empty({ what, note }: { what: string; note: string }) {
   return (
     <p className="pt-6 text-center text-[13px] leading-relaxed text-[#536656]">
       {what}
       <br />
-      <span className="text-[#435346]">publisher does not report this yet</span>
+      <span className="text-[#435346]">{note}</span>
     </p>
   );
 }
@@ -132,10 +133,177 @@ export type PanelProps = {
   argocd: { sync: string; health: string; syncedAt?: string };
 };
 
-export const PANELS: PanelDef[] = [
+const text: Dict<{
+  notReported: string;
+  cluster: string;
+  nodesReady: string;
+  unknown: string;
+  healthy: string;
+  attention: string;
+  delivery: string;
+  deployed: string;
+  pinned: string;
+  argoSync: string;
+  argoHealth: string;
+  synced: string;
+  writePath: string;
+  gitOnly: string;
+  apps: string;
+  noApps: string;
+  appsUnit: string;
+  needAttention: string;
+  uptime: string;
+  noHistory: string;
+  na: string;
+  samples: string;
+  daysAgo: string;
+  gaps: string;
+  today: string;
+  capacity: string;
+  noCapacity: string;
+  cpu: string;
+  cores: string;
+  memory: string;
+  pods: string;
+  requests: string;
+  certs: string;
+  noCerts: string;
+  daysLeft: string;
+  autoRenews: string;
+  firstExpiry: string;
+  rotated: string;
+  feed: string;
+  checking: string;
+  snapshot: string;
+  stale: string;
+  live: string;
+  generated: string;
+  publisher: string;
+  publisherValue: string;
+  staleAfter: string;
+  k8sAccess: string;
+  none: string;
+  snapshotNote: string;
+  staleNote: string;
+  liveNote: string;
+}> = {
+  en: {
+    notReported: "publisher does not report this yet",
+    cluster: "CLUSTER",
+    nodesReady: "nodes ready",
+    unknown: "unknown",
+    healthy: "healthy",
+    attention: "attention",
+    delivery: "DELIVERY",
+    deployed: "deployed",
+    pinned: "pinned to commit SHA",
+    argoSync: "argocd sync",
+    argoHealth: "argocd health",
+    synced: "synced",
+    writePath: "write path",
+    gitOnly: "git only",
+    apps: "APPLICATIONS",
+    noApps: "No per-application data.",
+    appsUnit: "apps",
+    needAttention: "need attention",
+    uptime: "UPTIME · 30 DAYS",
+    noHistory: "No sampled history.",
+    na: "n/a",
+    samples: "healthy samples · observed in-cluster",
+    daysAgo: "30d ago",
+    gaps: "gaps = no samples",
+    today: "today",
+    capacity: "CAPACITY",
+    noCapacity: "No capacity data.",
+    cpu: "cpu requested",
+    cores: "cores",
+    memory: "memory requested",
+    pods: "pods scheduled",
+    requests: "requests, not live usage — what the scheduler has committed",
+    certs: "CERTIFICATES",
+    noCerts: "No certificate data.",
+    daysLeft: "days left",
+    autoRenews: "auto-renews · Let's Encrypt via cert-manager",
+    firstExpiry: "days to first expiry",
+    rotated: "issued and rotated without human hands",
+    feed: "FEED STATUS",
+    checking: "checking",
+    snapshot: "snapshot",
+    stale: "stale",
+    live: "live",
+    generated: "generated",
+    publisher: "publisher",
+    publisherValue: "CronJob · every 5 min",
+    staleAfter: "stale after",
+    k8sAccess: "web pod k8s access",
+    none: "none",
+    snapshotNote: "Live feed unreachable. These are build-time snapshot values, not current cluster state.",
+    staleNote: "Data is older than the staleness window. Treat these numbers as unverified.",
+    liveNote: "A CronJob reads the Kubernetes API and writes a ConfigMap. This pod only reads that file.",
+  },
+  no: {
+    notReported: "kilden rapporterer ikke dette ennå",
+    cluster: "CLUSTER",
+    nodesReady: "noder klare",
+    unknown: "ukjent",
+    healthy: "i orden",
+    attention: "bør sjekkes",
+    delivery: "UTRULLING",
+    deployed: "rullet ut",
+    pinned: "låst til commit-SHA",
+    argoSync: "argocd sync",
+    argoHealth: "argocd health",
+    synced: "synkronisert",
+    writePath: "skrivevei",
+    gitOnly: "kun git",
+    apps: "APPLIKASJONER",
+    noApps: "Ingen data per applikasjon.",
+    appsUnit: "apper",
+    needAttention: "bør sjekkes",
+    uptime: "OPPETID · 30 DAGER",
+    noHistory: "Ingen målehistorikk.",
+    na: "ingen",
+    samples: "friske målinger · målt i clusteret",
+    daysAgo: "for 30 d siden",
+    gaps: "hull = ingen målinger",
+    today: "i dag",
+    capacity: "KAPASITET",
+    noCapacity: "Ingen kapasitetsdata.",
+    cpu: "reservert cpu",
+    cores: "kjerner",
+    memory: "reservert minne",
+    pods: "planlagte pods",
+    requests: "reservert, ikke faktisk bruk. Dette har scheduleren satt av",
+    certs: "SERTIFIKATER",
+    noCerts: "Ingen sertifikatdata.",
+    daysLeft: "dager igjen",
+    autoRenews: "fornyes automatisk · Let's Encrypt via cert-manager",
+    firstExpiry: "dager til første utløp",
+    rotated: "utstedes og byttes uten manuelt arbeid",
+    feed: "DATAKILDE",
+    checking: "sjekker",
+    snapshot: "snapshot",
+    stale: "utdatert",
+    live: "live",
+    generated: "generert",
+    publisher: "kilde",
+    publisherValue: "CronJob · hvert 5. min",
+    staleAfter: "utdatert etter",
+    k8sAccess: "k8s-tilgang for webpoden",
+    none: "ingen",
+    snapshotNote: "Live-data er utilgjengelig. Dette er verdier fra byggetidspunktet, ikke status i clusteret nå.",
+    staleNote: "Dataene er eldre enn grensen for utdaterte data. Regn tallene som ubekreftede.",
+    liveNote: "En CronJob leser Kubernetes-API-et og skriver et ConfigMap. Denne poden leser bare den filen.",
+  },
+};
+
+/** The panels in a language. Titles and labels change, the data does not. */
+export function panelsFor(lang: Lang): PanelDef[] {
+  const t = text[lang];
+  return [
   {
     id: "cluster",
-    title: "CLUSTER",
+    title: t.cluster,
     accent: ACCENT.brand,
     body: ({ status, nodes }) => {
       const allReady = nodes.ready === nodes.total;
@@ -148,15 +316,15 @@ export const PANELS: PanelDef[] = [
                 <span className="text-[26px] text-[#6e8371]">/{nodes.total}</span>
               </>
             }
-            unit="nodes ready"
+            unit={t.nodesReady}
             tone={allReady ? ACCENT.green : ACCENT.amber}
           />
           <div className="mt-5 space-y-[2px] border-t border-[#202e23] pt-4">
-            <Row k="talos" v={status?.versions?.talos ?? "unknown"} />
-            <Row k="kubernetes" v={status?.versions?.kubernetes ?? "unknown"} />
+            <Row k="talos" v={status?.versions?.talos ?? t.unknown} />
+            <Row k="kubernetes" v={status?.versions?.kubernetes ?? t.unknown} />
             <Row
               k="control plane"
-              v={allReady ? "healthy" : "attention"}
+              v={allReady ? t.healthy : t.attention}
               tone={allReady ? ACCENT.green : ACCENT.amber}
             />
           </div>
@@ -178,7 +346,7 @@ export const PANELS: PanelDef[] = [
   },
   {
     id: "delivery",
-    title: "DELIVERY",
+    title: t.delivery,
     accent: ACCENT.violet,
     body: ({ status, argocd }) => {
       const synced = argocd.sync === "Synced";
@@ -187,13 +355,13 @@ export const PANELS: PanelDef[] = [
         <>
           <Big value={status?.build ?? "dev"} tone={ACCENT.violet} />
           <p className="mt-2 text-[13px] text-[#6e8371]">
-            {relative(status?.deployedAt)
-              ? `deployed ${relative(status?.deployedAt)}`
-              : "pinned to commit SHA"}
+            {relative(status?.deployedAt, lang)
+              ? `${t.deployed} ${relative(status?.deployedAt, lang)}`
+              : t.pinned}
           </p>
           <div className="mt-5 space-y-[2px] border-t border-[#202e23] pt-4">
             <Row
-              k="argocd sync"
+              k={t.argoSync}
               v={
                 <span className="inline-flex items-center gap-2">
                   {dot(synced ? ACCENT.green : ACCENT.amber)}
@@ -202,7 +370,7 @@ export const PANELS: PanelDef[] = [
               }
             />
             <Row
-              k="argocd health"
+              k={t.argoHealth}
               v={
                 <span className="inline-flex items-center gap-2">
                   {dot(healthy ? ACCENT.green : ACCENT.amber)}
@@ -210,8 +378,8 @@ export const PANELS: PanelDef[] = [
                 </span>
               }
             />
-            <Row k="synced" v={relative(argocd.syncedAt) ?? "unknown"} />
-            <Row k="write path" v="git only" />
+            <Row k={t.synced} v={relative(argocd.syncedAt, lang) ?? t.unknown} />
+            <Row k={t.writePath} v={t.gitOnly} />
           </div>
         </>
       );
@@ -219,21 +387,21 @@ export const PANELS: PanelDef[] = [
   },
   {
     id: "apps",
-    title: "APPLICATIONS",
+    title: t.apps,
     accent: ACCENT.info,
     body: ({ status }) => {
       const apps = status?.gitops?.applications?.list;
-      if (!apps?.length) return <Empty what="No per-application data." />;
+      if (!apps?.length) return <Empty what={t.noApps} note={t.notReported} />;
       const degraded = apps.filter(
         (a) => a.health !== "Healthy" || a.sync !== "Synced",
       ).length;
       return (
         <>
           <div className="flex items-baseline justify-between">
-            <Big value={apps.length} unit="apps" tone={ACCENT.info} />
+            <Big value={apps.length} unit={t.appsUnit} tone={ACCENT.info} />
             {degraded > 0 && (
               <span className="text-[13px]" style={{ color: ACCENT.amber }}>
-                {degraded} need attention
+                {degraded} {t.needAttention}
               </span>
             )}
           </div>
@@ -259,16 +427,16 @@ export const PANELS: PanelDef[] = [
   },
   {
     id: "uptime",
-    title: "UPTIME · 30 DAYS",
+    title: t.uptime,
     accent: ACCENT.green,
     body: ({ status }) => {
       const uptime = buildUptime(status?.history);
-      if (!uptime) return <Empty what="No sampled history." />;
+      if (!uptime) return <Empty what={t.noHistory} note={t.notReported} />;
       return (
         <>
-          <Big value={uptime.overall ?? "n/a"} tone={ACCENT.green} />
+          <Big value={uptime.overall ?? t.na} tone={ACCENT.green} />
           <p className="mt-2 text-[13px] text-[#6e8371]">
-            healthy samples · observed in-cluster
+            {t.samples}
           </p>
           <div className="mt-6 flex h-[74px] items-stretch gap-[3px]">
             {uptime.days.map((day) => (
@@ -292,9 +460,9 @@ export const PANELS: PanelDef[] = [
             ))}
           </div>
           <div className="mt-3 flex justify-between text-[12px] text-[#536656]">
-            <span>30d ago</span>
-            <span>gaps = no samples</span>
-            <span>today</span>
+            <span>{t.daysAgo}</span>
+            <span>{t.gaps}</span>
+            <span>{t.today}</span>
           </div>
         </>
       );
@@ -302,11 +470,11 @@ export const PANELS: PanelDef[] = [
   },
   {
     id: "capacity",
-    title: "CAPACITY",
+    title: t.capacity,
     accent: ACCENT.copper,
     body: ({ status }) => {
       const c = status?.capacity;
-      if (!c) return <Empty what="No capacity data." />;
+      if (!c) return <Empty what={t.noCapacity} note={t.notReported} />;
       const cpu = c.cpuRequested / c.cpuAllocatable;
       const mem = c.memRequestedGi / c.memAllocatableGi;
       const pods = c.pods / c.podCapacity;
@@ -316,16 +484,16 @@ export const PANELS: PanelDef[] = [
         <div className="space-y-5 pt-1">
           <div>
             <div className="mb-2 flex justify-between text-[14px]">
-              <span className="text-[#6e8371]">cpu requested</span>
+              <span className="text-[#6e8371]">{t.cpu}</span>
               <span className="tabular-nums">
-                {c.cpuRequested} / {c.cpuAllocatable} cores
+                {c.cpuRequested} / {c.cpuAllocatable} {t.cores}
               </span>
             </div>
             <Bar pct={cpu} tone={tone(cpu)} />
           </div>
           <div>
             <div className="mb-2 flex justify-between text-[14px]">
-              <span className="text-[#6e8371]">memory requested</span>
+              <span className="text-[#6e8371]">{t.memory}</span>
               <span className="tabular-nums">
                 {c.memRequestedGi} / {c.memAllocatableGi} Gi
               </span>
@@ -334,7 +502,7 @@ export const PANELS: PanelDef[] = [
           </div>
           <div>
             <div className="mb-2 flex justify-between text-[14px]">
-              <span className="text-[#6e8371]">pods scheduled</span>
+              <span className="text-[#6e8371]">{t.pods}</span>
               <span className="tabular-nums">
                 {c.pods} / {c.podCapacity}
               </span>
@@ -342,7 +510,7 @@ export const PANELS: PanelDef[] = [
             <Bar pct={pods} tone={tone(pods)} />
           </div>
           <p className="border-t border-[#202e23] pt-3 text-[12px] text-[#536656]">
-            requests, not live usage — what the scheduler has committed
+            {t.requests}
           </p>
         </div>
       );
@@ -350,18 +518,18 @@ export const PANELS: PanelDef[] = [
   },
   {
     id: "certs",
-    title: "CERTIFICATES",
+    title: t.certs,
     accent: ACCENT.amber,
     body: ({ status }) => {
       const list = status?.security?.certs?.list;
       const fallback = certDaysLeft(status?.cert?.notAfter);
       if (!list?.length) {
-        if (fallback === null) return <Empty what="No certificate data." />;
+        if (fallback === null) return <Empty what={t.noCerts} note={t.notReported} />;
         return (
           <>
-            <Big value={fallback} unit="days left" tone={ACCENT.amber} />
+            <Big value={fallback} unit={t.daysLeft} tone={ACCENT.amber} />
             <p className="mt-4 text-[13px] text-[#6e8371]">
-              auto-renews · Let&apos;s Encrypt via cert-manager
+              {t.autoRenews}
             </p>
           </>
         );
@@ -371,7 +539,7 @@ export const PANELS: PanelDef[] = [
         <>
           <Big
             value={soonest}
-            unit="days to first expiry"
+            unit={t.firstExpiry}
             tone={soonest < 21 ? ACCENT.red : ACCENT.amber}
           />
           <div className="mt-5 space-y-[2px] border-t border-[#202e23] pt-4">
@@ -385,7 +553,7 @@ export const PANELS: PanelDef[] = [
             ))}
           </div>
           <p className="mt-4 text-[12px] text-[#536656]">
-            issued and rotated without human hands
+            {t.rotated}
           </p>
         </>
       );
@@ -393,19 +561,19 @@ export const PANELS: PanelDef[] = [
   },
   {
     id: "feed",
-    title: "FEED STATUS",
+    title: t.feed,
     accent: ACCENT.brand,
     body: ({ status, feed, stale }) => {
       const tone =
         feed === "snapshot" ? ACCENT.amber : stale ? ACCENT.amber : ACCENT.green;
       const label =
         feed === "loading"
-          ? "checking"
+          ? t.checking
           : feed === "snapshot"
-            ? "snapshot"
+            ? t.snapshot
             : stale
-              ? "stale"
-              : "live";
+              ? t.stale
+              : t.live;
       return (
         <>
           <div className="flex items-center gap-3">
@@ -413,20 +581,23 @@ export const PANELS: PanelDef[] = [
             <Big value={label} tone={tone} />
           </div>
           <div className="mt-5 space-y-[2px] border-t border-[#202e23] pt-4">
-            <Row k="generated" v={relative(status?.generatedAt) ?? "unknown"} />
-            <Row k="publisher" v="CronJob · every 5 min" />
-            <Row k="stale after" v="15 min" />
-            <Row k="web pod k8s access" v="none" tone={ACCENT.green} />
+            <Row k={t.generated} v={relative(status?.generatedAt, lang) ?? t.unknown} />
+            <Row k={t.publisher} v={t.publisherValue} />
+            <Row k={t.staleAfter} v="15 min" />
+            <Row k={t.k8sAccess} v={t.none} tone={ACCENT.green} />
           </div>
           <p className="mt-4 text-[12px] leading-relaxed text-[#536656]">
             {feed === "snapshot"
-              ? "Live feed unreachable. These are build-time snapshot values, not current cluster state."
+              ? t.snapshotNote
               : stale
-                ? "Data is older than the staleness window. Treat these numbers as unverified."
-                : "A CronJob reads the Kubernetes API and writes a ConfigMap. This pod only reads that file."}
+                ? t.staleNote
+                : t.liveNote}
           </p>
         </>
       );
     },
   },
-];
+  ];
+}
+
+export const PANELS: PanelDef[] = panelsFor("en");

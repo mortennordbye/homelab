@@ -7,7 +7,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { DEFAULT_FLAGS, type ToggleFlags } from "@/content/cv-variants";
 import { pdfFilename } from "@/lib/download-name";
+import type { Dict } from "@/lib/i18n";
 import { Interactive } from "./interaction";
+import { useRoomLang } from "./lang";
 import { NO_MERGE } from "./StaticMerge";
 
 /**
@@ -24,12 +26,62 @@ import { NO_MERGE } from "./StaticMerge";
 type ManifestEntry = { id: string; flags: ToggleFlags; url: string; preview?: string };
 type Manifest = { resume: string; variants: ManifestEntry[] };
 
-const SWITCHES: { key: keyof ToggleFlags; label: string }[] = [
-  { key: "skills", label: "skills" },
-  { key: "clientProjects", label: "client projects" },
-  { key: "homeLab", label: "home lab" },
-  { key: "photo", label: "photo" },
+const SWITCHES: { key: keyof ToggleFlags }[] = [
+  { key: "skills" },
+  { key: "clientProjects" },
+  { key: "homeLab" },
+  { key: "photo" },
 ];
+
+const text: Dict<{
+  switches: Record<keyof ToggleFlags, string>;
+  offline: string;
+  printing: string;
+  downloaded: string;
+  label: string;
+  verb: string;
+  detail: string;
+  title: string;
+  stepBack: string;
+  status: Record<"offline" | "printing" | "ready", string>;
+  on: string;
+  off: string;
+  printingButton: string;
+  print: string;
+}> = {
+  en: {
+    switches: { skills: "skills", clientProjects: "client projects", homeLab: "home lab", photo: "photo" },
+    offline: "printer offline — no CV build available",
+    printing: "printing…",
+    downloaded: "CV downloaded",
+    label: "CV printer",
+    verb: "use the screen",
+    detail: "pick the sections, then print",
+    title: "CV BUILDER",
+    stepBack: "E TO STEP BACK",
+    status: { offline: "OFFLINE", printing: "PRINTING", ready: "READY" },
+    on: "ON",
+    off: "OFF",
+    printingButton: "PRINTING…",
+    print: "PRINT  ·  ENTER",
+  },
+  no: {
+    switches: { skills: "kompetanse", clientProjects: "kundeprosjekter", homeLab: "homelab", photo: "bilde" },
+    offline: "skriveren er frakoblet, ingen CV er bygget",
+    printing: "skriver ut…",
+    downloaded: "CV lastet ned",
+    label: "CV-skriver",
+    verb: "bruke skjermen",
+    detail: "velg delene og skriv ut",
+    title: "CV-BYGGER",
+    stepBack: "E FOR Å GÅ TILBAKE",
+    status: { offline: "FRAKOBLET", printing: "SKRIVER UT", ready: "KLAR" },
+    on: "PÅ",
+    off: "AV",
+    printingButton: "SKRIVER UT…",
+    print: "SKRIV UT  ·  ENTER",
+  },
+};
 
 /** The lid screen: a plate tilted back off the lid's rear edge, facing up and
  *  forward at a standing visitor. Physical size and its DOM size together set
@@ -77,6 +129,7 @@ export function Printer({
   /** A job was sent: zoom back out to watch it print. */
   onDone: () => void;
 }) {
+  const t = text[useRoomLang()];
   const [flags, setFlags] = useState<ToggleFlags>(DEFAULT_FLAGS);
   const [variants, setVariants] = useState<ManifestEntry[] | null>(null);
   const [printing, setPrinting] = useState(false);
@@ -130,14 +183,14 @@ export function Printer({
   const print = useCallback(() => {
     if (printing) return;
     if (!ready || !url) {
-      onStatus("printer offline — no CV build available");
+      onStatus(t.offline);
       setTimeout(() => onStatus(null), 2600);
       return;
     }
     setPrinting(true);
     setOut(true);
     feed.current = 0;
-    onStatus("printing…");
+    onStatus(t.printing);
 
     // Let the sheet get most of the way out before the download fires, so the
     // physical action and the browser action feel like one thing.
@@ -149,7 +202,7 @@ export function Printer({
       document.body.appendChild(a);
       a.click();
       a.remove();
-      onStatus("CV downloaded");
+      onStatus(t.downloaded);
     }, 1400);
 
     window.setTimeout(() => {
@@ -157,7 +210,7 @@ export function Printer({
       onStatus(null);
     }, 3400);
     window.setTimeout(() => setOut(false), 8000);
-  }, [printing, ready, url, onStatus]);
+  }, [printing, ready, url, onStatus, t]);
 
   // Sheet slides out of the front slot, then retracts a while after the job.
   // eslint-disable-next-line react-hooks/immutability -- renderer state is mutable by design; on-demand shadows are driven this way
@@ -206,7 +259,7 @@ export function Printer({
     <group position={position} rotation={rotation}>
       {/* The whole machine zooms onto its screen. Disabled while zoomed, so
           the screen's own buttons are what a click lands on. */}
-      <Interactive label="CV printer" verb="use the screen" detail="pick the sections, then print" onActivate={onOpen} disabled={active}>
+      <Interactive label={t.label} verb={t.verb} detail={t.detail} onActivate={onOpen} disabled={active}>
       <group>
       {/* body */}
       <RoundedBox
@@ -302,6 +355,7 @@ function Screen({
   onToggle: (key: keyof ToggleFlags) => void;
   onPrint: () => void;
 }) {
+  const t = text[useRoomLang()];
   // Bottom edge on the lid top (0.123), centre lifted and set back from it.
   const lift = (SCREEN_H / 2) * Math.cos(SCREEN_TILT);
   const back = (SCREEN_H / 2) * Math.sin(-SCREEN_TILT);
@@ -331,10 +385,10 @@ function Screen({
           style={{ background: "#0e1215", color: "#e6e1d6", padding: "14px 18px" }}
         >
           <div className="flex items-baseline justify-between">
-            <span style={{ fontSize: "22px", letterSpacing: "0.22em", fontWeight: 700 }}>CV BUILDER</span>
+            <span style={{ fontSize: "22px", letterSpacing: "0.22em", fontWeight: 700 }}>{t.title}</span>
             <span style={{ fontSize: "14px", letterSpacing: "0.14em" }}>
-              {active && <span style={{ color: "#7d858c", marginRight: "16px" }}>E TO STEP BACK</span>}
-              <span style={{ color: ready ? "#8fc79a" : "#c98a7a" }}>{status.toUpperCase()}</span>
+              {active && <span style={{ color: "#7d858c", marginRight: "16px" }}>{t.stepBack}</span>}
+              <span style={{ color: ready ? "#8fc79a" : "#c98a7a" }}>{t.status[status]}</span>
             </span>
           </div>
           <div className="mt-3 grid flex-1 grid-cols-2 gap-2">
@@ -355,10 +409,10 @@ function Screen({
                 >
                   <span style={{ fontSize: "17px" }}>
                     <span style={{ color: "#7d858c", marginRight: "10px" }}>{i + 1}</span>
-                    {s.label}
+                    {t.switches[s.key]}
                   </span>
                   <span style={{ fontSize: "13px", fontWeight: 700, color: on ? "#8fc79a" : "#7d858c" }}>
-                    {on ? "ON" : "OFF"}
+                    {on ? t.on : t.off}
                   </span>
                 </button>
               );
@@ -377,7 +431,7 @@ function Screen({
               fontWeight: 700,
             }}
           >
-            {printing ? "PRINTING…" : "PRINT  ·  ENTER"}
+            {printing ? t.printingButton : t.print}
           </button>
         </div>
       </Html>
