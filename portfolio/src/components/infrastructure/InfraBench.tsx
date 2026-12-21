@@ -60,7 +60,7 @@ const text: Dict<{
       "Statusdataene dekker ikke denne enheten. De kommer bare fra Kubernetes-clusteret, så lysene på denne boksen er alltid tent og endrer seg aldri.",
     intro:
       "Tre seksjoner. Til venstre linjen inn og hjemmeautomasjonen, i midten lagring og switch, til høyre de tre Proxmox-vertene. Hver av dem kjører én Talos-VM som control plane og én som worker. Velg en enhet for å se hva den er.",
-    pathLink: "Veien for en forespørsel og pipelinen for utrulling",
+    pathLink: "Forespørsler og utrulling",
     ready: "klar",
     loading: "laster 3D-skapet",
     tapNumber: "trykk på et tall",

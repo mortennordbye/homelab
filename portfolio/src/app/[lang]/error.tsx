@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePagePath } from "@/lib/use-page-path";
 import type { Dict, Lang } from "@/lib/i18n";
 
 const text: Dict<{ slip: string; lead: string; body: string; retry: string; back: string }> = {
@@ -31,7 +31,7 @@ export default function Error({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
-  const lang: Lang = /^\/no(\/|$)/.test(usePathname() ?? "") ? "no" : "en";
+  const lang: Lang = /^\/no(\/|$)/.test(usePagePath()) ? "no" : "en";
   const t = text[lang];
   return (
     <div className="mx-auto flex min-h-[70vh] max-w-3xl items-center justify-center px-5 md:px-8">

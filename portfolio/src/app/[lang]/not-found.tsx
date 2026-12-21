@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePagePath } from "@/lib/use-page-path";
 import type { Dict, Lang } from "@/lib/i18n";
 
 const text: Dict<{ slip: string; lead: string; body: string; requested: string; back: string }> = {
@@ -25,7 +25,7 @@ const text: Dict<{ slip: string; lead: string; body: string; requested: string; 
 // desk, with the failed URL written on its ruled line. No green — a dead end
 // has not earned the lamp.
 export default function NotFound() {
-  const pathname = usePathname();
+  const pathname = usePagePath();
   // A layout param does not reach not-found, so the language comes from the URL.
   const lang: Lang = /^\/no(\/|$)/.test(pathname ?? "") ? "no" : "en";
   const t = text[lang];

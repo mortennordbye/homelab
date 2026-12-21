@@ -3,7 +3,7 @@ import { Reveal } from "@/components/primitives/Reveal";
 import type { CSSProperties } from "react";
 import { BLOG_TOOLS, type BlogTool } from "@/content/blog-tools";
 import { formatPostDate, type Post } from "@/lib/posts";
-import "@/app/blog/blog-index.css";
+import "@/app/[lang]/blog/blog-index.css";
 
 /** A post as a lit print: the cover, the tool's light and die, and the caption.
  *  Links into posts never prefetch: a post prefetch preloads the post's images. */

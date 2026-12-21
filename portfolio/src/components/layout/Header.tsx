@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePagePath } from "@/lib/use-page-path";
 import { Fragment, useEffect, useMemo, useState } from "react";
 import { Menu, Close, ArrowUpRight } from "@/components/icons";
 import { site } from "@/content/site";
@@ -83,7 +83,7 @@ export function Header({ lang }: { lang: Lang }) {
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
   const [section, setSection] = useState<string | null>(null);
-  const pathname = usePathname();
+  const pathname = usePagePath();
   const isPost = POST_PATH.test(pathname ?? "");
   const atHome = pathname === home || `${pathname}/` === home;
   // A page with no Norwegian version switches to the Norwegian front page.

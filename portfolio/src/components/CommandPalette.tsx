@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { usePathname, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
+import { usePagePath } from "@/lib/use-page-path";
 import { site } from "@/content/site";
 import { siteNo } from "@/content/no/site";
 import { localePath, type Dict, type Lang } from "@/lib/i18n";
@@ -111,7 +112,7 @@ export function CommandPalette({ lang, work, services, posts }: Props) {
   const t = text[lang];
   const home = localePath(lang, "/");
   const router = useRouter();
-  const pathname = usePathname();
+  const pathname = usePagePath();
 
   // False while hydrating, so the server and first client render agree.
   const mounted = useSyncExternalStore(noSubscribe, () => true, () => false);

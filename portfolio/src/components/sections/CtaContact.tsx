@@ -47,7 +47,9 @@ export function CtaContact({ lang }: { lang: Lang }) {
       style={{ paddingTop: "var(--space-section-y)", paddingBottom: "var(--space-section-y)" }}
     >
       <div className="mx-auto grid max-w-[var(--container-wide)] items-center gap-12 px-6 md:grid-cols-12 md:gap-8 md:px-8">
-        <div className="md:col-span-6">
+        {/* min-w-0: the command in the <pre> below would otherwise widen the
+            grid track past a phone screen. */}
+        <div className="min-w-0 md:col-span-6">
           <p className="eyebrow flex items-center gap-2">
             <span className="lamp-breathe inline-block h-1.5 w-1.5 rounded-full bg-accent" />
             {t.eyebrow}
