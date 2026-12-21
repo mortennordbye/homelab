@@ -640,6 +640,14 @@ the one action that matters on a screen. The toggles are brass.
 
 ## Logbook
 
+**2026-12-21.** The nav has two groups. About, Resume, Work and Infrastructure scroll
+the front page and come first. A short rule follows, then Blog and Room, which open
+another page and carry a small out arrow. The arrow is `fg-3` at rest and copper on
+hover or on its own page. The mobile menu uses a hairline in place of the rule. This
+replaces "the nav follows the page order" from the 2026-12-20 entry: Blog moves from fourth to
+fifth place, but stays the first item after the rule, and the plain "Blog" link in
+the bar below `lg` stays. The study is `nav-split-study.html` in `.inspiration/`.
+
 **2026-12-20, end of post.** A post ends with "More from the blog": three still prints,
 the posts that share the most tools first, then the newest (`getRelatedPosts`). The tool
 colour exception extends to this block. The post itself stays a sheet and follows §2.
