@@ -27,7 +27,7 @@ const text: Dict<{ heading: string; description: string; cta: string }> = {
 
 export function LatestWriting({ lang }: { lang: Lang }) {
   const t = text[lang];
-  const all = getAllPosts();
+  const all = getAllPosts(lang);
   const posts = all.slice(0, 3);
   if (posts.length === 0) return null;
 
@@ -47,7 +47,7 @@ export function LatestWriting({ lang }: { lang: Lang }) {
         </Link>
       }
     >
-      <PostPrintGrid posts={posts} all={all} />
+      <PostPrintGrid posts={posts} all={all} lang={lang} />
     </Section>
   );
 }

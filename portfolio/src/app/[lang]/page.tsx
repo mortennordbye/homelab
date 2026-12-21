@@ -53,7 +53,7 @@ const profileJsonLd = (lang: Lang) => ({
 export default async function Home({ params }: LangParams) {
   const lang = await pageLang(params);
   const work = getAllWork(lang);
-  const posts = getAllPosts();
+  const posts = getAllPosts(lang);
   // The hero's blog stack: the three newest, with the part of each title before a colon.
   const heroPosts = posts.slice(0, 3).map((p) => ({
     slug: p.slug,

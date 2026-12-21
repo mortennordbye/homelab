@@ -13,7 +13,7 @@ import { getAllPosts } from "@/lib/posts";
 import { services } from "@/content/services";
 import { services as servicesNo } from "@/content/no/services";
 import { siteNo } from "@/content/no/site";
-import { HTML_LANG, LANGS, isLang, type Lang } from "@/lib/i18n";
+import { HTML_LANG, LANGS, isLang, localePath, type Lang } from "@/lib/i18n";
 import { notFound } from "next/navigation";
 
 // Inline before-paint script: force the dark palette class on <html> before
@@ -197,7 +197,7 @@ export default async function RootLayout({
     slug: s.slug,
     title: s.title,
   }));
-  const postsLite = getAllPosts().map((p) => ({ slug: p.slug, title: p.title }));
+  const postsLite = getAllPosts(lang).map((p) => ({ slug: p.slug, title: p.title }));
   return (
     <html
       lang={HTML_LANG[lang]}
@@ -211,8 +211,8 @@ export default async function RootLayout({
         <link
           rel="alternate"
           type="application/rss+xml"
-          title={`${site.firstName} ${site.lastName}: blog`}
-          href="/blog/index.xml"
+          title={lang === "no" ? `${site.firstName} ${site.lastName}, blogg` : `${site.firstName} ${site.lastName}: blog`}
+          href={localePath(lang, "/blog/index.xml")}
         />
         {/* Next's <Image priority> on the Hero portrait already emits a
             high-priority preload for /images/profile.webp — no explicit

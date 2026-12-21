@@ -119,7 +119,7 @@ export default async function WorkDetailPage({ params }: Params) {
   if (!w) notFound();
   const t = text[lang];
   const pageUrl = `${site.url}${localePath(lang, `/work/${w.slug}/`)}`;
-  const posts = getPostsAbout(w.slug);
+  const posts = getPostsAbout(w.slug, lang);
 
   // CreativeWork, not Article: these pages carry no publication date, and
   // `period` is when the engagement ran, not when the write-up was published.
@@ -310,14 +310,13 @@ export default async function WorkDetailPage({ params }: Params) {
                   <p className="eyebrow">
                     <time dateTime={p.date}>{formatPostDate(p.date, "short", lang)}</time> · {p.minutes} min
                   </p>
-                  {/* Posts are English until they have a Norwegian version. */}
                   <h3
-                    lang={lang === "no" ? "en" : undefined}
+                    lang={lang === "no" && p.lang === "en" ? "en" : undefined}
                     className="mt-2 text-h3 text-fg leading-tight transition-colors group-hover:text-copper"
                   >
                     {p.title}
                   </h3>
-                  <p lang={lang === "no" ? "en" : undefined} className="mt-2 text-sm text-fg-2 leading-relaxed">
+                  <p lang={lang === "no" && p.lang === "en" ? "en" : undefined} className="mt-2 text-sm text-fg-2 leading-relaxed">
                     {p.description}
                   </p>
                 </Link>

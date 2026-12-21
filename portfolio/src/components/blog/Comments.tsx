@@ -1,17 +1,23 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import type { Dict, Lang } from "@/lib/i18n";
 import { POST_APPEARANCE_EVENT, readPostAppearance, type PostAppearance } from "@/lib/post-appearance";
 
 const GISCUS = "https://giscus.app";
+const NOSCRIPT: Dict<string> = {
+  en: "Comments need JavaScript. They live in GitHub Discussions on mortennordbye/homelab.",
+  no: "Kommentarene trenger JavaScript. De ligger i GitHub Discussions på mortennordbye/homelab.",
+};
 const theme = (mode: PostAppearance) => (mode === "light" ? "light" : "transparent_dark");
 
 /**
  * giscus: comments in GitHub Discussions on mortennordbye/homelab, one discussion
- * per pathname. The script is added on mount because React does not run a
+ * per post. `term` is what giscus's "pathname" mapping gives the English page
+ * (path without the leading slash), so the Norwegian page joins the same thread. The script is added on mount because React does not run a
  * <script> it renders, and giscus itself defers the iframe until it nears view.
  */
-export function Comments() {
+export function Comments({ term, lang = "en" }: { term: string; lang?: Lang }) {
   const box = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -26,7 +32,8 @@ export function Comments() {
       repoId: "R_kgDOOEXL5g",
       category: "Announcements",
       categoryId: "DIC_kwDOOEXL5s4C06qE",
-      mapping: "pathname",
+      mapping: "specific",
+      term,
       strict: "1",
       reactionsEnabled: "1",
       emitMetadata: "0",
@@ -63,11 +70,11 @@ export function Comments() {
       document.removeEventListener(POST_APPEARANCE_EVENT, onMode);
       el.replaceChildren();
     };
-  }, []);
+  }, [term]);
 
   return (
     <div ref={box} className="post-comments">
-      <noscript>Comments need JavaScript. They live in GitHub Discussions on mortennordbye/homelab.</noscript>
+      <noscript>{NOSCRIPT[lang]}</noscript>
     </div>
   );
 }
