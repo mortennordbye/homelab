@@ -15,7 +15,7 @@ const raw: Service[] = [
     blurb:
       "Azure-plattformer designet og bygget med Terraform, fra landing zone og nettverk til AKS og overvåking. Jeg flytter også eksisterende tjenester til Azure, én og én.",
     summary:
-      "Jeg designer og bygger Azure-miljøer som tåler produksjon og er lette å forstå for teamet som drifter dem. Det gjelder arkitekturvalgene, Terraform-koden som implementerer dem og migreringen av eksisterende tjenester over til det nye miljøet.",
+      "Jeg designer og bygger Azure-miljøer som tåler produksjon og er lette å forstå for teamet som drifter dem. Det omfatter arkitekturvalgene, Terraform-koden som implementerer dem og migreringen av eksisterende tjenester over til det nye miljøet.",
     bullets: [
       "Jeg designer landing zones, nettverk og identitet tilpasset tjenestene og kravene de må oppfylle.",
       "Jeg bygger plattformen i Terraform, med AKS, Front Door, vWAN, Key Vault, ACR og overvåking.",
