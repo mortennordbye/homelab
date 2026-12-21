@@ -1,0 +1,340 @@
+---
+title: "Lås ned clusteret med Cilium-nettverkspolicyer uten å ødelegge alt"
+slug: "cilium-network-policy-rollout"
+description: "Slik ruller du ut CiliumNetworkPolicies i Kubernetes uten å bryte trafikken. Start i audit-modus med Hubble, gå over til default-deny og unngå fellene."
+date: "2026-05-16"
+tags: ["kubernetes","cilium","network-policy","ebpf","hubble","platform-engineering","intermediate"]
+cover: "/blog/cilium-network-policy-rollout/featured.png"
+tools: [cilium, kubernetes]
+---
+
+<Img src="/blog/images/cilium-logo.svg" alt="Cilium" title="Cilium" width="30%" />
+
+Her er en ubehagelig sannhet om Kubernetes-clusteret ditt.
+
+Akkurat nå kan alt i `default` åpne en TCP-forbindelse til alt i alle andre namespaces. Database-Servicen din? Den nås. Det interne admin-grensesnittet? Det nås. Den prototypen noen rullet ut og aldri ryddet bort? Ja, den også. Kubernetes kommer med et flatt nettverk som standard. Cilium kjører gjerne det flate nettverket for alltid hvis du ikke ber den om noe annet.
+
+Slik låste jeg det ned.
+
+_Vil du se hvordan jeg gjorde det, kan du ta en titt i [Homelab-repoet mitt](https://github.com/mortennordbye/Homelab)._
+
+Enten du har vakt, forsvarer et design i en review eller kjører en homelab, er feilen den samme. Én kompromittert pod kan gå fritt rundt til alle andre podder i clusteret. Det er ulikt hvor mye som står på spill, men standardoppsettet er like ødelagt.
+
+## Hvorfor CiliumNetworkPolicy og ikke bare NetworkPolicy
+
+De fleste av oss valgte Cilium fordi det var tidens buzzword-CNI. eBPF, identiteter, Hubble, alle boksene krysset av. Så lot vi den stå der og rute pakker, og rørte aldri halvdelen som var grunnen til å installere den. Dette innlegget handler om den halvdelen.
+
+Du har to valg her.
+
+Den innebygde `NetworkPolicy`-ressursen er et greit utgangspunkt. Den virker med alle CNI-er som støtter den, og det gjør de fleste. Problemet er at den snakker i IP/CIDR-områder og label-selektorer for podder, og det er omtrent det. Ingen L7. Ingen DNS-bevisst egress. Ingen regler basert på identitet. Du bruker den første timen på å finne ut hva pod-CIDR-en din er, og den neste på å lure på hvorfor policyene ikke oppfører seg slik du forventer.
+
+`CiliumNetworkPolicy` (og søsken med cluster-omfang, `CiliumClusterwideNetworkPolicy`) er den du vil ha. Den snakker i **identiteter**. En Cilium-identitet er omtrent "settet med podder som deler disse labelene", og Cilium holder styr på dem i hele clusteret. Reglene leses som "alle podder med `app=webapp` i namespace `webapp` kan ta imot TCP på port 3000 fra alle podder i namespace `traefik`". Ingen CIDR-er. Ingenting som brekker når IPAM-blokken endres.
+
+Den gir deg også et rikere ordforråd. L7-regler (matching på HTTP-sti og metode, matching på Kafka-topic), `toFQDNs` for egress (la denne poden nå `api.github.com` og ingenting annet) og direkte innsyn i policy-avgjørelser gjennom [Hubble](https://docs.cilium.io/en/stable/observability/hubble/).
+
+Kjører du Cilium allerede, så skriv `CiliumNetworkPolicy`.
+
+## Start med Hubble
+
+Ikke skriv en eneste policy før du kan se trafikken.
+
+Den raskeste måten å stenge deg selv ute av ditt eget cluster på, er å skrive en policy som "nekter alt unntatt Traefik", og så oppdage at appene dine i det stille snakket med en intern tjeneste du hadde glemt. Hubble viser deg i sanntid hvilken pod som snakker med hvilken, på hvilken port og med hvilken avgjørelse.
+
+Å slå på Hubble i Cilium er stort sett en endring i values-filen. Dette er fra min [`cilium/values.yaml`](https://github.com/mortennordbye/Homelab/blob/main/k8s/talos/infra/cilium/values.yaml).
+
+```yaml
+hubble:
+  enabled: true
+  metrics:
+    enabled:
+      - dns:query;answer    # capture both DNS questions and answers, not just queries
+      - drop
+      - tcp
+      - flow
+      - icmp
+      - httpV2              # L7 HTTP visibility; "V2" is the current Cilium-side format
+    enableOpenMetrics: true
+    port: 9965              # non-default; matches the ServiceMonitor below
+    serviceMonitor:
+      enabled: true
+      labels:
+        release: kube-prometheus-stack   # must match your kube-prometheus-stack release label
+  dashboards:
+    enabled: true           # installs the Grafana dashboards as ConfigMaps
+  ui:
+    enabled: true
+    rollOutPods: true       # force pod restart when values change, so config drifts can't sneak through
+  relay:
+    enabled: true
+    rollOutPods: true
+```
+
+Dette gir deg tre ting.
+
+1. **Hubble Relay**. En gRPC-tjeneste som samler flytdata fra hver node til én visning for hele clusteret.
+2. **Hubble UI**. En webapp som tegner et levende tjenestekart, med røde linjer for drops og grønne for tillatte flyter.
+3. **Hubble-metrikker**. Flyttellinger som Prometheus kan scrape, fordelt på protokoll, avgjørelse og identitet. Grafana-dashboardene som følger med er verdt å installere, og de havner i [det ene dashboardet jeg sjekker først](/no/blog/observability-stack/).
+
+Bruker du også Gateway API eller Traefik slik jeg gjør, kan du eksponere Hubble UI gjennom en HTTPRoute bak den dashboard-URL-en du bruker.
+
+<Img src="/blog/images/hubble-service-map.png" alt="Tjenestekart i Hubble for argocd-namespacet" title="Tjenestekart i Hubble UI" width="100%" />
+
+Det er `argocd`-namespacet i clusteret mitt. Traefik står foran `argocd-server`, Argo CD-komponentene prater seg imellom, Prometheus scraper metrikker, og utgående kall havner på `world` (Ciliums identitet for det offentlige internettet).
+
+Pilen `world → 443` er Argo CD som henter manifester fra GitHub. Det er legitim egress. Argo CD må snakke med GitHub for å gjøre jobben sin, så oppgaven er å avgrense den avhengigheten, ikke å blokkere den. En FQDN-regel for egress gjør akkurat det. Et konkret eksempel kommer lenger ned under "Lås Argo CD til GitHub".
+
+Hver flyt i diagrammet er `forwarded`. Ingen overraskende kilder. Det er dette bildet du vil ha av hvert namespace før du stoler på policyene dine.
+
+CLI-en er like nyttig når du vil grep-e i flytene.
+
+```bash
+kubectl -n kube-system exec ds/cilium -- \
+  hubble observe --server hubble-relay.kube-system.svc:80 \
+  --namespace blog --last 200 -o compact   # everything that hit the blog pod recently
+```
+
+Legg merke til `--server`-flagget som peker på relay-tjenesten. Uten det ser `hubble observe` inne i en Cilium-agent-pod bare flytene på den ene noden.
+
+## Slik er en policy bygd opp
+
+Bloggen du leser nå, styres av `CiliumNetworkPolicy`-en nedenfor. Forespørselen din traff Traefik, Traefik sendte den videre til blogg-poden på TCP/80, og policyen slapp den gjennom. Alt annet ville blitt droppet, men clusteret står fortsatt i audit-modus mens jeg ruller ut egress-reglene for Argo CD, så de blokkeringene dukker foreløpig opp som `AUDIT` i Hubble. Her er [den faktiske filen i repoet](https://github.com/mortennordbye/Homelab/blob/main/k8s/talos/apps/blog/ciliumnetworkpolicy.yaml).
+
+```yaml
+apiVersion: "cilium.io/v2"
+kind: CiliumNetworkPolicy
+metadata:
+  name: blog-policy
+  namespace: blog
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: blog
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            "k8s:io.kubernetes.pod.namespace": traefik
+            "k8s:app.kubernetes.io/instance": traefik-traefik
+      toPorts:
+        - ports:
+            - port: "80"
+              protocol: TCP
+    - fromEntities:
+        - host
+        - health
+```
+
+Her er hva policyen gjør, fra topp til bunn.
+
+**endpointSelector**
+
+Velger hvilke podder policyen gjelder for. Her er det podder med labelen `app.kubernetes.io/name: blog` i blog-namespacet. I det øyeblikket Cilium matcher en pod, går den over til default-deny for retningene som står i spec-en. Her betyr det bare ingress.
+
+**ingress.fromEndpoints**
+
+Selve tillatelsen. Alle podder i traefik-namespacet med `app.kubernetes.io/instance=traefik-traefik` kan sende TCP på port 80 til en blogg-pod. Det er Traefik-DaemonSeten, og det er denne regelen som slapp inn HTTP-forespørselen din akkurat nå.
+
+**toPorts.port**
+
+Containerporten, ikke Service-porten. Ciliums eBPF-erstatning for kube-proxy gjør DNAT selv, før policyen blir evaluert, så policyen ser porten containeren faktisk lytter på (`targetPort` på Service-språk). Mapper Servicen din port 8080 til targetPort 3000, må policyen ha 3000. (Kjører du Cilium uten kube-proxy-erstatning, er det fortsatt kube-proxy som gjør DNAT, og rekkefølgen kan bli en annen. Sjekk med Hubble før du antar noe.) Denne lurer alle.
+
+**fromEntities med host og health**
+
+To infra-entiteter som fortsatt må nå poden din. `host` dekker kubelet-prober fra noden. Hopper du over den, feiler poden liveness-sjekken og blir NotReady tjue minutter inn i utrullingen. `health` dekker Ciliums egne helsesjekker mellom nodene. Mindre kritisk, men gratis.
+
+Fem felt, 80 % av policyene du noen gang kommer til å skrive.
+
+> En kort merknad om labelene du ser lenger ned. Cilium importerer alle Kubernetes-labeler med prefikset `k8s:` og matcher både med og uten. Begge formene virker. Sett `k8s:` foran alt hvis du vil være streng.
+
+## Intern DNS eller offentlig vertsnavn
+
+Si at du kobler en dashboard-app til å hente en statusfeed fra Grafana. Du har to fornuftige måter å adressere Grafana på.
+
+1. **Internt** via `http://grafana.monitoring.svc.cluster.local:3000/api/health`
+2. **Offentlig** via `https://grafana.example.com/api/health`
+
+De ser ut som de burde oppføre seg likt. Det gjør de ikke.
+
+I vei 1 slår dashboard-poden opp DNS-navnet til Servicen inne i clusteret, pakken går rett til en Grafana-pod, og Grafana ser kildeidentiteten som `dashboard`. For å tillate dette trenger du en `CiliumNetworkPolicy` på Grafana som eksplisitt tar imot ingress fra `dashboard`-namespacet.
+
+I vei 2 slår dashboard-poden opp det offentlige vertsnavnet, får tilbake LoadBalancer-IP-en som clusteret annonserer på LAN-et, sender pakken dit, og Cilium sender den i **hairpin**. Trafikken blir trukket tilbake inn i clusteret, får DNAT til Traefik, og Traefik proxyer forespørselen videre til Grafana. Sett fra Grafana er kilden Traefik. Regelen for "dashboard til monitoring" på tvers av namespaces, som du skrev så nøye, er død kode, fordi den trafikken aldri kom fram som `dashboard`.
+
+Dette er ikke teori. Jeg tok meg selv i å skrive en rekke tillatelser på tvers av namespaces for kallere som i virkeligheten gikk ut gjennom den offentlige ingressen og rett inn igjen. Reglene gjorde ingen skade. De gjorde bare ingenting.
+
+Løsningen ligger ikke i policyen. Løsningen er å **se på hva Hubble forteller deg**.
+
+```bash
+hubble observe --namespace monitoring --to-label app.kubernetes.io/name=grafana --last 200 -o compact
+```
+
+Er hver kilde `traefik/traefik-traefik-...`, går trafikken i hairpin gjennom den offentlige ingressen. Regelen din for "Traefik til Grafana" dekker den allerede. Ser du `dashboard/dashboard-...` som kilde, går kallet via intern DNS, og du trenger en eksplisitt tillatelse på tvers av namespaces.
+
+Hubble er ikke valgfritt. Hubble er testsuiten for policyene dine.
+
+## Apper med flere lag
+
+Mønsteret med én pod (Traefik til app) tar deg langt. Før eller senere vil du låse ned en app med flere lag og sin egen database. Regelen for lag 1 har samme form som blogg-policyen over, bare på appens containerport. Det nye mønsteret er lag 2, der databasen bare tar imot ingress fra app-poden som står foran den.
+
+```yaml
+apiVersion: "cilium.io/v2"
+kind: CiliumNetworkPolicy
+metadata:
+  name: webapp-db-policy
+  namespace: webapp
+spec:
+  endpointSelector:
+    matchLabels:
+      app: postgres                            # this policy applies to the postgres pod
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            "k8s:io.kubernetes.pod.namespace": webapp
+            app: webapp                        # only the app tier may reach the db
+      toPorts:
+        - ports:
+            - port: "5432"                     # postgres listens here
+              protocol: TCP
+    - fromEntities:
+        - host
+        - health
+```
+
+Namespace-matchen er strengt tatt overflødig i en `CiliumNetworkPolicy`. Ressursen hører til ett namespace, så `fromEndpoints` matcher uansett bare podder i samme namespace. Jeg lar labelen stå fordi den gjør intensjonen umulig å overse når noen kopierer regelen. Den betyr også noe hvis du en dag gjør regelen om til en `CiliumClusterwideNetworkPolicy`. Der går namespace-labelen fra overflødig til bærende. Fjerner du den i en CCNP, begynner databasen å ta imot trafikk fra alle namespaces som tilfeldigvis har en pod med labelen `app: webapp`.
+
+Postgres kan nå ikke nås fra noe annet sted enn sin egen app. Ikke fra et annet namespace, og ikke engang fra en pod i samme namespace som mangler labelen `app: webapp`. Skadeomfanget er én pod og databasen den snakker med.
+
+Dette er mønsteret. Gjenta det overalt der du har en app med en backend.
+
+## Sikkerhetsnettet `policyAuditMode`
+
+Dette er grepet som gjør "rull ut policyen og håp på det beste" om til en utrulling du kan stole på.
+
+Cilium har en global innstilling som heter `policyAuditMode`. Når den er på, blir CiliumNetworkPolicies **fortsatt evaluert**, men drops blir bare **logget**, ikke håndhevet. Hver flyt som ville blitt blokkert, dukker opp i Hubble med avgjørelsen `AUDIT` i stedet for `DROP`.
+
+Én ting bør du vite før du slår den på. `policyAuditMode` gjelder hele clusteret og alle policyer Cilium håndhever, også vanlige `NetworkPolicy`-ressurser i Kubernetes (Cilium oversetter dem internt til noe som tilsvarer CNP-er). Har du allerede `NetworkPolicy`-ressurser som gjør ekte isolasjonsarbeid, åpner audit-modus de hullene også så lenge vinduet varer. Planlegg audit-vinduet rundt det, og hold det kort. Lange audit-vinduer samler også opp `AUDIT`-hendelser på hver node, og det belaster Cilium-agentene over tid.
+
+I `cilium/values.yaml` ser det slik ut.
+
+```yaml
+# Policy audit mode. TEMPORARY.
+# When true, CiliumNetworkPolicies are evaluated but drops are *logged only*
+# (Hubble verdict: AUDIT) rather than enforced. Use to vet new policies
+# without risk of breakage. Flip back to false once Hubble shows zero AUDIT
+# events for normal workflows.
+policyAuditMode: true
+```
+
+Rull det ut. Commit. Push. Argo CD synkroniserer, Cilium-agentene starter på nytt, og nå kjører alle policyene i clusteret som en tørrkjøring.
+
+Gi agentene et minutt til å bli ferdige før du sjekker. Kjører du neste kommando for tidlig, får du den gamle konfigurasjonen tilbake. Kjør `kubectl -n kube-system rollout status ds/cilium` hvis du vil være sikker.
+
+Sjekk at det tok.
+
+```bash
+kubectl -n kube-system exec ds/cilium -- cilium-dbg config | grep -i policyauditmode
+# expect: PolicyAuditMode: Enabled
+```
+
+Deretter strømmer du `AUDIT`-hendelser ut av Hubble mens du bruker appene dine. Last inn dette innlegget på nytt. Hvis noe manglet i blogg-policyen, ville forespørselen dukket opp her.
+
+```bash
+kubectl -n kube-system exec ds/cilium -- \
+  hubble observe --server hubble-relay.kube-system.svc:80 \
+  --verdict AUDIT -f -o compact
+```
+
+Hver linje er en flyt som ville blitt droppet. Hver av dem er en av to ting.
+
+- En legitim flyt du glemte å tillate (legg den til i policyen), eller
+- en uønsket flyt du ikke visste om (bestem deg for hva du gjør med den).
+
+Den andre kategorien er den undervurderte gevinsten.
+
+## Lås Argo CD til GitHub
+
+Den andre halvdelen av å låse ned et namespace er egress. De fleste podder snakker med ett eller to eksterne mål og har ingenting å gjøre noe annet sted. Argo CD er et ryddig eksempel. Den må hente manifester fra GitHub, snakke med Kubernetes-API-et og prate med sine egne interne komponenter. Det er alt.
+
+Slik ser GitHub-delen av [argocd-CNP-en](https://github.com/mortennordbye/Homelab/blob/main/k8s/talos/infra/argocd/ciliumnetworkpolicy.yaml) jeg kjører i dette clusteret ut.
+
+```yaml
+egress:
+  - toFQDNs:
+      - matchPattern: "*.github.com"            # api.github.com, codeload.github.com, etc.
+      - matchPattern: "*.githubusercontent.com" # raw.githubusercontent.com for raw files
+    toPorts:
+      - ports: [{ port: "443", protocol: TCP }]
+  - toEndpoints:
+      - matchLabels:
+          k8s:io.kubernetes.pod.namespace: kube-system
+          k8s:k8s-app: kube-dns
+    toPorts:
+      - ports: [{ port: "53", protocol: ANY }]   # DNS companion rule, see below
+```
+
+Cilium håndhever dette ved å lytte på DNS-svar og lage kortlevde identiteter for IP-ene som blir slått opp. Den fullstendige policyen i repoet tillater også Kubernetes-API-et og intern trafikk mellom argocd-komponentene, men FQDN-biten over er den interessante delen.
+
+DNS-regelen er ikke pynt. `toFQDNs` virker ved å lytte på DNS-svar, så poden må få lov til å nå CoreDNS først. Uten den tillatelsen feiler oppslaget før Cilium noen gang ser et svar å lære IP-en fra, og FQDN-regelen får aldri sjansen til å matche. Hver FQDN-regel for egress trenger en DNS-regel ved siden av seg.
+
+Jeg rullet ut denne policyen med `policyAuditMode: true`. Hver Argo CD-flyt som reglene mine ikke dekker, dukker opp som en `AUDIT`-avgjørelse i Hubble i stedet for å stoppe synkroniseringen. Mens jeg skriver dette, er det audit-strømmen jeg følger med på. Når den holder seg stille gjennom noen synkroniseringsrunder, slår jeg av modusen og lar policyen håndheve. Det samme mønsteret passer for alle podder med et smalt behov utenfor clusteret, som CI-runnere, backup-opplastere og webhook-avsendere.
+
+## Utrullingen steg for steg
+
+1. **Slå på Hubble** og sjekk at du kan strømme flyter fra relay-en. La UI-et stå åpent.
+2. **Velg ett namespace der lite står på spill.** Bloggen du leser, var mitt. Én pod, én tillatt kilde, og ingen gråter om den er nede et minutt. Skriv én policy etter oppbyggingen over.
+3. **Slå på `policyAuditMode: true`** for hele clusteret. Fra nå av kan du ikke ødelegge noe med en policy ved et uhell, fordi ingenting blir håndhevet.
+4. **Rull ut alle policyene du vil bruke** via GitOps i én omgang. Commit, push og la Argo CD synkronisere.
+5. **Bruk appene som vanlig i en dag eller to.** Bla rundt, logg inn, planlegg noe, start en backup. Det du ellers gjør.
+6. **Følg `hubble observe --verdict AUDIT -f`.** Hver linje er et hull i policyene dine. Tett dem.
+7. **Sett `policyAuditMode: false`.** Nå håndheves policyene på ordentlig. Avgjørelsene i Hubble går fra `AUDIT` til enten `FORWARDED` eller `DROPPED`.
+8. **Valgfritt, men anbefalt.** Legg til en `CiliumClusterwideNetworkPolicy` som nekter all ingress som standard, unntatt DNS til `kube-system/coredns`. Legg begge reglene i samme policy-ressurs, så DNS-tillatelsen er aktiv i samme øyeblikk som default-deny kommer på plass. Ruller du dem ut i to omganger, faller DNS i clusteret bort mellom dem. Nye namespaces starter nå sikre som standard.
+
+Hele utrullingen tok meg rundt tre dager med rolig observasjon. Takket være audit-vinduet ble det null nedetid.
+
+## Vanlige feil å unngå
+
+Jeg har gjort hver eneste en av disse. Det har sikkert du også.
+
+**Å sette Service-porten i `toPorts` i stedet for containerporten.** Policyen matcher på `targetPort`, ikke på `port` i Servicen. En Service med `port: 8080 → targetPort: 3000` trenger `port: "3000"` i CNP-en. Ser policyen riktig ut mens flyter fortsatt blir droppet, er dette det første du skal sjekke.
+
+**Å glemme `fromEntities: host`.** Uten den blir kubelet-prober avvist så snart håndhevingen slås på, poden blir merket NotReady, og Servicen slutter å sende trafikk til den. Ta alltid med `host` i ingress-reglene for podder med helseprober.
+
+**Å hoppe over audit-modus.** "Jeg skriver bare gode policyer." Nei, det gjør du ikke. Det finnes alltid én app som kaller en annen på en måte du har glemt. Audit-modus er gratis. Bruk den.
+
+**Å skrive CIDR-baserte regler i stedet for endpoint-selektorer.** Det virker, men da har du kastet bort den halvdelen av Cilium som gjør Cilium verdt å installere. Endpoint-selektorer tåler endringer i IPAM, er lettere å lese og kan utvides med L7.
+
+**Å anta at alt går via intern DNS.** Det gjør det ikke. De fleste apper ender opp koblet mot de offentlige vertsnavnene på ingressen, fordi det var det den som satte dem opp skrev inn i UI-et. De kallene går i hairpin gjennom ingress-kontrolleren og dukker opp hos mottakeren som trafikk fra ingress-kontrolleren. Hubble forteller deg hva som er hva. Stol på den.
+
+## Hva er neste steg?
+
+FQDN-policyen for Argo CD over gir deg mønsteret for én pod med et smalt behov. Det er mer å hente når både ingress og egress er ryddet opp.
+
+**Transparent kryptering på nettverket.** Ett flagg i Cilium-values slår på WireGuard mellom nodene.
+
+```yaml
+encryption:
+  enabled: true
+  type: wireguard
+  nodeEncryption: true   # also encrypts host-network traffic between nodes (kubelet, etcd peers, etc.), not just pod-to-pod
+```
+
+All trafikk mellom podder som krysser en nodegrense, er nå kryptert med WireGuard. Enkelt å slå på. De fleste clustere hopper over det. Det er ingen grunn til at ditt må gjøre det.
+
+**Default-deny for hele clusteret.** Når policyene per namespace er rene, ruller du ut en `CiliumClusterwideNetworkPolicy` som nekter all ingress unntatt DNS. Nye namespaces starter sikre som standard, og "glemte jeg en policy?" slutter å være et spørsmål.
+
+**Tetragon.** Cilium har et søskenprosjekt som heter [Tetragon](https://tetragon.io/), som gjør eBPF-basert runtime-sikkerhet på prosessnivå. Exec-hendelser, filtrering av syscalls, filtilgang og resten. En annen tankemodell, og den utfyller nettverkspolicyene dine. Verdt en ordentlig titt når de er på plass.
+
+## Ressurser
+
+- [Cilium-dokumentasjonen om Network Policies](https://docs.cilium.io/en/stable/security/policy/). Hovedreferansen, godt organisert.
+- [Hubble-dokumentasjonen](https://docs.cilium.io/en/stable/observability/hubble/). Dekker UI-et, CLI-en og eksport av metrikker.
+- [Audit-modus for policyer i Cilium](https://docs.cilium.io/en/stable/security/policy-creation/#policy-audit-mode). Den offisielle beskrivelsen av sikkerhetsnettet vi brukte.
+- [Repoet bak dette innlegget](https://github.com/mortennordbye/Homelab). Faktiske policyer, Cilium-values, alt sammen. Ta det du vil ha.
+
+## Avsluttende tanker
+
+Nettverkspolicyer var lenge noe man utsatte i det uendelige, fordi feilen var at "clusteret mystisk slutter å virke". Audit-modus og Hubble snur det. Du ruller ut policyer du er 80 % sikker på, følger med i Hubble i en dag, retter de 20 % du tok feil på, og slår på håndheving uten drama.
+
+[Den offentlige Headroom-demoen](/no/blog/headroom/) er en av disse i produksjon. Ingen innlogging, eksponert mot internett, og en policy skrevet på denne måten er det meste av det som holder den kjedelig.
+
+Default-flat er en konvensjon i Kubernetes. Det er ikke et krav i Kubernetes. Lås ditt ned.
+
+Gå og åpne Hubble-fanen nå.

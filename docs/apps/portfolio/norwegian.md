@@ -22,6 +22,14 @@ prefix. The two versions share the layout and differ only in text.
 - A case-study diagram keeps its layout in `<slug>.arch.ts`. Its Norwegian text sits in
   `<slug>.arch.no.ts`, keyed by node, group and edge id. `localizeArch()` in
   `src/lib/arch-text.ts` fails the build when a node or label has no Norwegian text.
+- Blog posts are `<slug>.no.mdx` next to `<slug>.mdx` in `src/content/blog/`. Only `title`,
+  `description` and the body differ. `src/lib/posts.ts` fails the build when another
+  frontmatter key differs. A post without a Norwegian file shows in English under `/no/blog/`,
+  marked "på engelsk". Code blocks and the cover images stay English.
+- `/no/blog/index.xml` is the Norwegian feed (`src/lib/feed.ts`). Its route sits in
+  `src/app/no/`, a static folder that holds only this route.
+- Both versions of a post share one giscus discussion: `Comments` maps by the term
+  `blog/<slug>/`, which is what the English page had with the "pathname" mapping.
 - `src/app/sitemap.ts` lists both versions with an hreflang pair for each page in
   `NORWEGIAN_PAGES`.
 - `/brand`, `/api`, the Markdown copies, `llms.txt`, the MCP server and the CV PDFs stay English.

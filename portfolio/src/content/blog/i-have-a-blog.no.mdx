@@ -1,0 +1,307 @@
+---
+title: "Enda en teknologiblogg (beklager)"
+slug: "i-have-a-blog"
+description: "Hvorfor jeg laget enda en teknologiblogg, og hvordan den kommer ut på nett. En Hugo-side i en container, rullet ut til Kubernetes med GitOps, GitHub Actions og Argo CD."
+date: "2026-01-13"
+tags: ["kubernetes","gitops","argocd","intermediate","homelab"]
+cover: "/blog/i-have-a-blog/featured.png"
+tools: [hugo, kubernetes]
+---
+
+Vet du hva 2026 virkelig manglet? Enda en teknologiblogg. Internett var farlig nær ved å gå tom for varme meninger om Kubernetes, Docker og homelab-oppsett. Men slapp av, jeg er her for å fikse det. Velkommen til [blog.nordbye.it](https://blog.nordbye.it).
+
+_Synes du dette er nyttig, eller setter du bare pris på overengineeringen, så gi gjerne en ⭐ til [Homelab-repoet](https://github.com/mortennordbye/Homelab). Jeg jakter på den gjeve GitHub-utmerkelsen._
+
+## Oppsettet
+
+Bloggen kjører på Hugo med Northlight-temaet, blir dyttet inn i en Docker-container, rulles ut med GitHub Actions til Kubernetes-clusteret mitt på Talos og blir passet på av Argo CD. Nginx serverer de statiske filene. Enkelt? Ja. Overengineeret? Fullstendig. Det er hele poenget.
+
+All koden jeg viser til i dette innlegget, ligger i [Homelab-repoet mitt](https://github.com/mortennordbye/Homelab). Du kan klone det og tilpasse det til ditt eget oppsett.
+
+## Hvorfor Hugo? (Kort fortalt)
+
+Den er rask. Den bygger på millisekunder og spytter ut ren HTML. Jeg la til temaet som en git submodule fordi jeg har tillitsproblemer med `npm`, og fordi jeg liker å vite nøyaktig hvilken commit som knakk bloggen min.
+
+```bash
+git submodule add https://github.com/mortennordbye/northlight.git blog/themes/northlight
+```
+
+Men du er ikke her for statiske nettstedsgeneratorer. Du er her for pipelinene.
+
+## Dockerfilen, bygget i flere trinn
+
+Først må Hugo inn i en container. Bygget har to trinn. Det første bygger siden, og det andre serverer den med Nginx.
+
+**Hele filen** ligger i [`blog/Dockerfile`](https://github.com/mortennordbye/Homelab/blob/main/blog/Dockerfile).
+
+```dockerfile
+# --- Stage 1: Build the Site ---
+FROM alpine:3.23 AS builder
+
+WORKDIR /src
+
+# Install Hugo extended from GitHub releases
+RUN apk add --no-cache \
+    wget \
+    ca-certificates \
+    nodejs \
+    npm \
+    libstdc++ \
+    gcompat \
+    && wget -O hugo.tar.gz https://github.com/gohugoio/hugo/releases/download/v0.154.5/hugo_extended_0.154.5_linux-amd64.tar.gz \
+    && tar -xzf hugo.tar.gz \
+    && mv hugo /usr/bin/hugo \
+    && rm hugo.tar.gz LICENSE README.md \
+    && chmod +x /usr/bin/hugo
+
+COPY . .
+
+# Install NPM dependencies if package.json exists
+RUN if [ -f package.json ]; then npm install; fi
+
+# Build the site
+RUN hugo --minify --gc -d /target
+
+# --- Stage 2: Serve with Nginx ---
+FROM nginx:alpine
+
+RUN rm -rf /usr/share/nginx/html/*
+
+COPY nginx.conf /etc/nginx/conf.d/default.conf
+COPY --from=builder /target /usr/share/nginx/html
+
+EXPOSE 80
+CMD ["nginx", "-g", "daemon off;"]
+```
+
+Det ferdige imaget er på ~40 MB. Hugo bygger på under ett sekund. Nginx serverer statiske filer uten å svette.
+
+**Nginx-konfigurasjonen** ligger i [`blog/nginx.conf`](https://github.com/mortennordbye/Homelab/blob/main/blog/nginx.conf).
+
+```nginx
+server {
+    listen 80;
+    server_name localhost;
+    root /usr/share/nginx/html;
+    index index.html;
+
+    gzip on;
+    gzip_types text/plain text/css application/json application/javascript text/xml application/xml application/xml+rss text/javascript;
+
+    location / {
+        try_files $uri $uri/ =404;
+    }
+
+    error_page 404 /404.html;
+}
+```
+
+## "GitOps"-delen (eller hvordan du gjør en bloggoppdatering unødvendig komplisert)
+
+De fleste bygger bare et image, tagger det `:latest` og ber Kubernetes om å pulle `Always`. Men jeg har standarder. Og enda viktigere, jeg har Argo CD.
+
+Bruker du `:latest`, ser Argo CD på clusteret ditt, ser på Git-repoet ditt, finner `image: blog:latest` begge steder og sier "Her er jobben min gjort." I mellomtiden har selve containeren endret seg, og du sitter igjen og dreper pods for hånd for å tvinge fram en ny pull. Ekkelt.
+
+Skal dette gjøres ordentlig, trenger vi **uforanderlige tagger** (immutable tags). Hver commit til bloggen skal gi en unik image-tag, for eksempel den korte SHA-en. Det avgjørende er at Kubernetes-manifestet i Git også må oppdateres automatisk, så det stemmer med taggen.
+
+### Dødens pipeline (og hvordan du unngår den)
+
+Her er logikken i GitHub Action-en. Den lytter etter endringer i `blog/`-mappen, bygger imaget og committer så den nye taggen tilbake til `k8s/talos/apps/blog/deployment.yaml`.
+
+**Faren** er en evig løkke. Passer du ikke på, committer Action-en til repoet, som starter Action-en igjen, som bygger et nytt image, som committer til repoet ... og plutselig har du brent 4 000 byggeminutter på en time, og GitHub sender deg en høflig e-post og ber deg slutte.
+
+Vi løser det med **stifiltrering** (path filtering).
+
+```yaml
+on:
+  push:
+    branches: ["main"]
+    paths:
+      - "blog/**" # Only run if I actually touch the blog source
+```
+
+Siden Action-en bare oppdaterer manifestet inne i `k8s/`, starter ikke workflowen seg selv. Det er elegant.
+
+### "Sed"-hacket
+
+Et kort øyeblikk vurderte jeg å installere `yq` for å parse YAML-en ordentlig. Så husket jeg at jeg er ingeniør, ikke masochist. Hvorfor laste ned en binærfil når `sed` allerede ligger der?
+
+Vi lager en kort SHA til taggen, bygger imaget, pusher det til GHCR og gjør så et kirurgisk inngrep i deployment-filen.
+
+```yaml
+steps:
+  - name: Generate Short SHA
+    id: vars
+    run: echo "sha_short=$(git rev-parse --short HEAD)" >> $GITHUB_OUTPUT
+
+  # [Insert Docker Build & Push Steps Here]
+
+  - name: Update Kubernetes Manifest
+    run: |
+      NEW_IMAGE="ghcr.io/mortennordbye/homelab/blog:${{ steps.vars.outputs.sha_short }}"
+
+      # The magic. Find the image line, replace it.
+      # No YAML parsing, no dependencies, just vibes.
+      sed -i "s|image: ghcr.io/mortennordbye/homelab/blog:.*|image: $NEW_IMAGE|g" k8s/talos/apps/blog/deployment.yaml
+
+      # Commit it back
+      git config --global user.name "GitHub Actions"
+      git config --global user.email "actions@github.com"
+      git add k8s/talos/apps/blog/deployment.yaml
+      git commit -m "chore(blog): update image tag to ${{ steps.vars.outputs.sha_short }}"
+      git push
+```
+
+Er det "Enterprise Grade"? Ja og nei. Du ville blitt overrasket over hvor mange enterprise-kunder som har oppsett som dette. Virker det feilfritt, og er det ferdig på under 2 sekunder? Ja.
+
+## Kubernetes-manifestene
+
+Deploymenten er rett fram. Argo CD følger med på disse filene og legger dem ut i clusteret.
+
+**Deploymenten** ligger i [`k8s/talos/apps/blog/deployment.yaml`](https://github.com/mortennordbye/Homelab/blob/main/k8s/talos/apps/blog/deployment.yaml).
+
+```yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: blog
+  namespace: blog
+  labels:
+    app.kubernetes.io/name: blog
+spec:
+  replicas: 2
+  revisionHistoryLimit: 3
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: blog
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: blog
+    spec:
+      containers:
+        - name: blog
+          image: ghcr.io/mortennordbye/homelab/blog:2694c9b # Updated by GitHub Actions
+          imagePullPolicy: Always
+          ports:
+            - name: http
+              containerPort: 80
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              cpu: 100m
+              memory: 64Mi
+          livenessProbe:
+            httpGet:
+              path: /
+              port: http
+          readinessProbe:
+            httpGet:
+              path: /
+              port: http
+```
+
+Image-taggen (`2694c9b` i dette eksempelet) er den korte SHA-en til commiten. Hver gang jeg pusher til bloggen, oppdaterer GitHub Actions denne linjen. Det er hele trikset.
+
+Du trenger også en Service som eksponerer deploymenten, og en HTTPRoute for ingress (jeg bruker Traefik med Gateway API, som er [et tema for et annet innlegg](/no/blog/surviving-nginx-eol/)).
+
+## Argo CD gjør resten
+
+Når GitHub Actions har pushet den lille YAML-endringen, går stafettpinnen videre.
+
+Argo CD sitter i clusteret og følger med på repoet. Den ser at deployment-filen endres fra `image: ...:a1b2c` til `image: ...:d4e5f`. Den skjønner at Live-tilstanden (clusteret) avviker fra Desired-tilstanden (git). Den synkroniserer. Den rydder bort. Den retter opp.
+
+Som standard sjekker Argo CD Git-repoer etter endringer hvert 3. minutt. I verste fall går det altså 3 minutter fra commit til Argo CD oppdager den. Du kan senke intervallet i konfigurasjonen til Argo CD, eller sette opp webhooks som sier fra med en gang (men ærlig talt holder 3 minutter i de fleste tilfeller).
+
+Hele flyten ser slik ut. Jeg skriver markdown og pusher til main. GitHub Actions bygger og tagger imaget (20 sekunder) og oppdaterer manifestet. Argo CD sjekker repoet og oppdager endringen (opptil 3 minutter), synkroniserer clusteret (10 sekunder), og bloggen er live. I beste fall? 45 sekunder. I verste fall? 3,5 minutter. Uansett rører jeg aldri `kubectl`. Jeg logger aldri inn noe sted med SSH. Git er det eneste grensesnittet.
+
+### Slå på auto-sync i Argo CD
+
+Som standard oppdager Argo CD avvik, men venter på manuell godkjenning før den synkroniserer. Det er trygt, men også kjedelig. Vil du ha full automatisering, må du slå på `automated` i sync-policyen.
+
+Slik har jeg satt opp ApplicationSet-en i Argo CD til å synkronisere alle apper automatisk.
+
+**Hele filen** ligger i [`k8s/talos/infra/argocd/apps.yaml`](https://github.com/mortennordbye/Homelab/blob/main/k8s/talos/infra/argocd/apps.yaml).
+
+```yaml
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: apps
+  namespace: argocd
+spec:
+  generators:
+    - git:
+        repoURL: https://github.com/mortennordbye/homelab.git
+        revision: HEAD
+        directories:
+          - path: k8s/talos/apps/*
+  template:
+    spec:
+      syncPolicy:
+        automated:
+          prune: true # Delete resources removed from Git
+          selfHeal: true # Revert manual kubectl changes
+        retry:
+          limit: 1
+          backoff:
+            duration: 10s
+            factor: 2
+            maxDuration: 3m
+        syncOptions:
+          - ApplyOutOfSyncOnly=true
+          - PruneLast=true
+          - ServerSideApply=true
+```
+
+**De magiske innstillingene**
+
+- `automated: {}` slår på auto-sync. Argo CD legger ut endringer automatisk når Git avviker fra clusteret.
+- `prune: true` betyr at når du sletter en fil fra Git, sletter Argo CD ressursen fra Kubernetes. Ingen foreldreløse deployments.
+- `selfHeal: true` betyr at når noen kjører `kubectl edit` og endrer en ressurs, setter Argo CD den tilbake til tilstanden i Git innen få minutter. Git er fasiten. Alltid.
+
+**For en enkelt Application** (ikke en ApplicationSet) er syntaksen den samme.
+
+```yaml
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: blog
+  namespace: argocd
+spec:
+  source:
+    repoURL: https://github.com/mortennordbye/homelab.git
+    path: k8s/talos/apps/blog
+    targetRevision: HEAD
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: blog
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+```
+
+Uten `automated` må du klikke "Sync" i grensesnittet til Argo CD hver gang GitHub Actions oppdaterer manifestet. Med den slått på går hele pipelinen av seg selv. Du pusher markdown, Actions bygger, manifestet oppdateres, Argo CD synkroniserer og bloggen er live.
+
+## Slik bygger du det samme selv
+
+Vil du bygge dette selv? Her er sjekklisten.
+
+1. Fork eller klon repoet på [github.com/mortennordbye/Homelab](https://github.com/mortennordbye/Homelab)
+2. Sett opp Hugo med et tema ved å legge temaet til som en git submodule under `blog/themes/`
+3. Lag Dockerfilen etter mønsteret med bygg i flere trinn fra [`blog/Dockerfile`](https://github.com/mortennordbye/Homelab/blob/main/blog/Dockerfile)
+4. Sett opp GitHub Actions ved å kopiere [`.github/workflows/build-blog.yaml`](https://github.com/mortennordbye/Homelab/blob/main/.github/workflows/build-blog.yaml) og justere stier og image-navn
+5. Sett opp Kubernetes-manifestene (deployment, service og httproute i k8s-mappen din)
+6. Installer Argo CD i clusteret og pek det mot Git-repoet ditt
+7. Skriv markdown, push til main og se magien skje
+
+Det fine med dette oppsettet er at det skalerer. Bytt ut "blog" med "frontend" eller "api", så virker det samme mønsteret. Uforanderlige tagger, automatiske manifestoppdateringer og GitOps-synkronisering. Ingen manuelle kubectl-kommandoer. Ingen `:latest`-forbrytelser.
+
+## Avsluttende tanker
+
+Trenger en blogg med 0 besøkende i måneden så mye automatisering? Nei. Men hadde jeg villet gjøre ting på den enkle måten, hadde jeg brukt WordPress.
+
+Alt er åpen kildekode på [github.com/mortennordbye/homelab](https://github.com/mortennordbye/homelab). Døm gjerne koden min, stjel workflowene og bygg noe helt absurd.

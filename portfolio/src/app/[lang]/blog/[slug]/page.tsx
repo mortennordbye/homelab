@@ -5,7 +5,7 @@ import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { compileMDX } from "next-mdx-remote/rsc";
 import { Section } from "@/components/primitives/Section";
-import { postComponents } from "@/components/blog/post-components";
+import { postComponentsFor } from "@/components/blog/post-components";
 import { postMdxOptions } from "@/lib/post-mdx";
 import {
   formatPostDate,
@@ -30,6 +30,85 @@ import { getWorkBySlug } from "@/lib/work";
 import { site } from "@/content/site";
 import "@/app/[lang]/blog/post.css";
 import { pageLang } from "@/lib/page-lang";
+import { HTML_LANG, localePath, type Dict, type Lang } from "@/lib/i18n";
+
+type Params = { params: Promise<{ lang: string; slug: string }> };
+
+const text: Dict<{
+  home: string;
+  blog: string;
+  minRead: string;
+  words: string;
+  by: string;
+  drawsOn: string;
+  tags: string;
+  source: string;
+  writtenBy: string;
+  bio: string;
+  share: string;
+  keepReading: string;
+  previous: string;
+  next: string;
+  firstPost: string;
+  newest: string;
+  outOn: (title: string, date: string) => string;
+  comments: string;
+  more: string;
+  moreHint: string;
+  allPosts: string;
+  inEnglish: string;
+}> = {
+  en: {
+    home: "Home",
+    blog: "Blog",
+    minRead: "min read",
+    words: "words",
+    by: "By",
+    drawsOn: "Draws on",
+    tags: "Tags",
+    source: "source on GitHub",
+    writtenBy: "Written by",
+    bio: "I write about Kubernetes, infrastructure, and making things work.",
+    share: "Share",
+    keepReading: "Keep reading",
+    previous: "← Previous",
+    next: "Next →",
+    firstPost: "The first post.",
+    newest: "The newest post.",
+    outOn: (title, date) => `The newest post. ${title} is out on ${date}.`,
+    comments: "Comments",
+    more: "More from the blog.",
+    moreHint: "Posts that share a tool with this one come first.",
+    allPosts: "All posts",
+    inEnglish: "",
+  },
+  no: {
+    home: "Hjem",
+    blog: "Blogg",
+    minRead: "min lesetid",
+    words: "ord",
+    by: "Av",
+    drawsOn: "Bygger på",
+    tags: "Stikkord",
+    source: "kilden på GitHub",
+    writtenBy: "Skrevet av",
+    bio: "Jeg skriver om Kubernetes, infrastruktur og det å få ting til å fungere.",
+    share: "Del",
+    keepReading: "Les videre",
+    previous: "← Forrige",
+    next: "Neste →",
+    firstPost: "Det første innlegget.",
+    newest: "Det nyeste innlegget.",
+    outOn: (title, date) => `Det nyeste innlegget. ${title} kommer ${date}.`,
+    comments: "Kommentarer",
+    more: "Mer fra bloggen.",
+    moreHint: "Innlegg som bruker de samme verktøyene, kommer først.",
+    allPosts: "Alle innlegg",
+    inEnglish: "Dette innlegget finnes bare på engelsk.",
+  },
+};
+
+const NUMBER_LOCALE: Record<Lang, string> = { en: "en-GB", no: "nb-NO" };
 
 export const dynamicParams = false;
 
@@ -37,19 +116,20 @@ export function generateStaticParams() {
   return getAllPosts().map((p) => ({ slug: p.slug }));
 }
 
-export async function generateMetadata({
-  params,
-}: {
-  params: Promise<{ slug: string }>;
-}): Promise<Metadata> {
+export async function generateMetadata({ params }: Params): Promise<Metadata> {
+  const lang = await pageLang(params);
   const { slug } = await params;
-  const p = getPostBySlug(slug);
+  const p = getPostBySlug(slug, lang);
   if (!p) return {};
-  const url = `/blog/${p.slug}/`;
+  const path = `/blog/${p.slug}/`;
+  const url = localePath(lang, path);
   return {
     title: pageTitle(p.title),
     description: p.description,
-    alternates: { canonical: url },
+    alternates: {
+      canonical: url,
+      languages: { en: path, nb: localePath("no", path), "x-default": path },
+    },
     openGraph: {
       type: "article",
       url,
@@ -62,28 +142,32 @@ export async function generateMetadata({
   };
 }
 
-export default async function PostPage({ params }: { params: Promise<{ lang: string; slug: string }> }) {
-  await pageLang(params, ["en"]);
+export default async function PostPage({ params }: Params) {
+  const lang: Lang = await pageLang(params);
+  const t = text[lang];
   const { slug } = await params;
-  const p = getPostBySlug(slug);
+  const p = getPostBySlug(slug, lang);
   if (!p) notFound();
-  const related = getRelatedPosts(p.slug);
+  // Until a post has a <slug>.no.mdx, the Norwegian page shows the English text.
+  const english = lang === "no" && p.lang === "en";
+  const en = english ? "en" : undefined;
+  const related = getRelatedPosts(p.slug, 3, lang);
   const topics = topicTags(p.tags);
   const headings: PostHeading[] = [];
   const { content } = await compileMDX({
     source: p.body,
-    components: postComponents,
+    components: postComponentsFor(lang),
     options: { mdxOptions: postMdxOptions(headings) },
   });
-  const { older, newer } = getAdjacentPosts(p.slug);
-  const draft = newer ? undefined : getNextDraft();
-  const url = `${site.url}/blog/${p.slug}/`;
+  const { older, newer } = getAdjacentPosts(p.slug, lang);
+  const draft = newer ? undefined : getNextDraft(lang);
+  const url = `${site.url}${localePath(lang, `/blog/${p.slug}/`)}`;
 
   const postJsonLd = {
     "@context": "https://schema.org",
     "@type": "BlogPosting",
-    "@id": `${site.url}/blog/${p.slug}/#post`,
-    mainEntityOfPage: `${site.url}/blog/${p.slug}/`,
+    "@id": `${url}#post`,
+    mainEntityOfPage: url,
     headline: p.title,
     description: p.description,
     image: `${site.url}${p.cover}`,
@@ -97,15 +181,15 @@ export default async function PostPage({ params }: { params: Promise<{ lang: str
       url: site.url,
     },
     publisher: { "@id": `${site.url}/#person` },
-    isPartOf: { "@id": `${site.url}/blog/#blog` },
-    inLanguage: "en-GB",
+    isPartOf: { "@id": `${site.url}${localePath(lang, "/blog/")}#blog` },
+    inLanguage: HTML_LANG[p.lang],
   };
   const breadcrumbJsonLd = {
     "@context": "https://schema.org",
     "@type": "BreadcrumbList",
     itemListElement: [
-      { "@type": "ListItem", position: 1, name: `${site.firstName} ${site.lastName}`, item: `${site.url}/` },
-      { "@type": "ListItem", position: 2, name: "Blog", item: `${site.url}/blog/` },
+      { "@type": "ListItem", position: 1, name: `${site.firstName} ${site.lastName}`, item: `${site.url}${localePath(lang, "/")}` },
+      { "@type": "ListItem", position: 2, name: t.blog, item: `${site.url}${localePath(lang, "/blog/")}` },
       { "@type": "ListItem", position: 3, name: p.title },
     ],
   };
@@ -120,46 +204,55 @@ export default async function PostPage({ params }: { params: Promise<{ lang: str
         <script dangerouslySetInnerHTML={{ __html: postAppearanceBoot }} />
         <PostAppearanceSync />
         <ReadingProgress targetId="post-body" />
-        <PostZoom />
+        <PostZoom lang={lang} />
 
         <div className="post-grid">
           <header className="post-head">
             <nav aria-label="Breadcrumb" className="post-crumbs">
               <ol>
                 <li>
-                  <Link href="/">Home</Link>
+                  <Link href={localePath(lang, "/")}>{t.home}</Link>
                 </li>
                 <li>
-                  <Link href="/blog/">Blog</Link>
+                  <Link href={localePath(lang, "/blog/")}>{t.blog}</Link>
                 </li>
-                <li aria-current="page">{p.title}</li>
+                <li aria-current="page" lang={en}>
+                  {p.title}
+                </li>
               </ol>
             </nav>
-            <h1>{p.title}</h1>
-            <p className="post-desc">{p.description}</p>
+            <h1 lang={en}>{p.title}</h1>
+            <p className="post-desc" lang={en}>
+              {p.description}
+            </p>
+            {english && <p className="post-desc">{t.inEnglish}</p>}
             <p className="post-meta">
-              <time dateTime={p.date}>{formatPostDate(p.date)}</time>
-              <span>{p.minutes} min read</span>
-              <span>{p.words.toLocaleString("en-GB")} words</span>
+              <time dateTime={p.date}>{formatPostDate(p.date, "long", lang)}</time>
               <span>
-                By{" "}
-                <Link href="/" rel="author">
+                {p.minutes} {t.minRead}
+              </span>
+              <span>
+                {p.words.toLocaleString(NUMBER_LOCALE[lang])} {t.words}
+              </span>
+              <span>
+                {t.by}{" "}
+                <Link href={localePath(lang, "/")} rel="author">
                   {site.firstName} {site.lastName}
                 </Link>
               </span>
             </p>
             {p.draws_on && (
               <p className="post-draws">
-                Draws on{" "}
+                {t.drawsOn}{" "}
                 {p.draws_on.map((slug, i) => (
                   <Fragment key={slug}>
                     {i > 0 && ", "}
-                    <Link href={`/work/${slug}/`}>{getWorkBySlug(slug)?.title}</Link>
+                    <Link href={localePath(lang, `/work/${slug}/`)}>{getWorkBySlug(slug, lang)?.title}</Link>
                   </Fragment>
                 ))}
               </p>
             )}
-            {headings.length > 0 && <PostTocFolded headings={headings} />}
+            {headings.length > 0 && <PostTocFolded headings={headings} lang={lang} />}
             <div className="post-cover">
               {/* `make covers` writes the WebP; the PNG stays the share image. */}
               {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -169,22 +262,22 @@ export default async function PostPage({ params }: { params: Promise<{ lang: str
 
           {headings.length > 0 && (
             <aside className="post-toc-col">
-              <PostToc headings={headings} />
+              <PostToc headings={headings} lang={lang} />
             </aside>
           )}
 
-          <article id="post-body" className="post-prose">
+          <article id="post-body" className="post-prose" lang={en}>
             {content}
           </article>
 
           <footer className="post-end">
             <section className="post-end__block" aria-labelledby="post-tags">
               <h2 className="post-end__label" id="post-tags">
-                Tags
+                {t.tags}
               </h2>
               <div className="post-tags">
                 {p.tools.map((k) => (
-                  <Link key={k} href={`/blog/?tool=${k}`} className="bi-chip" style={toolColour(BLOG_TOOLS[k])}>
+                  <Link key={k} href={`${localePath(lang, "/blog/")}?tool=${k}`} className="bi-chip" style={toolColour(BLOG_TOOLS[k])}>
                     <ToolMark tool={BLOG_TOOLS[k]} className="bi-chip-mark" />
                     {BLOG_TOOLS[k].name}
                   </Link>
@@ -198,16 +291,18 @@ export default async function PostPage({ params }: { params: Promise<{ lang: str
                   ))}
               </div>
               <p className="post-source">
-                {p.words.toLocaleString("en-GB")} words · {p.minutes} min ·{" "}
-                <a href={`https://github.com/mortennordbye/Homelab/blob/main/portfolio/src/content/blog/${p.slug}.mdx`}>
-                  source on GitHub
+                {p.words.toLocaleString(NUMBER_LOCALE[lang])} {t.words} · {p.minutes} min ·{" "}
+                <a
+                  href={`https://github.com/mortennordbye/Homelab/blob/main/portfolio/src/content/blog/${p.slug}${p.lang === "no" ? ".no" : ""}.mdx`}
+                >
+                  {t.source}
                 </a>
               </p>
             </section>
 
             <section className="post-end__block" aria-labelledby="post-author">
               <h2 className="post-end__label" id="post-author">
-                Written by
+                {t.writtenBy}
               </h2>
               <div className="post-author">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -217,7 +312,7 @@ export default async function PostPage({ params }: { params: Promise<{ lang: str
                     {site.firstName} {site.lastName}
                   </p>
                   <p className="post-author__role">{site.role}</p>
-                  <p className="post-author__bio">I write about Kubernetes, infrastructure, and making things work.</p>
+                  <p className="post-author__bio">{t.bio}</p>
                   <p className="post-author__links">
                     {site.socials
                       .filter((l) => l.label !== "Blog")
@@ -226,7 +321,7 @@ export default async function PostPage({ params }: { params: Promise<{ lang: str
                           {l.label}
                         </a>
                       ))}
-                    <Link href="/">{site.homepage}</Link>
+                    <Link href={localePath(lang, "/")}>{site.homepage}</Link>
                   </p>
                 </div>
               </div>
@@ -234,7 +329,7 @@ export default async function PostPage({ params }: { params: Promise<{ lang: str
 
             <section className="post-end__block" aria-labelledby="post-share">
               <h2 className="post-end__label" id="post-share">
-                Share
+                {t.share}
               </h2>
               <div className="post-share">
                 <a className="post-btn" href={`https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(url)}`} target="_blank" rel="noopener noreferrer">
@@ -248,36 +343,40 @@ export default async function PostPage({ params }: { params: Promise<{ lang: str
                 >
                   Reddit
                 </a>
-                <CopyButton what="link" className="post-btn" />
+                <CopyButton what="link" className="post-btn" lang={lang} />
               </div>
             </section>
 
             <nav className="post-end__block" aria-labelledby="post-pager">
               <h2 className="post-end__label" id="post-pager">
-                Keep reading
+                {t.keepReading}
               </h2>
               <div className="post-pager">
                 {older ? (
-                  <Link href={`/blog/${older.slug}/`} prefetch={false} rel="prev">
-                    <span className="post-pager__dir">← Previous</span>
-                    <span className="post-pager__title">{older.title}</span>
+                  <Link href={localePath(lang, `/blog/${older.slug}/`)} prefetch={false} rel="prev">
+                    <span className="post-pager__dir">{t.previous}</span>
+                    <span className="post-pager__title" lang={lang === "no" && older.lang === "en" ? "en" : undefined}>
+                      {older.title}
+                    </span>
                   </Link>
                 ) : (
                   <div className="is-empty">
-                    <span className="post-pager__dir">← Previous</span>
-                    <span className="post-pager__title">The first post.</span>
+                    <span className="post-pager__dir">{t.previous}</span>
+                    <span className="post-pager__title">{t.firstPost}</span>
                   </div>
                 )}
                 {newer ? (
-                  <Link href={`/blog/${newer.slug}/`} prefetch={false} rel="next" className="is-next">
-                    <span className="post-pager__dir">Next →</span>
-                    <span className="post-pager__title">{newer.title}</span>
+                  <Link href={localePath(lang, `/blog/${newer.slug}/`)} prefetch={false} rel="next" className="is-next">
+                    <span className="post-pager__dir">{t.next}</span>
+                    <span className="post-pager__title" lang={lang === "no" && newer.lang === "en" ? "en" : undefined}>
+                      {newer.title}
+                    </span>
                   </Link>
                 ) : (
                   <div className="is-next is-empty">
-                    <span className="post-pager__dir">Next →</span>
+                    <span className="post-pager__dir">{t.next}</span>
                     <span className="post-pager__title">
-                      {draft ? `The newest post. ${draft.title} is out on ${formatPostDate(draft.date)}.` : "The newest post."}
+                      {draft ? t.outOn(draft.title, formatPostDate(draft.date, "long", lang)) : t.newest}
                     </span>
                   </div>
                 )}
@@ -286,9 +385,10 @@ export default async function PostPage({ params }: { params: Promise<{ lang: str
 
             <section className="post-end__block" aria-labelledby="post-comments">
               <h2 className="post-end__label" id="post-comments">
-                Comments
+                {t.comments}
               </h2>
-              <Comments />
+              {/* Both languages share one discussion per post. */}
+              <Comments term={`blog/${p.slug}/`} lang={lang} />
             </section>
           </footer>
         </div>
@@ -296,20 +396,20 @@ export default async function PostPage({ params }: { params: Promise<{ lang: str
 
       {related.length > 0 && (
         <Section
-          heading="More from the blog."
-          description="Posts that share a tool with this one come first."
+          heading={t.more}
+          description={t.moreHint}
           align="between"
           className="section-rule"
           cta={
             <Link
-              href="/blog/"
+              href={localePath(lang, "/blog/")}
               className="focus-ring text-fg underline decoration-copper underline-offset-[5px] transition-colors hover:text-copper"
             >
-              All posts
+              {t.allPosts}
             </Link>
           }
         >
-          <PostPrintGrid posts={related} all={getAllPosts()} />
+          <PostPrintGrid posts={related} all={getAllPosts(lang)} lang={lang} />
         </Section>
       )}
     </>

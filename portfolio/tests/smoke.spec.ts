@@ -31,6 +31,8 @@ const pages = [
   { path: "/no/services/platform-engineering/", heading: /Platform engineering/ },
   { path: "/no/work/k8s-homelab/", heading: /Kubernetes i homelaben/ },
   { path: "/no/infrastructure/", heading: /Maskineriet bak siden/ },
+  { path: "/no/blog/", heading: /Notater fra plattformen/ },
+  { path: "/no/blog/headroom/", heading: /Headroom er økonomioversikten/ },
   { path: "/blog/", heading: /Notes from the platform/ },
   { path: "/blog/cilium-network-policy-rollout/", heading: /Rolling Out Cilium Network Policies/ },
 ];
@@ -70,6 +72,8 @@ for (const path of [
   "/no/work/k8s-homelab/",
   "/no/work/betting-platform-cloud-migration/",
   "/no/infrastructure/",
+  "/no/blog/",
+  "/no/blog/headroom/",
 ]) {
   test(`${path} has no colons or semicolons in its text`, async ({ page }) => {
     await page.goto(path);
@@ -82,6 +86,16 @@ for (const path of [
     expect(hits, `found ":" or ";" in:\n${hits.join("\n")}`).toEqual([]);
   });
 }
+
+test("/no/blog/index.xml is the Norwegian feed", async ({ request }) => {
+  const res = await request.get("/no/blog/index.xml");
+  expect(res.status()).toBe(200);
+  expect(res.headers()["content-type"]).toContain("application/rss+xml");
+  const xml = await res.text();
+  expect(xml).toContain("<language>nb</language>");
+  expect(xml).toMatch(/<link>https:\/\/nordbye\.it\/no\/blog\/[a-z0-9-]+\/<\/link>/);
+  expect(xml).not.toMatch(/<link>https:\/\/nordbye\.it\/blog\/[a-z0-9-]+\/<\/link>/);
+});
 
 test("/en/ is not a second copy of the site", async ({ request }) => {
   const res = await request.get("/en/services/platform-engineering/", { maxRedirects: 0 });

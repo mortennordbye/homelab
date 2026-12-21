@@ -1,0 +1,193 @@
+---
+title: "Slik overlevde vi slutten for NGINX Ingress, og flyttet til Traefik uten nedetid"
+slug: "surviving-nginx-eol"
+description: "ingress-nginx er på vei mot end of life. En migrering til Traefik og Gateway API på Kubernetes uten nedetid, med plan for omleggingen og fallgruvene du bør unngå."
+date: "2026-02-17"
+tags: ["kubernetes","traefik","nginx","ingress","gateway-api","intermediate"]
+cover: "/blog/surviving-nginx-eol/featured.png"
+tools: [traefik, kubernetes]
+draws_on: [traefik-gateway-api-pr]
+---
+
+Er du Platform Engineer, arkitekt eller CTO, og ligger du våken om natten fordi du må finne ut hvordan dere skal komme dere bort fra den gode, pålitelige arbeidshesten [`ingress-nginx`](https://kubernetes.io/blog/2025/11/11/ingress-nginx-retirement/)?
+
+Den har vært ryggraden i Kubernetes-cluster i et tiår. Den har vært lojal. Den har vært stødig. Men nå går den av med pensjon, og det gir deg nok en mild panikk.
+
+Slapp av.
+
+Jeg skal dele nøyaktig hva jeg har lært i prosjektet jeg jobber i nå. Vi sto der du står. Vi kjørte et forretningskritisk oppsett med NGINX Ingress, så end of life rett i øynene og skjønte at vi måtte flytte. Vi valgte Traefik.
+
+Men la oss være ærlige. Å bytte ingress-kontroller er skremmende. Det er driftsversjonen av en åpen hjerteoperasjon mens pasienten løper maraton. Det er ikke bare en "migrering". Det er å rive ut inngangsdøra mens gjestene fortsatt går inn. Ett feil trekk, og du står og forklarer administrerende direktør hvorfor hele plattformen svarer med 404.
+
+Den gode nyheten er at vi overlevde. Og vi gjorde det uten et panisk driftsavbrudd.
+
+Her er nøyaktig hvordan vi fikk til en parallell migrering som holdt oss oppe, sammen med de konkrete særhetene i Gateway API som nesten knakk oss, og hvordan vi løste dem.
+
+## Parallell migrering
+
+Den største misforståelsen om å bytte ingress-kontroller er at det må være en operasjon der du river ut den gamle og setter inn den nye. Det må det ikke. Du kan (og bør) kjøre dem side om side.
+
+Vi installerte Traefik ved siden av den eksisterende NGINX-installasjonen. De krangler ikke, fordi de ser etter hver sin IngressClass.
+
+Når du installerer Traefik, lager den sin egen LoadBalancer-service. Da får du to separate innganger til clusteret. Den gamle NGINX-lastbalansereren fortsetter å håndtere den gamle klassen, mens den nye Traefik-lastbalansereren venter på den nye.
+
+Vi rørte ikke DNS med en gang. I stedet valgte vi en tjeneste med lav prioritet og kopierte bare Ingress-ressursen, der det eneste vi endret var klassen.
+
+**Den gamle måten (NGINX)**
+
+```yaml
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: my-app
+  annotations:
+    nginx.ingress.kubernetes.io/rewrite-target: /
+spec:
+  ingressClassName: nginx
+  rules:
+    - host: app.example.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: my-app-service
+                port:
+                  number: 80
+```
+
+**Den nye måten (Traefik)**
+
+```yaml
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: my-app
+spec:
+  ingressClassName: traefik
+  rules:
+    - host: app.example.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: my-app-service
+                port:
+                  number: 80
+```
+
+Når du bytter ingress-klasse, begynner applikasjonen å svare på IP-adressen til Traefik-lastbalansereren.
+
+Et lite tips her. Kontroller migreringen før du bytter DNS. Du kan kjøre curl direkte mot den nye Traefik-IP-en med en Host-header for å se at rutingen virker.
+
+```bash
+curl -H "Host: app.example.com" http://5.6.7.8
+```
+
+Da det var kontrollert, oppdaterte vi DNS-oppføringen så den pekte på den nye Traefik-lastbalansereren. Resultatet ble null nedetid. Hvis noe hadde knekt, ville vi bare satt DNS tilbake.
+
+## Bør du gå rett over til Gateway API?
+
+Når Traefik først kjører, står du foran et nytt valg. Skal vi skrive om alt til det nye Gateway API i Kubernetes?
+
+Mitt råd er at det kommer an på. Hvor komfortabel er du med å kjøre "eksperimentell" teknologi i clusteret ditt?
+
+Selv kjører jeg Gateway API både på jobb og i homelaben, og ærlig talt? Jeg har ikke hatt noen store problemer. Det virker.
+
+Men hvis sikkerhet er førsteprioritet, eller du har interessenter som bokstavelig talt kommer til å kappe hodet av deg hvis en migrering går skeis, er det nok ikke aktuelt å skrive om all koden over natten.
+
+Det fine med Traefik er at du ikke trenger å velge. Den støtter både den vanlige Ingress-provideren og Gateway API-provideren samtidig.
+
+Du kan ta den trygge veien og holde deg til vanlig Ingress inntil videre. Du har sannsynligvis malene allerede, det går fort, og interessentene blir fornøyde. Eller du kan ta den moderne veien og flytte gradvis over til Gateway API når du er klar, eller bruke det til de avanserte funksjonene Ingress sliter med, som å splitte trafikk eller dele ressurser på tvers av namespaces.
+
+Du står fritt til å gå i ditt eget tempo. Ikke la hypen presse deg inn i en omskriving du ikke er klar for.
+
+## Særheter i Gateway API (og hvordan vi løste dem)
+
+Gateway API er framtiden, men det har barnesykdommer. I migreringen vår traff vi to konkrete hindre i den nåværende implementasjonen til Traefik.
+
+### Ingen sticky sessions (ennå)
+
+Hvis de gamle applikasjonene dine er avhengige av sticky sessions, kommer du til å møte veggen. I dag støtter ikke Gateway API-implementasjonen til Traefik sticky sessions direkte.
+
+Siden vi kjører et hybrid oppsett, var løsningen enkel. Vi ble på Ingress. For de tjenestene som trengte sticky sessions, brukte vi rett og slett den vanlige Ingress-ressursen, der Traefik støtter sticky sessions helt fint.
+
+Det finnes en [PR under arbeid](https://github.com/traefik/traefik/pull/12537) som legger dette til i Gateway-provideren, så sjekk release notes. Den kan være merget når du leser dette.
+
+### Panikk over standardsertifikatet
+
+Dette var øyeblikket som nesten ga oss hjerteinfarkt.
+
+Midt i migreringen så alt grønt ut. Gateway-ressursen rapporterte `Programmed: True`, og rutene var koblet på. Vi følte oss trygge.
+
+Så åpnet vi endepunktet i en nettleser. I stedet for det gyldige sertifikatet vårt ble vi møtt av Traefiks selvsignerte standardsertifikat.
+
+Panikken satte inn. Nettleserne kom med sikkerhetsadvarsler, og vi trodde vi hadde ødelagt hele TLS-termineringen. Vi lette febrilsk i loggene, men Traefik meldte ingen feil. Den visste bare ikke hvilket sertifikat den skulle bruke, så den falt tilbake til standardsertifikatet.
+
+Vi skjønte at Gateway API-implementasjonen til Traefik slik den er i dag, ikke ser på vertsnavnet i forespørselen og velger det riktige sertifikatet fra en felles pool av seg selv. Den blir forvirret.
+
+For å løse det holder det ikke å liste opp alle sertifikatene på én listener. Du må holde Traefik i hånden og koble én listener til ett sertifikat, eksplisitt.
+
+Vi løste det ved å definere en egen listener i Gateway-ressursen for hvert sertifikat vi trengte å servere.
+
+**Steg 1. Definer navngitte listeners**
+
+Lag listeners for bestemte grupper av sertifikater i Gateway-konfigurasjonen, og gi dem hvert sitt navn.
+
+```yaml
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: traefik-gateway
+spec:
+  gatewayClassName: traefik
+  listeners:
+    # Listener for Domain A
+    - name: websecure-cert-a
+      port: 443
+      protocol: HTTPS
+      hostname: "*.domain-a.com"
+      tls:
+        certificateRefs:
+          - name: cert-a-secret
+    # Listener for Domain B
+    - name: websecure-cert-b
+      port: 443
+      protocol: HTTPS
+      hostname: "*.domain-b.com"
+      tls:
+        certificateRefs:
+          - name: cert-b-secret
+```
+
+**Steg 2. Vis til seksjonsnavnet i HTTPRoute**
+
+Dette er den viktige delen. I ruten holder det ikke å peke på Gateway-en. Du må peke på det bestemte seksjonsnavnet som har riktig sertifikat.
+
+```yaml
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: my-route
+spec:
+  parentRefs:
+    - name: traefik-gateway
+      sectionName: websecure-cert-a # <--- Explicitly picks the listener with Cert A
+  hostnames:
+    - "app.domain-a.com"
+  rules:
+    - backendRefs:
+        - name: my-service
+          port: 80
+```
+
+Denne løsningen virker, men den er ordrik. Jeg ville ikke la det bli med det, så jeg bestemte meg for å bidra tilbake. Jeg har åpnet en [pull request til Traefik](https://github.com/traefik/traefik/pull/12590) som forbedrer logikken for å koble sertifikater til listeners, og den bør fjerne behovet for denne strenge koblingen.
+
+## Oppsummering
+
+Slutten for `ingress-nginx` er ingen katastrofe. Det er en mulighet til å modernisere. Ved å gå over til Traefik fikk vi en mer kapabel proxy og en bro over til Gateway API, uten å knekke produksjonsmiljøet. Med ny inngangsdør på plass er neste jobb å låse ned hva som får nå hva bak den, og der kommer [Cilium network policies](/no/blog/cilium-network-policy-rollout/) inn.
+
+Start med en parallell migrering, hold deg til vanlig Ingress for å komme raskt i gang, og ta i bruk Gateway API når du er klar. Bare pass deg for de sticky sessions!

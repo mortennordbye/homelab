@@ -1,12 +1,19 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import type { Dict, Lang } from "@/lib/i18n";
+
+const text: Dict<{ dialog: string; close: string }> = {
+  en: { dialog: "Image, full screen", close: "Close" },
+  no: { dialog: "Bilde i fullskjerm", close: "Lukk" },
+};
 
 // Figures and the cover zoom; badges and inline marks do not.
 const ZOOMABLE = ".post-figure:not(.post-figure--mark) img, .post-cover img";
 
 /** Click a figure or the cover to see it full screen. Escape, a click or the button closes it. */
-export function PostZoom() {
+export function PostZoom({ lang = "en" }: { lang?: Lang }) {
+  const t = text[lang];
   const dialog = useRef<HTMLDialogElement>(null);
   const [img, setImg] = useState<{ src: string; alt: string } | null>(null);
 
@@ -22,9 +29,9 @@ export function PostZoom() {
   }, []);
 
   return (
-    <dialog ref={dialog} className="post-zoom" aria-label="Image, full screen" onClick={() => dialog.current?.close()}>
-      <button type="button" className="post-zoom__close" aria-label="Close">
-        Close
+    <dialog ref={dialog} className="post-zoom" aria-label={t.dialog} onClick={() => dialog.current?.close()}>
+      <button type="button" className="post-zoom__close" aria-label={t.close}>
+        {t.close}
       </button>
       {img && (
         // eslint-disable-next-line @next/next/no-img-element

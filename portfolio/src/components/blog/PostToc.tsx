@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import type { PostHeading } from "@/lib/post-headings";
 import { cn } from "@/lib/cn";
+import type { Dict, Lang } from "@/lib/i18n";
 
 type Section = { h: PostHeading; subs: PostHeading[] };
 
@@ -18,11 +19,13 @@ function sections(headings: PostHeading[]): Section[] {
 // A heading is current once its top passes this line under the fixed header.
 const SPY_LINE = 140;
 
+const TITLE: Dict<string> = { en: "On this page", no: "På denne siden" };
+
 /**
  * "On this page": h2 entries, with the h3 entries of the current section only.
  * Without JavaScript the h2 links still work; the spy adds the current mark.
  */
-export function PostToc({ headings }: { headings: PostHeading[] }) {
+export function PostToc({ headings, lang = "en" }: { headings: PostHeading[]; lang?: Lang }) {
   const [current, setCurrent] = useState<string | null>(null);
   const list = sections(headings);
 
@@ -54,7 +57,7 @@ export function PostToc({ headings }: { headings: PostHeading[] }) {
   return (
     <nav className="post-toc" aria-labelledby="post-toc-title">
       <p className="post-toc__title" id="post-toc-title">
-        On this page
+        {TITLE[lang]}
       </p>
       <ol>
         {list.map((s) => (
@@ -81,10 +84,10 @@ export function PostToc({ headings }: { headings: PostHeading[] }) {
 }
 
 /** The table of contents for screens without the margin column: every h2 and h3, folded. */
-export function PostTocFolded({ headings }: { headings: PostHeading[] }) {
+export function PostTocFolded({ headings, lang = "en" }: { headings: PostHeading[]; lang?: Lang }) {
   return (
     <details className="post-toc-folded">
-      <summary>On this page</summary>
+      <summary>{TITLE[lang]}</summary>
       <ol>
         {sections(headings).map((s) => (
           <li key={s.h.id}>
