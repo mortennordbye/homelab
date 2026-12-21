@@ -12,13 +12,19 @@
   --my: 10vh;
   position: relative;
   overflow-x: clip;
+  /* Warm ground in place of the site's green-black. clip-path keeps the fixed
+     lamp below inside this page, so it never darkens the footer. */
+  background: #0d0a08;
+  clip-path: inset(0);
 }
 @property --amb {
   syntax: "<color>";
   inherits: true;
   initial-value: transparent;
 }
-/* The lamp follows the pointer; --amb is the room taking a filtered tool's colour. */
+/* The study lamp: a warm pool at the upper left, a soft glow down the timeline
+   and dark edges. A second light follows the pointer; --amb is the room taking a
+   filtered tool's colour. */
 .bi-lamp {
   position: fixed;
   inset: 0;
@@ -26,11 +32,18 @@
   z-index: 0;
   background:
     radial-gradient(520px circle at var(--mx) var(--my), rgba(255, 214, 160, 0.055), transparent 70%),
-    radial-gradient(70% 55% at 22% -8%, var(--amb), transparent 62%);
+    radial-gradient(70% 55% at 22% -8%, var(--amb), transparent 62%),
+    radial-gradient(60% 55% at 18% 0%, rgba(255, 190, 110, 0.2), transparent 65%),
+    radial-gradient(40% 60% at 50% 45%, rgba(255, 200, 130, 0.07), transparent 70%),
+    radial-gradient(120% 90% at 50% 50%, transparent 55%, rgba(0, 0, 0, 0.75));
   transition: --amb 1.2s cubic-bezier(0.22, 1, 0.36, 1);
 }
-.bi > * {
+.bi > :not(.bi-lamp) {
   position: relative;
+}
+/* The footer's top margin shows the body, so it takes the same ground here. */
+body:has([data-blog-index]) {
+  background: #0d0a08;
 }
 
 /* masthead */
