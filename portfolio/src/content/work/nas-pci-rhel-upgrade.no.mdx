@@ -5,7 +5,7 @@ kind: "professional"
 client: "Konfidensiell kunde i luftfart"
 role: "Eneansvarlig for oppgraderingen og TAM i praksis"
 period: "aug 2025 – jan 2026"
-summary: "ClamAV nådde end-of-life på RHEL7. Det tvang fram en oppgradering på stedet av 40 verter under PCI-DSS, uten mulighet for parallell infrastruktur og midt i en aktiv revisjonssyklus. Jeg leverte oppgraderingen fra RHEL7 til RHEL8 sammen med en full ombygging av autentiseringslaget og utrulling av OpenTelemetry til 150 verter."
+summary: "ClamAV nådde end-of-life på RHEL7. Det tvang fram en in-place-oppgradering av 40 verter under PCI-DSS, uten mulighet for parallell infrastruktur og midt i en aktiv revisjonssyklus. Jeg leverte oppgraderingen fra RHEL7 til RHEL8 sammen med en full ombygging av autentiseringslaget og utrulling av OpenTelemetry til 150 verter."
 stack:
   - "RHEL 7"
   - "RHEL 8"
@@ -22,7 +22,7 @@ stack:
   - "Splunk"
   - "F5 BIG-IP"
 outcomes:
-  - "Rundt 40 PCI-DSS-verter ble oppgradert fra RHEL7 til RHEL8 på stedet, uten brudd i revisjonssyklusen."
+  - "Rundt 40 PCI-DSS-verter ble oppgradert fra RHEL7 in place til RHEL8, uten brudd i revisjonssyklusen."
   - "Jeg bygde IPA-autentiseringen på nytt på nye RHEL9-VM-er og byttet fra passordsynkronisering til AD-trust mot PCI-domenet i Windows AD, integrert med tofaktor fra RSA på jumphosten."
   - "Jeg bygde CIS-herdingen på nytt som en Ansible-rolle, slik at den kundespesifikke baselinen kom tilbake etter oppgraderingen."
   - "Sumologic med OpenTelemetry-agent ble rullet ut til alle 150 RHEL-verter med Ansible, med metrikker for vertene og for Java-applikasjonene."

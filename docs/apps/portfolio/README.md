@@ -10,7 +10,7 @@ what is still open, the art direction behind them, and the asset list. Read them
 propose anything about how the site looks. The LinkedIn banner and its build script are in
 `portfolio/branding/`.
 
-The 3D flat at `/fun` has its own guide: [fun-room.md](fun-room.md). The cert list syncs from
+The Norwegian version under `/no/`, how it is built and its writing rules: [norwegian.md](norwegian.md). The 3D flat at `/fun` has its own guide: [fun-room.md](fun-room.md). The cert list syncs from
 Credly and Microsoft Learn: [certs.md](certs.md).
 
 AI agents get a Markdown copy of every page: `/index.md`, `/work/<slug>.md`,

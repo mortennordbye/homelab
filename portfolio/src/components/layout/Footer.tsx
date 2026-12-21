@@ -50,7 +50,7 @@ const COLOPHON: Dict<Row[]> = {
     { label: "satt med", value: "Source Serif 4 · Fragment Mono" },
     { label: "designet etter", value: rowLink("/brand", "designspesifikasjonen") },
     { label: "bygget med", value: "Next.js · React · Tailwind · TypeScript" },
-    { label: "kjører som", value: "distroless Node · ikke root · skrivebeskyttet rot" },
+    { label: "kjører som", value: "distroless Node · ikke root · skrivebeskyttet rotfilsystem" },
     {
       label: "kjører på",
       value: rowLink(localePath("no", "/infrastructure"), "et Talos-cluster med seks noder i Oslo"),
@@ -83,7 +83,7 @@ const text: Dict<{
   no: {
     plate: "slik er siden laget",
     heading: "Bygget og levert fra et Talos-cluster med seks noder i Oslo.",
-    note: "Kolofonen er notatet trykkeriet legger bakerst i en bok: skrift, presse og papir. Denne hører til en nettside som ruller ut seg selv. Vil du heller se deg om enn å lese, finnes det samme arbeidet som",
+    note: "Kolofonen er notatet trykkeriet legger bakerst i en bok: skrift, presse og papir. Denne hører til en nettside som ruller seg selv ut. Vil du heller se deg om enn å lese, finnes det samme arbeidet som",
     room: "et rom du kan gå rundt i",
     elsewhere: "andre steder",
     other: { label: "English", href: "/", lang: "en" },

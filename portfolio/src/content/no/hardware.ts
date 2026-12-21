@@ -9,7 +9,7 @@ import type { Lang } from "@/lib/i18n";
 type DeviceText = Pick<Device, "label" | "role" | "tag">;
 
 const HOST_ROLE =
-  "Proxmox VE. Kjører én Talos-VM som control plane og én som worker, stående i et 3D-printet stativ.";
+  "Proxmox VE. Kjører én Talos-VM som control plane og én som worker. Står på høykant i et 3D-printet stativ.";
 
 export const deviceText: Record<DeviceId, DeviceText> = {
   hyper1: { label: "hyper1", role: HOST_ROLE, tag: "Proxmox-node · hyper1" },

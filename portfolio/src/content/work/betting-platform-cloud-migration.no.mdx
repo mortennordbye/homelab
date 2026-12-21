@@ -19,7 +19,7 @@ stack:
   - "Managed Grafana"
   - "Traefik"
 outcomes:
-  - "Rundt 30 mikrotjenester ble migrert til AKS én og én, og hver forgjenger sto til etterfølgeren var verifisert i produksjon. Vi valgte tjeneste for tjeneste fordi produksjonen når over 33 millioner forespørsler i døgnet på store spilledager, og en samlet overgang på én gang var en risiko kunden ikke kunne ta."
+  - "Rundt 30 mikrotjenester ble migrert til AKS én og én, og hver forgjenger sto til etterfølgeren var verifisert i produksjon. Vi valgte tjeneste for tjeneste fordi produksjonen nådde over 33 millioner forespørsler i døgnet på kampdager, og en samlet overgang på én gang var en risiko kunden ikke kunne ta."
   - "Jeg bygde en komplett overvåkingsstack fra bunnen av på Azure Monitor Workspace, Log Analytics Workspaces og Managed Grafana, med alle varsler skrevet som Terraform-kode etter AMBA-baselinen."
   - "Jeg bidro upstream til Traefik med støtte for flere sertifikater per listener i Gateway API. Endringen ble merget og kom med i v3.7.0, og den erstattet en omvei kunden hadde kjørt med én listener per sertifikat i NGINX-stil."
   - "En plan for katastrofegjenoppretting ved feil i en hel region, der alt rulles ut på nytt fra kode, med KEDA og cluster-autoscaler tilpasset lastprofilen til kunden."

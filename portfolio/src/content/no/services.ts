@@ -59,7 +59,7 @@ const raw: Service[] = [
     summary:
       "Når noe feiler og ingen kan forklare hvorfor, graver jeg til årsaken er funnet og bevist. Så sørger jeg for at feilen ikke kommer tilbake. Jeg jobber på tvers av hele stacken, fordi problemet sjelden ligger der det først viser seg.",
     bullets: [
-      "Jeg gjenskaper feil som kommer og går og snevrer dem inn med logger, metrikker og traces.",
+      "Jeg gjenskaper feil som kommer og går, og snevrer dem inn med logger, metrikker og traces.",
       "Jeg følger feilen på tvers av nettverk, Kubernetes, operativsystem og applikasjonskode.",
       "Jeg får produksjonen raskt stabil igjen og retter deretter årsaken, ikke symptomet.",
       "Jeg skriver ned hva som skjedde og hvorfor, slik at teamet kjenner det igjen neste gang.",
