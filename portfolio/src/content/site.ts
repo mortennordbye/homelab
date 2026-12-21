@@ -14,8 +14,11 @@ export const site = {
   homepage: "nordbye.it",
   github: "mortennordbye",
   linkedin: "morten-victor-nordbye",
+  // The role in the front-page title. With the name and the separator it must
+  // stay within 60 characters, where search results cut a title.
+  titleRole: "Azure & Kubernetes Platform Engineer",
   description:
-    "Morten Victor Nordbye, Senior Platform Engineer in Oslo. Kubernetes, Azure, GitOps, and the platform work that keeps production running.",
+    "Senior Platform Engineer and Azure and Kubernetes consultant in Oslo, Norway. Landing zones, AKS with GitOps, and the platform work that keeps production running.",
   keywords: [
     "Platform Engineer",
     "Cloud Engineer",
@@ -45,6 +48,13 @@ export const site = {
     { label: "GitHub", href: "https://github.com/mortennordbye" },
     { label: "LinkedIn", href: "https://www.linkedin.com/in/morten-victor-nordbye" },
     { label: "Blog", href: "https://nordbye.it/blog/" },
+  ],
+  // Structured data (sameAs) only. `socials` is rendered in the footer, the
+  // room and the posts, so a profile added there shows up on every page.
+  profiles: [
+    "https://www.credly.com/users/morten-victor-nordbye",
+    "https://dev.to/mortennordbye",
+    "https://hashnode.com/@mortennordbye",
   ],
   // The header promotes one entry to a button rather than a link. It stays in
   // `nav` so the command palette still offers it, and the header filters it out

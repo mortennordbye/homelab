@@ -26,6 +26,8 @@ const pages = [
   { path: "/infrastructure/", heading: /The machinery behind the page/ },
   { path: "/brand/", heading: /One place for every colour, face and rule/ },
   { path: "/work/k8s-homelab/", heading: /Kubernetes Home Lab/ },
+  { path: "/services/platform-engineering/", heading: /Platform Engineering/ },
+  { path: "/no/", heading: /konsulent innen Azure og Kubernetes/ },
   { path: "/blog/", heading: /Notes from the platform/ },
   { path: "/blog/cilium-network-policy-rollout/", heading: /Rolling Out Cilium Network Policies/ },
 ];

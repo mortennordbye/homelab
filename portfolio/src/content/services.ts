@@ -4,6 +4,7 @@ const raw: Service[] = [
   {
     slug: "azure-engineering-and-architecture",
     title: "Azure Engineering & Architecture",
+    seoTitle: "Azure Architecture Consultant, Oslo",
     accent: "brand",
     proof: {
       label: "Architect on an Azure migration · ~30 microservices to AKS, 33M+ requests/day at peak",
@@ -24,6 +25,7 @@ const raw: Service[] = [
   {
     slug: "platform-engineering",
     title: "Platform Engineering",
+    seoTitle: "Kubernetes Platform Consultant, Oslo",
     accent: "material",
     proof: {
       label: "Built a GitOps platform on Talos · ArgoCD app-of-apps on a 6-node cluster",
@@ -44,6 +46,7 @@ const raw: Service[] = [
   {
     slug: "technical-troubleshooting",
     title: "Technical Troubleshooting",
+    seoTitle: "Production Troubleshooting, Oslo",
     accent: "brand2",
     proof: {
       label: ".NET thread-pool starvation found and fixed · production stabilised after an async refactor",

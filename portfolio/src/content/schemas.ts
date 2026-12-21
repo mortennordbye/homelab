@@ -10,6 +10,9 @@ export type Skill = z.infer<typeof skillSchema>;
 export const serviceSchema = z.object({
   slug: z.string(),
   title: z.string(),
+  // The <title> of /services/<slug>/. With the name suffix it must stay within
+  // 60 characters, or pageTitle drops the name.
+  seoTitle: z.string(),
   blurb: z.string(),
   summary: z.string(),
   bullets: z.array(z.string()),

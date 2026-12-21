@@ -24,6 +24,12 @@ export function ServicesGrid() {
 
               <h3 className="text-h3 text-fg">{s.title}</h3>
               <p className="mt-3 flex-1 text-sm text-fg-2 leading-relaxed">{s.blurb}</p>
+              <Link
+                href={`/services/${s.slug}/`}
+                className="focus-ring mt-4 inline-block text-xs text-fg-2 underline underline-offset-4 hover:text-fg"
+              >
+                Read more<span className="sr-only"> about {s.title}</span>
+              </Link>
 
               {s.proof && (
                 <div className="mt-8 border-t border-line pt-5">

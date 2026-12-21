@@ -12,10 +12,14 @@ import type { Metadata } from "next";
 import { site } from "@/content/site";
 
 export const metadata: Metadata = {
-  alternates: { canonical: "/", types: { "text/markdown": "/index.md" } },
+  alternates: {
+    canonical: "/",
+    languages: { en: "/", nb: "/no/", "x-default": "/" },
+    types: { "text/markdown": "/index.md" },
+  },
   openGraph: {
     url: "/",
-    title: `${site.firstName} ${site.lastName} — ${site.role}`,
+    title: `${site.firstName} ${site.lastName} | ${site.titleRole}`,
     description: site.description,
   },
 };
@@ -27,7 +31,7 @@ const profileJsonLd = {
   "@type": "ProfilePage",
   "@id": `${site.url}/#webpage`,
   url: `${site.url}/`,
-  name: `${site.firstName} ${site.lastName} — ${site.role}`,
+  name: `${site.firstName} ${site.lastName} | ${site.titleRole}`,
   isPartOf: { "@id": `${site.url}/#website` },
   about: { "@id": `${site.url}/#person` },
   mainEntity: { "@id": `${site.url}/#person` },

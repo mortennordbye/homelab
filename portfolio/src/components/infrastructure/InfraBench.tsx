@@ -355,7 +355,7 @@ function PosterMap({ selected, onSelect }: { selected: string | null; onSelect: 
               <button
                 key={d.id}
                 type="button"
-                aria-label={d.model}
+                aria-label={`${i + 1}. ${d.model}`}
                 aria-pressed={on}
                 onClick={() => onSelect(on ? null : d.id)}
                 className={cn(

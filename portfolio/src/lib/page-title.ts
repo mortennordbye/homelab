@@ -1,6 +1,6 @@
 import { site } from "@/content/site";
 
-const SUFFIX = ` — ${site.firstName} ${site.lastName}`;
+const SUFFIX = ` | ${site.firstName} ${site.lastName}`;
 
 /** Search results cut a title near 60 characters, and Google shows the site name
  *  above each result from the WebSite data. So the layout's name suffix is kept

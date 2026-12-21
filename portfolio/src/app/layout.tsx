@@ -44,8 +44,8 @@ const mono = Fragment_Mono({
 export const metadata: Metadata = {
   metadataBase: new URL(site.url),
   title: {
-    default: `${site.firstName} ${site.lastName} — ${site.role}`,
-    template: `%s — ${site.firstName} ${site.lastName}`,
+    default: `${site.firstName} ${site.lastName} | ${site.titleRole}`,
+    template: `%s | ${site.firstName} ${site.lastName}`,
   },
   description: site.description,
   applicationName: `${site.firstName} ${site.lastName}`,
@@ -137,8 +137,12 @@ const jsonLd = {
     ...(c.url ? { url: c.url } : {}),
     recognizedBy: { "@type": "Organization", name: c.issuer },
   })),
-  sameAs: site.socials.map((s) => s.href),
+  sameAs: [...site.socials.map((s) => s.href), ...site.profiles],
   knowsAbout: site.keywords,
+  knowsLanguage: [
+    { "@type": "Language", name: "Norwegian", alternateName: "nb" },
+    { "@type": "Language", name: "English", alternateName: "en" },
+  ],
 };
 
 const websiteJsonLd = {
