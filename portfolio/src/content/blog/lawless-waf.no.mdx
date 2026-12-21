@@ -1,0 +1,111 @@
+---
+title: "Juster Azure WAF uten Log Analytics-regningen"
+slug: "lawless-waf"
+description: "Falske positiver i Azure WAF er tungvint å justere og dyrt å analysere i Log Analytics. lawless-waf spør mot de arkiverte loggene på din egen maskin med DuckDB og gir deg Terraform-unntaket."
+date: "2026-07-16"
+tags: ["azure","waf","application-gateway","terraform","duckdb","mcp","cost-optimization","intermediate"]
+cover: "/blog/lawless-waf/featured.png"
+tools: [azure]
+---
+
+Azure WAF-en din blokkerte nettopp en ekte kunde. Ikke en angriper, men en kunde, med en helt gyldig forespørsel som tilfeldigvis traff en managed rule. Nå må du bevise at det var en falsk positiv, og skrive et unntak som slipper kunden gjennom uten å lage hull i policyen.
+
+For det trenger du WAF-loggene. Og i det øyeblikket du begynner å lete etter dem, finner du ut hva det koster å lese dem.
+
+_Denne kom ut av et kundeoppdrag og ble til et open source-verktøy. Hvis det sparer deg for en ettermiddag, eller du bare setter pris på misbruket av DuckDB, gi [lawless-waf](https://github.com/mortennordbye/lawless-waf) en ⭐._
+
+## Regningen ingen hadde budsjettert med
+
+WAF-loggene i Azure er støyende og store. Hver blokkerte forespørsel, hver anomaly score og hver regel som slo til, skriver en linje. Den vanlige måten å gjøre dem søkbare på er å peke diagnostic settings mot Log Analytics eller Sentinel og søke der.
+
+Det fungerer, og du betaler per gigabyte som sendes inn. I ett Azure-miljø jeg jobbet i kostet det rundt 3 000 kroner om dagen å holde WAF-loggene søkbare i Log Analytics. Det er omtrent 270 dollar, eller godt over 8 000 dollar i måneden. Regningen løp uansett om noen justerte noe den uka eller ikke. Du kan heller ikke sende inn bare de interessante radene for å betale mindre. Du betaler for volumet som lander.
+
+Det finnes et annet sted å sende de samme loggene. En diagnostic setting kan skrive WAF-loggene til en storage account i stedet for Log Analytics, eller i tillegg, og det arkivet er billig. I det samme miljøet kostet en storage account med loggene og lang oppbevaringstid under 1 000 kroner i måneden. Sender du ikke diagnostikk til en storage account ennå, er det én innstilling å legge til. Når loggene ligger der, har du en kopi du kan spørre mot for en brøkdel av det én dag med inntak koster.
+
+Så jeg sluttet å sende loggene inn for å lese dem, og begynte å spørre rett mot storage accounten.
+
+## Hva lawless-waf gjør
+
+[lawless-waf](https://github.com/mortennordbye/lawless-waf) er en liten webapp og et lokalt API som leser de arkiverte Azure WAF-loggene dine rett fra storage accounten, enten de kommer fra Front Door eller Application Gateway, og kjører analysen med [DuckDB](https://duckdb.org/) på din egen maskin. Ikke noe inntak, ikke noe Sentinel-workspace og ingen kostnad per spørring. Loggene ligger der allerede. Verktøyet peker bare en rask analytisk spørremotor mot dem.
+
+Enten du har én WAF-policy eller førti, er arbeidsflyten den samme. Last ned et tidsvindu med logger, se hva som ble blokkert, avgjør hva som er ekte angrep og hva som er falske positiver, og få unntaket du trenger for å fikse det.
+
+<Img src="/blog/images/lawless-waf-overview.webp" alt="Oversiktsdashbordet i lawless-waf med blokkerte forespørsler gruppert etter årsak" title="Oversikt i lawless-waf" width="100%" />
+
+Du trenger ikke et Azure-abonnement for å se hvordan det oppfører seg. Verktøyet har en demomodus som fyller inn syntetiske eksempeldager, så du kan kjøre hele greia på rundt tretti sekunder.
+
+```bash
+docker run --rm -p 127.0.0.1:8000:8000 \
+  -e SEED_SAMPLE=true \
+  ghcr.io/mortennordbye/lawless-waf:latest
+```
+
+Åpne `http://localhost:8000`, så får du hele brukergrensesnittet mot falsk trafikk. Det er den raskeste måten å finne ut om verktøyet er verdt å peke mot ekte logger.
+
+Når du er klar for det ekte, logger du inn i Azure på verten, monterer påloggingsinformasjonen inn i containeren og slår av offline-modus. Verktøyet trenger Storage Blob Data Reader på kontoen diagnostikkloggene havner i, og ingenting annet.
+
+```bash
+az login
+
+docker run --rm -p 127.0.0.1:8000:8000 \
+  -v ~/.azure:/root/.azure \
+  -v lawless-waf-data:/data \
+  -e OFFLINE=false \
+  ghcr.io/mortennordbye/lawless-waf:latest
+```
+
+Det navngitte volumet `lawless-waf-data` tar vare på nedlastede logger og analyser mellom omstarter, så du slipper å laste ned den samme dagen hver gang du åpner verktøyet.
+
+## Fra blokkert forespørsel til Terraform-unntak
+
+Å finne blokkeringen er den enkle halvdelen. Den kjedelige halvdelen er å gjøre den om til et riktig unntak.
+
+Unntak i Azure WAF er smale med vilje. Et unntak forteller policyen hvilken enkelt del av forespørselen den skal slutte å inspisere, angitt med en `match_variable` og en `selector`, og resten blir inspisert fullt ut. Bommer du på selectoren, fikser du enten ikke den falske positiven, eller så unntar du mye mer enn du hadde tenkt.
+
+lawless-waf gjør den koblingen for deg. Klikk deg inn på en blokkert forespørsel, så viser den hver regel forespørselen utløste, anomaly score, berørte URI-er, hvor mange ganger den har slått til, og nøyaktig hvilken `match_variable` og `selector` du trenger. Den sier også fra når en blokkering ikke kan unntas i det hele tatt, som en multipart-body. Da fikser du det oppstrøms i stedet for å jage et unntak som ikke kan finnes.
+
+<Img src="/blog/images/lawless-waf-exclusion.webp" alt="Unntakskonteksten i lawless-waf med koblinger til match_variable og selector" title="Unntakskontekst i lawless-waf" width="100%" />
+
+Den skriver ikke HCL-en for deg, og det er riktig, for hvor unntaket skal ligge i policyen din er en beslutning bare du kan ta. Du tar koblingen og skriver blokken inn i `waf-exclusions.tf`.
+
+```hcl
+exclusion {
+  match_variable = "RequestCookieNames"
+  operator       = "Equals"
+  selector       = "sessionId"   # the exact cookie that tripped the rule, not the whole request
+}
+```
+
+Den sjekker også en forespørsel mot unntakene du allerede har. Du peker den mot filen som holder dem, som regel en `waf-exclusions.tf` i infrastrukturrepoet ditt, og den forteller deg om regelen allerede er dekket. Da slutter du å skrive doble unntak for noe en kollega fikset forrige sprint.
+
+Peker du den mot en fil i et Git-repo, får du én ting til. Den leser repoet, sjekker branchen og bekrefter at unntaksfilen er i synk med remote før den vurderer dekningen. En utdatert lokal checkout er den klassiske måten å konkludere med at en regel mangler når den faktisk ble rullet ut forrige uke, eller at en forespørsel er dekket når noen bare la til unntaket på en branch som aldri ble merget. Synk-sjekken knytter svaret om dekning til unntakene som faktisk er rullet ut, så du vet at du jobber mot riktig infrastrukturrepo og ikke mot en kopi som har drevet av gårde.
+
+## Ekte angrep ser ut som falske positiver til du skiller dem
+
+En sårbarhetsskanner som hamrer løs på endepunktet ditt, gir tusenvis av blokkerte forespørsler, og de ser akkurat ut som den falske positiven du jager. Justerer du unntakene mot den støyen, skriver du fornøyd en regel som vinker skanneren rett gjennom.
+
+lawless-waf skiller ut skannertrafikken før du tar en beslutning. Forespørsler fra én IP som går gjennom hver eneste regel i katalogen, blir gruppert som skannerstøy. Det som er igjen, er trafikken som ser ut som dine ekte brukere som blir blokkert, og det er det en falsk positiv faktisk er. Du justerer mot det, ikke mot bakgrunnsstrålingen.
+
+Når du har rullet ut et unntak, kan du bevise at det virket. Før og etter-diffen sammenligner et vindu fra før endringen med et vindu etterpå. Den viser om blokkeringene du siktet på faktisk stoppet, og om noe nytt som ikke burde slippe gjennom, har begynt å gjøre det.
+
+<Img src="/blog/images/lawless-waf-diff.webp" alt="Før og etter-diff i lawless-waf som sammenligner to loggvinduer" title="Før og etter-diff i lawless-waf" width="100%" />
+
+Det verifiseringssteget er forskjellen på "jeg tror jeg fikset det" og "blokkeringene falt til null og ingenting nytt lekket".
+
+## La en agent gjøre justeringen
+
+Alt brukergrensesnittet gjør, er også eksponert over MCP, så en agent som [Claude Code](https://www.anthropic.com/claude-code) kan kjøre hele løkka. `make mcp` kobler det opp.
+
+WAF-justering er akkurat den typen kjedelig og veldefinert jobb en agent er god på. Du peker Claude Code mot en policy og spør hvorfor en forespørsel blir blokkert. Den henter unntakskonteksten, skiller skannerstøyen fra de ekte falske positivene, sjekker Terraform-unntakene dine for dekning og foreslår `match_variable` og `selector`. Når du har rullet ut endringen, leser den før og etter-diffen for å bekrefte den. API-et, brukergrensesnittet og MCP-serveren deler den samme kjernelogikken, så agenten jobber ut fra den samme analysen som du ville gjort.
+
+## Det finnes ingen innlogging
+
+lawless-waf har ingen innlogging i selve applikasjonen. Tilgangskontrollen hviler helt på Azure-påloggingen din og på at verktøyet binder seg til localhost. Det er med vilje, for et verktøy du kjører på din egen laptop mot ditt eget arkiv. Ikke legg det på en delt maskin og eksponer porten.
+
+## Til slutt
+
+Å justere en WAF er en av de jobbene det er lett å utsette, fordi tilbakemeldingen kommer sakte og loggene er dyre å rote i. Pek en diagnostic setting mot en storage account og flytt analysen dit, så faller kostnaden ved å se etter til null. Du ser oftere, du justerer tidligere, og kunden som ble blokkert i dag morges, slipper inn før lunsj.
+
+Den samme avveiningen dukker opp inne i et cluster, der jeg holder [Loki på 24 timers oppbevaring](/no/blog/observability-stack/) i stedet for å betale for å lagre logger ingen leser.
+
+Hele greia er Apache-2.0 og [ligger på GitHub](https://github.com/mortennordbye/lawless-waf). Klon det, kjør demoen og pek det mot dine egne logger.

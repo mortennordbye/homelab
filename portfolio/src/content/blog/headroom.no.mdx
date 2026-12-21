@@ -1,0 +1,344 @@
+---
+title: "Headroom er økonomioversikten skolen aldri ga deg"
+slug: "headroom"
+description: "En selvhostet norsk økonomiapp. Formue etter skatt, ti år med lønn mot KPI, hva du koster arbeidsgiveren, måneden og en prognose femten år frem."
+date: "2026-08-20"
+tags: ["self-hosted","docker","personal-finance","privacy","cilium","kubernetes","intermediate"]
+cover: "/blog/headroom/featured.png"
+tools: [headroom, kubernetes, cilium]
+---
+
+<Img src="/blog/images/headroom-logo.svg" alt="Headroom" title="Headroom" width="15%" />
+
+Du lærte å regne ut volumet av en kjegle. Ingenting i livet ditt siden har vært en kjegle.
+
+Tretten år på skolen, og ingen la noen gang en lønnsslipp på prosjektoren. Ingenting om hvordan du setter opp et budsjett, hvor mye du bør sette av og på hva slags konto, eller hvordan terminbeløpet på boliglånet fordeler seg mellom renter og den delen som faktisk er din. Heller ikke hva lønnen din er verdt etter skatt, hva du koster firmaet som betaler den, eller hvordan du merker at du blir lurt.
+
+Tallene ligger i en bankapp, en fondskonto og en pensjonsportal, og ingenting legger dem sammen. Appene som tilbyr å fikse det, vil ha bankinnloggingen din og en månedlig avgift.
+
+Headroom er den oversikten, og det er ikke enda en SaaS. Åpen kildekode og gratis, én container på din egen maskin, ingen konto og ikke noe abonnement. Hva som er mitt etter skatt og gjeld, hva jeg kan bruke i dag, om lønnen min holder følge, og hvor dette ender om femten år.
+
+_Gi [headroom](https://github.com/mortennordbye/headroom) en ⭐ hvis den er nyttig. Manifestene som kjører den, ligger i [Homelab-repoet](https://github.com/mortennordbye/Homelab) mitt._
+
+<GitHubRepo repo="mortennordbye/headroom" />
+
+**[headroom.nordbye.it](https://headroom.nordbye.it) er et utstillingsvindu, ikke en tjeneste.** Klikk deg gjennom hver side og endre så mange tall du vil. Den kjører på oppdiktede data, ingenting du skriver blir lagret, og serveren avviser alle skriveoperasjoner. Vil du faktisk bruke den, kan du [kjøre din egen kopi](#kjør-den-selv).
+
+## Hvorfor det er en container og ikke et abonnement
+
+Den åpenbare versjonen av dette er en SaaS. Registrer deg, koble til banken, 79 kroner i måneden.
+
+De fleste vil at de dataene skal forbli deres, og jeg har ingen interesse av å sitte på dem. Derfor er det én container og en databasefil du eier selv. Det er jo bare matte uansett, og setter du en månedsavgift foran matte, er det de som trenger den mest som aldri får se den.
+
+## Laget for norske kroner
+
+Det startet som et Google Sheet med budsjettet mitt. Det fikk flere faner, så formler som pekte på andre formler, og til slutt var det mindre arbeid å skrive en app enn å fikse regnearket en gang til.
+
+Derfor er reglene under norske. Ekte skattetrinn, ekte satser og de kronglete detaljene, som at feriepenger opptjenes ett år og utbetales det neste. Så godt justert som noen uten økonomiutdanning får til.
+
+Alt rundt det er generisk. Bytt region til generisk, så faller skattereglene sammen til én flat sats du skriver inn selv. For ditt eget land skal det bare én forgrening i skatteberegningen og en tabell med skattetrinn til. Åpne en PR, så får vi det levert.
+
+## Oversikten
+
+Forsiden er alle de andre panelene i én visning, og hvilken vei hvert av dem går. Formue etter skatt og all gjeld, hva som er igjen av måneden med 366 kr om dagen, og mål som leser sine egne saldoer.
+
+<Img src="/blog/images/headroom-oversikt.webp" alt="Headroom-oversikten med 1 362 739 kr i samlet formue etter skatt og gjeld, en formueslinje for tolv måneder, gjenstående månedsbudsjett og forbrukstakt per dag" title="Samlet formue, etter skatt og etter gjeld" width="100%" />
+
+<Img src="/blog/images/headroom-mal.webp" alt="Målkortet i Headroom med tre sparemål på 60, 27 og 70 prosent, hvert med kilde, gjenstående beløp og måneden det når målet i dagens tempo" title="Tre mål, og når hvert av dem nås" width="100%" />
+
+Hvert mål viser datoen det nås med farten det faktisk vokser i. Bufferen når 100 000 i mars 2032, og med en frist satt sier den hvor langt bak det er, og hva månedsbeløpet måtte ha vært.
+
+<Img src="/blog/images/headroom-fordeling.webp" alt="Nedre halvdel av Headroom-oversikten med budsjettfordeling, formuesfordeling på seks eiendeler, månedlig investering, største kategorier og et kontantstrømdiagram for tolv måneder" title="Budsjettfordeling, formuesfordeling og kontantstrøm" width="100%" />
+
+Under ligger fordelingen av formuen, bufferen målt i måneder med faste utgifter, og gjeld mot inntekt sett mot taket på fem ganger inntekten.
+
+## Karrieren din, skrevet ned
+
+Data er makt, og det er i lønnsforhandlingen det lønner seg. Tar du med nok av din egen historikk og kontekst inn i rommet, er det mye mindre sjanse for at du blir sittende fast på et tall noen andre valgte.
+
+### Lønnsøkningen som egentlig er et lønnskutt
+
+Hvis du åpner én side i demoen, åpne denne.
+
+En lønnsøkning under prisveksten er ikke en lønnsøkning. Det er et lønnskutt servert som gode nyheter, og det fungerer fordi ingen tar subtraksjonen i rommet.
+
+<Img src="/blog/images/headroom-forhandling.webp" alt="Lønnsforhandlingen i Headroom med 744 000 kr i grunnlønn, et inflasjonsgulv på 748 368 kr og en fargeskala fra tapt kjøpekraft til reell lønnsøkning" title="Inflasjonsgulvet" width="100%" />
+
+Lønnen din ble satt i februar til 744 000, og prisene har steget 0,6 % siden, så tilbudet må over **748 368** før du har fått noe som helst. Skriv inn et tall, i kroner eller prosent, så viser stolpen hvilken av tre ting du nettopp takket ja til.
+
+Det er gulvet, ikke kravet. Det du tar med inn i møtet, er resten av siden. Vekst mot KPI for hvert år du har registrert, hvor du ligger mot medianen, og hva den effektive timelønnen din gjorde mens tittelen din endret seg to ganger.
+
+Alternativet er å argumentere etter hukommelsen mot noen som har tallene foran seg.
+
+### Ti år med registreringer
+
+<Img src="/blog/images/headroom-lonn.webp" alt="Lønnssiden i Headroom med 768 000 kr i samlet årslønn brutto, 10 prosent over nasjonal median, 68,8 prosent samlet vekst siden 2015, 3,9 prosent fra året før mot 2,7 prosent KPI og en effektiv timelønn på 416 kr" title="Lønn over tid" width="100%" />
+
+Lønnssiden er en logg du fører i et tiår. Jobber, roller, avtalt arbeidstid og hver lønnsendring med dato og type. Bonus, overtid og faktisk arbeidede timer føres for seg, for et år der du fikk 3 % og jobbet 15 % mer, er ikke et godt år.
+
+I demoen blir det 768 000 brutto, opp 68,8 % siden 2015, 3,9 % i år mot 2,7 % prisvekst og 416 kr i timen, ti prosent over nasjonal median fra SSB.
+
+Grafene gjør ti år med registreringer om til et argument. En markør på hver endring, én stolpe per år mot KPI, samlet kompensasjon stablet så en bonus som forsvant ikke leses som et kutt i grunnlønnen, og timer mot timelønn.
+
+Effektiv timelønn er den som svir. En lønnsøkning på 5 % som kommer med fire ekstra timer i uka, er et lønnskutt per time, og ingenting på lønnsslippen forteller deg det.
+
+Det finnes også en kalkulator som deler lønnen din ned til sekundet. 0,106 kr. Helt ubrukelig, og jeg ser på den likevel.
+
+<Img src="/blog/images/headroom-pengestrom.webp" alt="Lønnssiden i Headroom med et pengestrømsdiagram fra brutto til skatt, faste utgifter, fritt forbruk og sparing, med 43 prosent marginalskatt" title="Hvor månedslønnen går" width="100%" />
+
+Den samme siden følger én måned fra brutto til det som faktisk er fritt, med marginalskatten på neste krone i hjørnet. 43 % forteller hva en ekstravakt egentlig er verdt.
+
+<Img src="/blog/images/headroom-trekk.webp" alt="Panel i Headroom som sammenligner 65 660 kr trukket så langt og 262 640 kr anslått for året med 188 628 kr i forventet skatt, og varsler om at 74 012 kr trolig kommer tilbake" title="På vei mot 74 012 tilbake på skatten, tre måneder inn" width="100%" />
+
+Den kjører også forskuddstrekket ditt mot skatten året faktisk ender med. Tre lønnsslipper inn er demoen på vei mot 74 012 tilbake på skatten, og det er penger staten holder for deg til juni.
+
+## Måneden
+
+<Img src="/blog/images/headroom-budsjett.webp" alt="Budsjettsiden i Headroom for august 2026 med månedsinntekt, budsjett per måned og per dag, faste utgifter, en importert lønnsslipp og fordelingen mellom forbruk og investering" title="Én måned om gangen" width="100%" />
+
+Inntekten står øverst, skrevet inn, utledet fra lønnsoppføringene dine eller hentet ut av en lønnsslipp i PDF som leses i nettleseren og aldri lastes opp. I demoen plukket den opp 43 840 netto, 64 000 brutto, 20 160 i trekk og 7 680 i opptjente feriepenger, rett fra dokumentet.
+
+Bare lønnsslipper fra Visma kan leses i dag. Send meg en fra det firmaet ditt bruker, med tallene sladdet, eller åpne en PR med parseren, så får vi den raskt inn.
+
+Faste utgifter trekkes fra, og det som er igjen fordeles før du bruker penger, ikke etterpå. Sett 20 %, så reserverer den 2 838 til investering fra toppen og forteller deg så hva som faktisk er fritt. Å spare det som overlever måneden er måten folk ender med å spare ingenting på.
+
+Så du får tre tall den dagen pengene kommer. Faste kostnader på 29 650, så 11 352 fritt denne måneden, så 366 kr om dagen. Per dag er det du bruker, fordi "du har 11 000 igjen" den 3. og den 27. er to forskjellige setninger.
+
+Fordi målet er en andel og ikke et beløp, setter både en måned med vakttillegg og en vanlig måned av samme prosent. Det ekstra blir ikke i det stille til brukspenger, og en tynn måned ødelegger ikke målet. Det var den delen som endret min egen sparerate, for månedene mine varierer mye.
+
+<Img src="/blog/images/headroom-anbefalinger.webp" alt="Smarte anbefalinger i Headroom med 11 352 kr til forbruk og 2 838 kr til investering mot et sparemål på 20 prosent, og måneden fordelt på 68 prosent faste kostnader, 26 prosent forbruk og 6 prosent investering" title="68 % faste, 26 % til forbruk, 6 % investert" width="100%" />
+
+De 2 838 er bare et mål til noe flytter dem. Hver sparelinje tar et fast beløp, en andel eller resten av målet, og peker det mot en av kontoene dine.
+
+<Img src="/blog/images/headroom-sparing.webp" alt="Sparekortet i Headroom med et månedlig sparemål på 2 838 kr på 20 prosent, helautomatisert uten noe igjen å fordele, delt i 2 000 kr til en bufferkonto og 838 kr til aksjer og fond som resten" title="2 000 til bufferen, resten til fond" width="100%" />
+
+Min setter 2 000 på bufferkontoen og sender resten til aksjer og fond. Restlinjen regnes ut på nytt hver måned. Når målet flytter seg med inntekten det er en andel av, havner det ekstra i fond uten at jeg endrer noe. De to linjene summerer fortsatt nøyaktig til målet.
+
+Sparing er ikke en utgift her. Den trekkes fra sparemålet og ikke fra det du kan bruke, og hver måned flytter den saldoen på kontoen du valgte. Bufferen vokser, fondskontoen vokser, og målene på oversikten leser de saldoene, så måneden hvert mål nås, flytter seg av seg selv.
+
+Setter du en linje på pause, blir den stående i budsjettet, men saldoen slutter å bevege seg. Start den igjen, så fortsetter den fra inneværende måned i stedet for å fylle inn månedene den sto over. Å ta igjen de månedene ville lagt penger inn i appen som aldri kom inn på kontoen.
+
+<Img src="/blog/images/headroom-utgifter.webp" alt="Panelet for faste utgifter i Headroom med varsel om dobbelttelling, tilbud om å gjøre fire oppdagede faste betalinger om til faste utgifter og et diagram over hvor de faste pengene går" title="Den legger merke til abonnementet du glemte" width="100%" />
+
+Transaksjoner skrives inn, eller de kommer fra bankene dine. Den koblingen er frivillig og går via open banking gjennom [Enable Banking](https://enablebanking.com/), en gratis konto du oppretter selv og gir tilgang én bank om gangen. Min henter fra Handelsbanken for lønn og daglig forbruk, pluss to kredittkort, ett fra Bank Norwegian og ett fra Morrow Bank.
+
+Én visning med alle kort og kontoer er det jeg har ønsket meg i årevis. Faste utgifter kobles mot den strømmen, og dine egne regler avgjør hvordan alt uvanlig telles.
+
+Den kobler en fast utgift til transaksjonen som hører til, så en regning ikke telles to ganger, og den løfter frem gjentatte betalinger den finner. Det er slik det glemte abonnementet dukker opp. Gi en transaksjon nytt navn eller rett kategorien, huk av for husk, så får hvert treff i hver måned samme behandling.
+
+Gjenkjenning av overføringer er den jeg ikke trodde jeg trengte. Å flytte 10 000 til din egen sparekonto er ikke forbruk, men en bankstrøm ser ikke forskjell, og teller du det med, ødelegger det både budsjettet og spareraten. Den advarer også om hvordan dette går galt. Regner du betalingen av en kredittkortregning som en overføring uten å importere kortets egne transaksjoner, forsvinner alt du brukte på det kortet.
+
+<Img src="/blog/images/headroom-kategoribudsjett.webp" alt="Kategoribudsjett i Headroom med dagligvarer, strøm og telefoni, transport, restaurant og abonnementer, med forbruk mot budsjett for hver" title="Per kategori, mot det du satte" width="100%" />
+
+Under alt det ligger budsjett per kategori, forbruk per konto per måned, søk i alle transaksjonene du har, kategoriendring i bulk og et lite dytt når spareraten har ligget under målet i flere måneder.
+
+## Hva du er verdt etter skatt
+
+Før jeg kjøpte leiligheten min, klarte jeg ikke å svare på et enkelt spørsmål. Hvor mye hadde jeg egentlig til egenkapital? Pengene lå på en aksjesparekonto hos Nordnet, i BSU, på vanlig sparekonto og i krypto, og legger du sammen de saldoene, får du et tall du egentlig ikke har.
+
+En portefølje på 285 000 med 62 000 i urealisert gevinst er ikke verdt 285 000. Selger du, går 37,84 % av gevinsten til skatt, så det ærlige tallet er 261 539.
+
+<Img src="/blog/images/headroom-formue.webp" alt="Formuessiden i Headroom med latent skatt trukket fra en investeringsportefølje, egenkapital i bolig, pensjonssaldoer, BSU-rammer og krypto" title="Latent skatt, trukket fra" width="100%" />
+
+Så siden trekker den fra. Krypto får samme behandling med 22 %. En upopulær måte å vise en portefølje på. Den riktige.
+
+Resten av siden er alt du eier, holdt fra hverandre med vilje i stedet for summert til ett beroligende tall. Porteføljen, fratrukket den latente skatten. Bolig til 4 200 000 mot et lån på 2 950 000, altså 1 250 000 i egenkapital du ikke kan bruke. Likviditet, altså det du kan få tak i denne uka, med BSU ved siden av og begge rammene fulgt opp. Pensjon, holdt utenfor den likvide summen fordi arbeidsgivers og private ordninger er ekte penger som ikke er dine ennå. Og krypto, skattlagt som resten.
+
+På den andre siden av balansen teller kredittrammer med hele grensen og ikke saldoen, slik banken teller dem. Et ubrukt kort på 100 000 er 100 000 i gjeld i den samtalen.
+
+<Img src="/blog/images/headroom-formuesfordeling.webp" alt="Formuesfordeling i Headroom med 2 002 239 kr fordelt på aksjer 13 prosent, bolig 62 prosent, kontanter 9 prosent, krypto 2 prosent og pensjon 13 prosent, ved siden av en stolpe som skiller 494 239 kr tilgjengelig fra 1 508 000 kr bundet" title="62 % bolig, og bare en firedel innen rekkevidde" width="100%" />
+
+Under balansen ser du hvor pengene faktisk er. 62 % bolig, 13 % aksjer, 13 % pensjon, og stolpen ved siden av skiller det du kan nå fra det du ikke kan. 494 239 tilgjengelig mot 1 508 000 bundet i bolig og pensjon er et helt annet økonomisk liv enn den samme summen i fond.
+
+<Img src="/blog/images/headroom-vekstprognose.webp" alt="Vekstprognose i Headroom fra 1 362 739 kr nå til 3 022 400 kr om fem år og 6 696 580 kr om femten, med aksjer, krypto, kontanter og egenkapital i bolig stablet og egne satser per klasse på 7, 3, 1 og 0 prosent" title="Hver klasse med sin egen sats, ikke ett blandet tall" width="100%" />
+
+Prognosen viser de samme eiendelene nå, om fem år og om femten. Hver klasse vokser med sin egen sats, 7 % på aksjer mot 3 % på boligen og 1 % på kontanter, i stedet for ett blandet tall smurt utover alt. De 34 056 i året budsjettet ditt setter av, går inn i aksjer underveis. Endre en sats øverst, så tegnes alt på nytt.
+
+Ingenting her skrives inn to ganger. Boligverdien og lånet kommer fra boligsiden, den månedlige sparingen fra budsjettet og antatt lønnsvekst fra lønnsloggen. Endre boliglånet på én fane, så flytter egenkapitalen her, prognosen under og prognosesiden seg sammen med det.
+
+## Ett hjem, ett lån
+
+<Img src="/blog/images/headroom-bolig.webp" alt="Boliglånssiden i Headroom med 1 250 000 kr i egenkapital, 4 200 000 kr i verdi, 2 950 000 kr i gjeld og 70,24 prosent belåningsgrad" title="Boliglånssiden" width="100%" />
+
+Egenkapital, verdi, gjeld og belåningsgrad øverst, så selve lånet.
+
+<Img src="/blog/images/headroom-laan.webp" alt="Kortet for nåværende lån i Headroom med 2 950 000 kr igjen av opprinnelig 3 400 000 kr til 5,50 prosent, et terminbeløp på 18 166 kr fordelt på 13 521 kr i renter og 4 595 kr i avdrag, og 14 prosent av løpetiden betalt" title="18 166 i måneden. 13 521 av det er renter." width="70%" />
+
+Terminbeløpet er 18 166 kr, og av det er **13 521 renter og 4 595 avdrag**. Å se det skrevet ned er lærerikt på en måte bankappen din unngår å være. Under det ser du at 14 % av løpetiden er unnagjort, og at lånet er nedbetalt i august 2051.
+
+<Img src="/blog/images/headroom-belaningsgrad.webp" alt="Graf i Headroom over belåningsgraden som faller fra litt over 70 prosent i 2026 til null i 2051, heltrukket for måneder som er registrert og stiplet for prognosen" title="Heltrukket der det skjedde, stiplet der det er prognose" width="100%" />
+
+Belåningsgraden faller fra begge ender samtidig, når du betaler ned og boligen sakte stiger i verdi. Heltrukket linje der månedene er registrert, stiplet der det er prognose.
+
+<Img src="/blog/images/headroom-nedbetaling.webp" alt="Nedbetalingsplan mot faktisk i Headroom, 16 500 kr foran planen og omtrent én måned tidligere ferdig, 40 000 kr nedbetalt så langt og 68 062 kr betalt i renter" title="16 500 foran planen, som er omtrent én måned" width="100%" />
+
+Plan mot faktisk er den som belønner ekstra innbetalinger. 16 500 foran den opprinnelige planen er omtrent én måned kortere løpetid, med 68 062 i betalte renter så langt rett ved siden av.
+
+<Img src="/blog/images/headroom-ssb.webp" alt="Headroom med et markedsestimat fra SSBs kvadratmeterpriser, boligens historikk, rentefradrag og en sammenligning av renten din med styringsrenten til Norges Bank" title="Ferske offentlige data med kvadratmeterpriser fra SSB og styringsrenten fra Norges Bank" width="100%" />
+
+<Img src="/blog/images/headroom-sekundarbolig.webp" alt="Panelet for sekundærbolig i Headroom som regner ut reell lånekapasitet på fem ganger inntekten og varsler om at du er over kapasiteten og mangler likvide midler" title="Over kapasiteten, og for lite kontanter" width="100%" />
+
+Et markedsestimat kommer fra SSB, renten din står ved siden av styringsrenten til Norges Bank, og panelet for sekundærbolig sier hva banken kommer til å si. I demoen er det **over kapasiteten** og **629 046 kr for lite**.
+
+## Hva du koster
+
+<Img src="/blog/images/headroom-lonnskostnad.webp" alt="Lønnskostnadssiden i Headroom som bygger 768 000 kr i lønn opp til 1 115 257 kr totalt, og så regner ut 1 560 fakturerbare timer, en dekningspris på 714,91 kr og en målpris på 1 021,30 kr" title="Lønn 768 000. Kostnad 1 115 257." width="100%" />
+
+En kontrakt på 768 000 koster 1 115 257 når feriepenger, pensjon fra arbeidsgiver, arbeidsgiveravgift, en pult og en laptop er lagt på. Greit å vite før du ber om 30 000 mer, for da ber du egentlig om 43 000. Siden deler så det på de 1 560 timene noen faktisk kan fakturere.
+
+## Prognosen
+
+<Img src="/blog/images/headroom-prognose.webp" alt="Prognose i Headroom som sammenligner 5 000 kr i måneden til ekstra nedbetaling mot investering over femten år, og en fremskriving av formuen til 2041 i nominelle kroner, i dagens kroner og med et usikkerhetsbånd" title="To antakelser, femten år frem" width="100%" />
+
+Alt over mater inn i denne. Nominelt mot dagens kroner, med et bånd på pluss minus tre prosentpoeng avkastning, for én selvsikker linje femten år frem er en løgn fortalt med et grafbibliotek. Nedbetale mot investere kjører 5 000 ekstra i måneden begge veier, og det finnes et år for økonomisk frihet og en sammenligning av to scenarioer.
+
+## Pensjonen og året
+
+<Gallery>
+<Figure src="/blog/headroom/pensjon.webp" alt="Pensjonssiden i Headroom som slår sammen folketrygden og arbeidsgivers og private ordninger til 57 100 kr netto per måned" />
+<Figure src="/blog/headroom/ar.webp" alt="Årsoversikten i Headroom med inntekt, betalt skatt, sparerate og en tabell måned for måned" />
+</Gallery>
+
+Pensjonssiden slår sammen folketrygden og arbeidsgivers og private ordninger til det som kommer inn per måned etter skatt. Årssiden kan skrives ut som PDF, og det er det folk vil ha fra den én gang i året.
+
+## Den virker på mobilen
+
+<Img src="/blog/images/headroom-mobil.webp" alt="Headroom på mobil med et rutenett på to ganger to med månedstall, et kort for importert lønnsslipp og en fanelinje nederst" title="Kan installeres som PWA" width="35%" />
+
+Full mobilvisning, og den kan installeres med sitt eget ikon. Bak Tailscale er det en budsjettapp på mobilen som aldri forlater nettverket ditt.
+
+## Alt det andre
+
+<Img src="/blog/images/headroom-ordliste.webp" alt="Ordlisten i Headroom som forklarer headroom, formue, egenkapital, belåningsgrad, sparerate, bufferkonto, effektiv rente, inflasjon, renters rente, nominell mot reell avkastning, likviditet og brutto mot netto lønn" title="Ordene ingen lærte deg, forklart i appen" width="45%" />
+
+Det finnes en ordliste i toppen. Headroom, belåningsgrad, effektiv rente, nominell mot reell avkastning, likviditet, brutto mot netto. Det er skoletimen fra starten av dette innlegget, bygget inn i appen, og ved siden av ligger en oppsettsguide for første oppstart.
+
+Boligsiden har tre faner jeg ikke har vist. Førstegangskjøper, nåværende eier og kjøp og salg samtidig.
+
+<Img src="/blog/images/headroom-kjopselg.webp" alt="Oppsummering av kjøp og salg i Headroom som kjeder et salg på 4 200 000 kr via et innfridd lån på 2 950 000 kr til 1 116 500 kr i netto salgssum, mot et kjøp på 3 500 000 kr som krever 1 883 500 kr i lån, med 165 458 kr i transaksjonskostnader" title="Selg, innfri, kjøp, og de 165 458 det koster" width="100%" />
+
+Den siste kjeder salget sammen med kjøpet. 4 200 000 ut, det gamle lånet innfridd, 1 116 500 i salgssum mot et kjøp på 3 500 000, og 165 458 i kostnader ingen budsjetterer med, mellomfinansiering inkludert. Lønnssiden sammenligner det arbeidsgiveren trekker med det du faktisk kommer til å skylde, så verken penger tilbake eller restskatt blir en overraskelse i juni. Budsjettsiden har kategoribudsjetter, en forbrukstrend over seks måneder og anbefalinger basert på din egen historikk.
+
+Innstillingene tar resten. Profilen din og lønningsdagen, valuta med en kurs fra NOK til USD, språk, region, vekst- og spareantakelsene hver prognose leser fra, dine egne overstyringsregler og et eksempeldatasett du kan klikke deg gjennom før du skriver inn noe ekte. Det finnes også en fritekstboks med kontekst for AI-assistenten, og det er den som hindrer den i å gjette på ting den ikke kan lese fra databasen.
+
+## Under panseret
+
+Kom du for å se hva den gjør, kan du stoppe her. Resten handler om hvordan den kjører.
+
+### Kjør den selv
+
+Én kommando. Ingen kloning, ingen bygging, ingen konfigurasjonsfil.
+
+```bash
+docker run -d \
+  --name headroom \
+  -p 127.0.0.1:8080:3001 \
+  -v headroom_data:/data \
+  --restart unless-stopped \
+  ghcr.io/mortennordbye/headroom:latest
+```
+
+Åpne [http://localhost:8080](http://localhost:8080). `127.0.0.1` holder den på loopback, og volumet overlever omstarter og oppgraderinger.
+
+### Det finnes ingen innlogging
+
+<Note tone="warn">
+Alle som når porten, kan lese og overskrive hele den økonomiske oversikten din. Ikke legg dette ut på det åpne internettet.
+</Note>
+
+To trygge oppsett. Loopback på en laptop, eller en hjemmeserver over WireGuard eller Tailscale, som også er det som får mobilen til å virke. Uten tunnel setter du en reverse proxy med autentisering foran. Det valgfrie passordet og `ALLOWED_HOSTS`-vakten er ekstra lag, ikke inngangsdøren.
+
+### Hvor transaksjonene kommer fra
+
+En henting fra banken går omtrent 90 dager tilbake, men ingenting slettes, så historikken din fortsetter å vokse på din egen disk.
+
+<Timeline>
+<TimelineItem header="Hentet" subheader="server/bank.js" badge="~90 dager">
+Alt eldre ligger allerede i databasen din fra en tidligere synkronisering.
+</TimelineItem>
+<TimelineItem header="Duplikater fjernet" subheader="src/lib/bankDedup.ts">
+Den samme betalingen kommer to ganger, én gang som reservert og én gang som bokført. Dette hindrer at matregningen din blir doblet.
+</TimelineItem>
+<TimelineItem header="Kategorisert" subheader="src/lib/categorize.ts">
+Regler kobler en butikk til en kategori. Juster i en måned, og slutt så å tenke på det.
+</TimelineItem>
+<TimelineItem header="Merket" subheader="src/lib/labelRules.ts">
+For det en kategori ikke kan uttrykke, som hvilken av to delte kostnader som var din.
+</TimelineItem>
+<TimelineItem header="Overføringer fjernet" subheader="src/lib/transferRules.ts">
+Penger mellom dine egne kontoer er ikke forbruk, og teller du dem med, ødelegger det budsjettet.
+</TimelineItem>
+</Timeline>
+
+Hver regel der er en testet funksjon i [`src/lib/`](https://github.com/mortennordbye/headroom/tree/main/src/lib) med en testfil ved siden av, og det er den eneste grunnen til at jeg stoler på formuessiden.
+
+### Dataene dine forblir dine
+
+<Img src="/blog/images/headroom-eksport.webp" alt="Innstillinger i Headroom som lister alle 342 oppføringer som blir med i en eksport, og oppsett med ett klikk for Claude, Cursor, Codex og Gemini" title="Eksporten viser nøyaktig hva den tar med" width="100%" />
+
+Én JSON-eksport holder alt, og skjermen lister hva det betyr i stedet for å be deg stole på den. Importen viser på forhånd hvilke deler som gjenopprettes, og tar en sikkerhetskopi først. Det finnes også et roterende SQLite-snapshot og en `make backup` til verten.
+
+Den samme skjermen kobler opp en AI-assistent. [MCP-serveren](https://github.com/mortennordbye/headroom/tree/main/mcp) kjører lokalt over stdio og gjenbruker appens egen testede matte, så tallene kan ikke skli fra hverandre.
+
+```bash
+make mcp-install
+```
+
+### Slik er den offentlige demoen låst ned
+
+Det finnes ingen innlogging, og likevel står en instans av den på det åpne internettet. Det går fordi den offentlige egentlig ikke er appen.
+
+`DEMO_MODE=1` avviser alt som ikke er GET under `/api/`, avviser hele `/api/bank/*` (GET-ene der er ikke trygge lesinger, og én av dem går via proxy til Enable Banking med instansens egne nøkler), fyller klienten fra et datasett generert i nettleseren og hopper over bakgrunnsjobbene. Det håndheves på serversiden i [`server/demo.js`](https://github.com/mortennordbye/headroom/blob/main/server/demo.js).
+
+Jeg ville ikke at det skulle være det eneste som står mellom en fremmed og et bank-API. Under ligger en CiliumNetworkPolicy, rullet ut på samme måte som jeg [la policyer på resten av clusteret](/no/blog/cilium-network-policy-rollout/). Først audit mode med Hubble, så default-deny.
+
+**Hele filen** ligger i [`k8s/talos/apps/headroom-demo/ciliumnetworkpolicy.yaml`](https://github.com/mortennordbye/Homelab/blob/main/k8s/talos/apps/headroom-demo/ciliumnetworkpolicy.yaml).
+
+```yaml
+  egress:
+    - toEndpoints:                              # DNS, so toFQDNs can resolve
+        - matchLabels:
+            "k8s:io.kubernetes.pod.namespace": kube-system
+            "k8s:k8s-app": kube-dns
+      toPorts:
+        - ports: [{ port: "53", protocol: ANY }]
+    - toFQDNs:
+        - matchName: "data.ssb.no"          # <--- inflation, m² prices, wage stats
+        - matchName: "data.norges-bank.no"  # <--- the policy rate
+      toPorts:
+        - ports: [{ port: "443", protocol: TCP }]
+```
+
+Det viktige er det som mangler. Så snart du skriver en egress-regel, blir egress deny-by-default for denne poden, så de to vertsnavnene er de eneste stedene den kan nå. `api.enablebanking.com` er utelatt med vilje, så en regresjon i demosperren alene kan ikke nå en bank.
+
+### Vanlige feil å unngå
+
+**Å peke en demoinstans mot det ekte volumet**
+
+`DEMO_MODE` beskytter skriving. `GET /api/data` serverer fortsatt økonomien din til internett. Egen instans, tom lagring.
+
+**Å tro at en oppdatering feilet fordi ingenting endret seg**
+
+Det er en PWA, og den cacher seg selv. Godta varselet eller gjør en hard reload. Det ser ut som en ødelagt utrulling, men er det ikke.
+
+**Å sette `runAsUser` på poden**
+
+Entrypointet starter som root, retter eierskapet til `/data` og går så over til uid 1000. Starter den som ikke-root, mister den muligheten til å kjøre chown. Bruk `fsGroup`.
+
+**Å lese en offentlig serie som henger etter som manglende data**
+
+SSB publiserer KPI med en forsinkelse. Å lese det som "ingen data" skjulte en fungerende funksjon i en måned. Bestem hvordan en normal forsinkelse ser ut, og hold den unna samme kodesti som en ekte feil.
+
+## Hva skjer videre?
+
+Usikkerhetsbånd på de stablede prognosegrafene. Det krever en designbeslutning mer enn mer kode.
+
+## Til slutt
+
+Jeg bygde dette for meg selv, og det overraskende var hvor mye av verdien som ligger i matten og ikke i appen rundt den.
+
+Å vite hva et tiår med mine egne lønnsøkninger gjorde mot KPI, endret hva jeg sier i februar. At 1 560 av mine 1 950 timer er de fakturerbare, endret hvordan jeg leser en timepris, og at 13 521 av et terminbeløp på 18 166 er renter, endret hva jeg synes om å betale ekstra.
+
+Du trenger ikke [Headroom](https://github.com/mortennordbye/headroom) for noe av dette. Du trenger tallene foran deg ofte nok til at du slutter å gjette, og det burde ikke koste en månedsavgift å komme dit. [Manifestene som kjører den](https://github.com/mortennordbye/Homelab/tree/main/k8s/talos/apps/headroom) ligger i Homelab-repoet hvis du vil se resten av oppsettet. De kommer til clusteret på samme måte som [denne bloggen gjør](/no/blog/i-have-a-blog/), gjennom GitHub Actions og Argo CD.
+
+Headroom gjør matten skolen hoppet over. Volumet av en kjegle er fortsatt ditt problem.
