@@ -108,13 +108,15 @@ export function Header() {
             is mapped to the body face, so the display face is set here and inherited. */}
         <Link
           href="/"
-          aria-label="Home"
           style={{ fontFamily: "var(--font-display-face), ui-serif, Georgia, serif" }}
           className="focus-ring flex items-center gap-3"
         >
           <span className="border-b-2 border-brass pb-[3px] text-[19px] leading-none text-fg">
             N
           </span>
+          {/* The link's name is its visible text (WCAG 2.5.3). Phones hide the
+              name line, so they get it as screen-reader text instead. */}
+          <span className="sr-only sm:hidden">Morten V. Nordbye</span>
           <span className="hidden sm:block">
             <span className="block text-[15px] leading-tight tracking-tight text-fg">
               Morten V. Nordbye
