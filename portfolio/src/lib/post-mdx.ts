@@ -2,7 +2,7 @@ import remarkGfm from "remark-gfm";
 import rehypeShiki, { type RehypeShikiOptions } from "@shikijs/rehype";
 import type { ThemeRegistrationRaw } from "shiki";
 import type { Element, Root, RootContent } from "hast";
-import { createSlugger } from "@/lib/post-headings";
+import { createSlugger, type PostHeading } from "@/lib/post-headings";
 
 /**
  * Code in a post sits on --bg-2 in both the dark and the light reading mode,
@@ -42,13 +42,19 @@ const shikiOptions: RehypeShikiOptions = {
 const textOf = (n: RootContent | Root): string =>
   n.type === "text" ? n.value : "children" in n ? n.children.map(textOf).join("") : "";
 
-/** Ids on h2-h4, from the same slugger as `getPostHeadings`, so the table of contents links resolve. */
-function rehypeHeadingIds() {
+/**
+ * Ids on every h2-h4, and each one pushed to `collect` for the table of
+ * contents. One pass sets both, so a link cannot point at the wrong heading.
+ */
+function rehypeHeadingIds({ collect }: { collect: PostHeading[] }) {
   return (tree: Root) => {
     const slug = createSlugger();
     const walk = (n: Root | RootContent) => {
       if (n.type === "element" && /^h[2-4]$/.test(n.tagName)) {
-        (n as Element).properties.id = slug(textOf(n).trim());
+        const text = textOf(n).trim();
+        const id = slug(text);
+        (n as Element).properties.id = id;
+        collect.push({ depth: Number(n.tagName[1]) as PostHeading["depth"], text, id });
         return;
       }
       if ("children" in n) n.children.forEach(walk);
@@ -57,7 +63,13 @@ function rehypeHeadingIds() {
   };
 }
 
-export const postMdxOptions = {
-  remarkPlugins: [remarkGfm],
-  rehypePlugins: [rehypeHeadingIds, [rehypeShiki, shikiOptions] as [typeof rehypeShiki, RehypeShikiOptions]],
-};
+/** The MDX options for one post; the compile fills `headings`. */
+export function postMdxOptions(headings: PostHeading[]) {
+  return {
+    remarkPlugins: [remarkGfm],
+    rehypePlugins: [
+      [rehypeHeadingIds, { collect: headings }] as [typeof rehypeHeadingIds, { collect: PostHeading[] }],
+      [rehypeShiki, shikiOptions] as [typeof rehypeShiki, RehypeShikiOptions],
+    ],
+  };
+}

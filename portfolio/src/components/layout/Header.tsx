@@ -96,7 +96,8 @@ export function Header() {
       className={cn(
         "fixed top-0 right-0 left-0 z-50 transition-all duration-300",
         // Solid ground, no blur: glass is not one of the four materials.
-        scrolled ? "border-b border-line bg-bg" : "border-b border-transparent",
+        // A post page may be light, so its header is solid from the top.
+        scrolled || isPost ? "border-b border-line bg-bg" : "border-b border-transparent",
       )}
     >
       <div className="mx-auto grid max-w-[var(--container-wide)] grid-cols-[auto_1fr_auto] items-center gap-4 px-5 py-3 md:px-8">

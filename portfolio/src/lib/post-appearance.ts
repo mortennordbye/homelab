@@ -13,8 +13,8 @@ export function readPostAppearance(): PostAppearance {
   try {
     return localStorage.getItem(KEY) === "light" ? "light" : "dark";
   } catch {
-    // Storage throws in some private modes; dark is the site default.
-    return "dark";
+    // Blocked storage throws. The page attribute then holds the choice until the next load.
+    return document.querySelector(".post-page")?.getAttribute("data-appearance") === "light" ? "light" : "dark";
   }
 }
 

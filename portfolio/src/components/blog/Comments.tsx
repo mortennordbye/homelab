@@ -38,16 +38,28 @@ export function Comments() {
     for (const [k, v] of Object.entries(data)) s.dataset[k] = v;
     el.appendChild(s);
 
-    // The iframe is cross-origin, so a mode change reaches it only as a message.
-    const onMode = (e: Event) => {
-      const frame = el.querySelector<HTMLIFrameElement>("iframe.giscus-frame");
-      frame?.contentWindow?.postMessage(
-        { giscus: { setConfig: { theme: theme((e as CustomEvent<PostAppearance>).detail) } } },
+    // The iframe is cross-origin, so a mode change reaches it only as a message, and
+    // only once giscus has loaded in it. Its first message says it has; the theme is
+    // sent again then, because the mode may have changed while the lazy iframe waited.
+    let loaded = false;
+    const send = () => {
+      el.querySelector<HTMLIFrameElement>("iframe.giscus-frame")?.contentWindow?.postMessage(
+        { giscus: { setConfig: { theme: theme(readPostAppearance()) } } },
         GISCUS,
       );
     };
+    const onMessage = (e: MessageEvent) => {
+      if (e.origin !== GISCUS || loaded) return;
+      loaded = true;
+      if (theme(readPostAppearance()) !== data.theme) send();
+    };
+    const onMode = () => {
+      if (loaded) send();
+    };
+    window.addEventListener("message", onMessage);
     document.addEventListener(POST_APPEARANCE_EVENT, onMode);
     return () => {
+      window.removeEventListener("message", onMessage);
       document.removeEventListener(POST_APPEARANCE_EVENT, onMode);
       el.replaceChildren();
     };

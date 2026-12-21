@@ -96,7 +96,7 @@ test("/mcp lists the tools and answers a call", async ({ request }) => {
 
 // Every post page renders, every image it prints is served, and every table of
 // contents link finds its heading. A converted shortcode, a moved image or a
-// heading slug that drifted from lib/post-headings.ts fails here.
+// broken heading id fails here.
 test("every post and its images load", async ({ page, request }) => {
   const index = await request.get("/blog/");
   expect(index.status()).toBe(200);

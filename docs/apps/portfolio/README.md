@@ -61,9 +61,9 @@ page (`src/lib/post-appearance.ts`). Comments are giscus on GitHub Discussions i
 mortennordbye/homelab, one discussion for each page path (`src/components/blog/Comments.tsx`).
 Two traps:
 
-- The table of contents reads the headings from the Markdown, and a rehype plugin sets the ids
-  on the page. Both use the slugger in `src/lib/post-headings.ts`. The smoke test fails when a
-  link finds no heading.
+- One rehype pass (`rehypeHeadingIds` in `src/lib/post-mdx.ts`) sets the heading ids and
+  collects the table of contents, so the page uses `compileMDX`, not `<MDXRemote>`. The smoke
+  test fails when a link finds no heading.
 - next-mdx-remote removes JavaScript expressions from MDX, so `style={{...}}` in a post does
   nothing. Use a `className` and a rule in `post.css`.
 

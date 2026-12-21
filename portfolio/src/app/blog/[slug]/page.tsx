@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Fragment } from "react";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
-import { MDXRemote } from "next-mdx-remote/rsc";
+import { compileMDX } from "next-mdx-remote/rsc";
 import { Section } from "@/components/primitives/Section";
 import { postComponents } from "@/components/blog/post-components";
 import { postMdxOptions } from "@/lib/post-mdx";
@@ -15,7 +15,7 @@ import {
   getRelatedPosts,
   topicTags,
 } from "@/lib/posts";
-import { getPostHeadings } from "@/lib/post-headings";
+import type { PostHeading } from "@/lib/post-headings";
 import { postAppearanceBoot } from "@/lib/post-appearance";
 import { PostPrintGrid, ToolMark, toolColour } from "@/components/blog/PostPrint";
 import { PostToc, PostTocFolded } from "@/components/blog/PostToc";
@@ -66,7 +66,12 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
   if (!p) notFound();
   const related = getRelatedPosts(p.slug);
   const topics = topicTags(p.tags);
-  const headings = getPostHeadings(p.body);
+  const headings: PostHeading[] = [];
+  const { content } = await compileMDX({
+    source: p.body,
+    components: postComponents,
+    options: { mdxOptions: postMdxOptions(headings) },
+  });
   const { older, newer } = getAdjacentPosts(p.slug);
   const draft = newer ? undefined : getNextDraft();
   const url = `${site.url}/blog/${p.slug}/`;
@@ -165,7 +170,7 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
           )}
 
           <article id="post-body" className="post-prose">
-            <MDXRemote source={p.body} components={postComponents} options={{ mdxOptions: postMdxOptions }} />
+            {content}
           </article>
 
           <footer className="post-end">
