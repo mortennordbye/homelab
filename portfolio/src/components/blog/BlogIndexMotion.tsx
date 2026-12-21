@@ -99,12 +99,13 @@ export function BlogIndexMotion() {
 
     /* counters count up */
     if (!reduce) {
+      const locale = document.documentElement.lang === "nb" ? "nb-NO" : "en-GB";
       root.querySelectorAll<HTMLElement>("[data-count]").forEach((el) => {
         const to = Number(el.dataset.count);
         const t0 = performance.now();
         const tick = (t: number) => {
           const k = Math.min(1, (t - t0) / 1800);
-          el.textContent = Math.round(to * (1 - (1 - k) ** 4)).toLocaleString("en-GB");
+          el.textContent = Math.round(to * (1 - (1 - k) ** 4)).toLocaleString(locale);
           if (k < 1) timers.push(requestAnimationFrame(tick));
         };
         tick(t0);
