@@ -2,9 +2,12 @@
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import * as THREE from "three";
-import { skills } from "@/content/skills";
+import { skills as enSkills } from "@/content/skills";
+import { skills as noSkills } from "@/content/no/skills";
+import { localePath, type Dict, type Lang } from "@/lib/i18n";
 import type { InfoCard } from "./Hud";
 import { Interactive } from "./interaction";
+import { useRoomLang } from "./lang";
 import { MERGE_STATIC } from "./StaticMerge";
 import { OAK } from "@/components/materials/oak";
 
@@ -42,7 +45,7 @@ const ROD_X0 = INNER_X0 + LABEL_W + DIVIDER;
 const ROD_X1 = INNER_X1;
 const INNER_Y0 = FOOT + RAIL;
 const INNER_Y1 = FOOT + H - RAIL;
-const ROW_H = (INNER_Y1 - INNER_Y0) / skills.length;
+const ROW_H = (INNER_Y1 - INNER_Y0) / enSkills.length;
 const rodY = (i: number) => INNER_Y1 - ROW_H * (i + 0.5);
 const STEP = BEAD_R * 2.2;
 
@@ -99,16 +102,53 @@ function labelTexture(labels: string[]): THREE.CanvasTexture {
   return t;
 }
 
-function skillsCard(): InfoCard {
-  const top = [...skills].sort((a, b) => b.level - a.level)[0];
-  return {
+const text: Dict<{
+  kicker: string;
+  title: string;
+  strongest: (label: string) => string;
+  body: string;
+  hrefLabel: string;
+  label: string;
+  verb: string;
+  count: (n: number) => string;
+  mostBeads: (label: string) => string;
+}> = {
+  en: {
     kicker: "skills",
     title: "What I work with",
-    subtitle: top ? `Strongest: ${top.label}` : undefined,
-    rows: skills.map((s) => ({ k: s.label, v: `${s.level}` })),
+    strongest: (label) => `Strongest: ${label}`,
     body: "Levels are self-assessed and carried over from the published skill bars on the site, not scored by anyone else.",
-    href: "/#about",
     hrefLabel: "see these on the site",
+    label: "the abacus",
+    verb: "count",
+    count: (n) => `${n} skills`,
+    mostBeads: (label) => `most beads on ${label}`,
+  },
+  no: {
+    kicker: "kompetanse",
+    title: "Det jeg jobber med",
+    strongest: (label) => `Sterkest i ${label}`,
+    body: "Nivåene er min egen vurdering og hentet fra kompetansestolpene på nettsiden. Ingen andre har gitt poengene.",
+    hrefLabel: "se dem på nettsiden",
+    label: "kuleramma",
+    verb: "telle",
+    count: (n) => `${n} ferdigheter`,
+    mostBeads: (label) => `flest kuler på ${label}`,
+  },
+};
+
+function skillsCard(lang: Lang): InfoCard {
+  const t = text[lang];
+  const skills = lang === "no" ? noSkills : enSkills;
+  const top = [...skills].sort((a, b) => b.level - a.level)[0];
+  return {
+    kicker: t.kicker,
+    title: t.title,
+    subtitle: top ? t.strongest(top.label) : undefined,
+    rows: skills.map((s) => ({ k: s.label, v: `${s.level}` })),
+    body: t.body,
+    href: localePath(lang, "/#about"),
+    hrefLabel: t.hrefLabel,
   };
 }
 
@@ -132,6 +172,9 @@ export function Abacus({
   rotation?: [number, number, number];
   onOpen: (card: InfoCard) => void;
 }) {
+  const lang = useRoomLang();
+  const t = text[lang];
+  const skills = lang === "no" ? noSkills : enSkills;
   const beads = useRef<THREE.InstancedMesh>(null);
   const [labels, setLabels] = useState<THREE.CanvasTexture | null>(null);
 
@@ -148,7 +191,7 @@ export function Abacus({
       live = false;
       made?.dispose();
     };
-  }, []);
+  }, [skills]);
 
   useLayoutEffect(() => {
     const mesh = beads.current;
@@ -170,17 +213,17 @@ export function Abacus({
     // Picking culls on this sphere, and before it is recomputed it encloses
     // only the unit sphere every instance started as.
     mesh.computeBoundingSphere();
-  }, []);
+  }, [skills]);
 
   const rodLen = ROD_X1 - ROD_X0;
   const top = [...skills].sort((a, b) => b.level - a.level)[0];
 
   return (
     <Interactive
-      label="the abacus"
-      verb="count"
-      detail={top ? `${skills.length} skills · most beads on ${top.label}` : `${skills.length} skills`}
-      onActivate={() => onOpen(skillsCard())}
+      label={t.label}
+      verb={t.verb}
+      detail={top ? `${t.count(skills.length)} · ${t.mostBeads(top.label)}` : t.count(skills.length)}
+      onActivate={() => onOpen(skillsCard(lang))}
     >
       {(hovered) => (
         <group position={position} rotation={rotation}>

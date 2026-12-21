@@ -4,7 +4,10 @@ import { PointerLockControls, useProgress } from "@react-three/drei";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { CctvOverlay, CctvView } from "./Cctv";
 import { PRINTER_SCREEN } from "./Printer";
-import { HOUSE } from "@/content/hardware";
+import { HOUSE as enHouse } from "@/content/hardware";
+import { HOUSE as noHouse } from "@/content/no/hardware";
+import { localePath, type Dict, type Lang } from "@/lib/i18n";
+import { RoomLangContext, useRoomLang } from "./lang";
 import { cn } from "@/lib/cn";
 import {
   Bloom,
@@ -28,7 +31,7 @@ import * as THREE from "three";
 import type { PointerLockControls as PointerLockControlsImpl } from "three-stdlib";
 import { EYE, FirstPerson, FreeLook, isTyping, type MoveInput } from "./FirstPerson";
 import { TouchLook, TouchStick } from "./Touch";
-import { ACCENT, PANELS, type PanelProps } from "./Panels";
+import { ACCENT, PANELS, panelsFor, type PanelProps } from "./Panels";
 import {
   DESK_SCREEN,
   DESK_TERMINAL,
@@ -38,6 +41,7 @@ import {
   ROOM,
   Room,
   SEATS,
+  SEAT_LABELS,
   STOVE,
   TV_SCREEN,
   type LightKey,
@@ -64,7 +68,7 @@ import { Body } from "./Body";
 import { Painting } from "./Paintings";
 import { HeldRemote, ThrownRemote, type RemotePlace } from "./HeldRemote";
 import { Kbd } from "@/components/primitives/Kbd";
-import { EXTRA_CHANNELS } from "./TvChannels";
+import { EXTRA_CHANNELS, extraTitle } from "./TvChannels";
 import { FakeCrash } from "./FakeCrash";
 import { LeaderLabel } from "./LeaderLabel";
 import { SleepOverlay, useSleep } from "./Sleep";
@@ -129,17 +133,161 @@ if (WEBGL_OK && !window.matchMedia("(pointer: coarse)").matches) {
 // Everything cluster-shaped goes on the television. FEED STATUS gets no
 // screen: the HUD chip already carries live/stale/snapshot everywhere.
 const WALL_PANELS = PANELS.filter((p) => p.id !== "feed");
+const WALL_PANELS_BY_LANG = { en: WALL_PANELS, no: panelsFor("no").filter((p) => p.id !== "feed") };
 /** Every panel at once, then one channel per panel. */
 const TV_CHANNELS = WALL_PANELS.length + 1 + EXTRA_CHANNELS.length;
 /** The Snake channel, the one the P key starts a game on. */
 const SNAKE_CHANNEL = WALL_PANELS.length + 1 + EXTRA_CHANNELS.findIndex((c) => c.id === "snake");
 
 /** What the remote would switch to, for its prompt. */
-function channelName(c: number) {
-  if (c === 0) return "all panels";
-  if (c <= WALL_PANELS.length) return WALL_PANELS[c - 1].title.toLowerCase();
-  return EXTRA_CHANNELS[c - WALL_PANELS.length - 1].title.toLowerCase();
+function channelName(c: number, lang: Lang) {
+  if (c === 0) return text[lang].allPanels;
+  if (c <= WALL_PANELS.length) return WALL_PANELS_BY_LANG[lang][c - 1].title.toLowerCase();
+  return extraTitle(EXTRA_CHANNELS[c - WALL_PANELS.length - 1].id, lang).toLowerCase();
 }
+
+const text: Dict<{
+  allPanels: string;
+  kind: (kind: string) => string;
+  tv: string;
+  nextChannel: string;
+  toChannel: (n: number, name: string) => string;
+  onChannel: (n: number, name: string) => string;
+  noticeEyebrow: string;
+  hardware: string;
+  hardwareNote: string;
+  certification: string;
+  issued: string;
+  viewCert: string;
+  cheat: string;
+  checking: string;
+  snapshot: string;
+  stale: string;
+  operational: string;
+  degraded: string;
+  noWebglTitle: string;
+  noWebglBody: string;
+  goToSite: string;
+  lostTitle: string;
+  lostBody: string;
+  reload: string;
+  goToSiteInstead: string;
+  touchTitle: string;
+  touchBody: string;
+  enter: string;
+  credits: string;
+  exit: string;
+  tvBench: string;
+  holdingRemote: string;
+  remoteNext: string;
+  remotePutDown: string;
+  remoteThrow: string;
+  snakePlaying: string;
+  snakePlay: string;
+  clickLock: string;
+  clickLook: string;
+  clickRest: string;
+  touchDrag: string;
+  touchMarkers: string;
+  touchTap: string;
+}> = {
+  en: {
+    allPanels: "all panels",
+    kind: (kind) => kind,
+    tv: "the TV",
+    nextChannel: "next channel",
+    toChannel: (n, name) => `to ch ${n} · ${name}`,
+    onChannel: (n, name) => `ch ${n} · ${name}`,
+    noticeEyebrow: "nordbye.it · the room",
+    hardware: "hardware",
+    hardwareNote: "Specifications from the hardware tables in the Homelab README.",
+    certification: "certification",
+    issued: "Issued",
+    viewCert: "view the certificate",
+    cheat: "cheat enabled · 30 lives",
+    checking: "checking the cluster",
+    snapshot: "snapshot · live feed unreachable",
+    stale: "live feed stale",
+    operational: "all systems operational",
+    degraded: "partially degraded",
+    noWebglTitle: "This room needs WebGL.",
+    noWebglBody:
+      "Your browser cannot render 3D on this machine, usually because WebGL is switched off or the graphics driver is blocked. Everything in here also exists on the site proper, which needs nothing special.",
+    goToSite: "go to the site",
+    lostTitle: "The room lost its graphics context.",
+    lostBody:
+      "The browser handed the canvas back to the system, which usually means a driver reset or the tab being reclaimed while it sat in the background. Reloading rebuilds it.",
+    reload: "reload the room",
+    goToSiteInstead: "go to the site instead",
+    touchTitle: "A walkable version of this portfolio.",
+    touchBody:
+      "Drag to look around, use the stick to walk, tap an object to open it. It downloads about 2MB, served straight from the cluster in Oslo, so it is worth being on wifi.",
+    enter: "enter the room",
+    credits: "surfaces & models: Poly Haven (CC0) · Maxwell the cat: Zhuier (CC BY 4.0)",
+    exit: "exit",
+    tvBench: "TV bench",
+    holdingRemote: "holding the remote",
+    remoteNext: "on the TV · next channel",
+    remotePutDown: "put it down where you look",
+    remoteThrow: "throw it",
+    snakePlaying: "playing · esc leaves",
+    snakePlay: "play snake",
+    clickLock: "click to lock the mouse",
+    clickLook: "click to look around",
+    clickRest: " · WASD to move · brass markers show what to open",
+    touchDrag: "drag to look",
+    touchMarkers: "brass markers show what to open",
+    touchTap: "tap an object to open it",
+  },
+  no: {
+    allPanels: "alle paneler",
+    kind: (kind) => (kind === "professional" ? "kundeoppdrag" : kind),
+    tv: "TV-en",
+    nextChannel: "bytte kanal",
+    toChannel: (n, name) => `til kanal ${n} · ${name}`,
+    onChannel: (n, name) => `kanal ${n} · ${name}`,
+    noticeEyebrow: "nordbye.it · rommet",
+    hardware: "maskinvare",
+    hardwareNote: "Spesifikasjonene er hentet fra maskinvaretabellene i README-en til Homelab.",
+    certification: "sertifikat",
+    issued: "Utstedt",
+    viewCert: "se sertifikatet",
+    cheat: "juksekode på · 30 liv",
+    checking: "sjekker clusteret",
+    snapshot: "øyeblikksbilde · får ikke kontakt med live-data",
+    stale: "live-data er utdatert",
+    operational: "alle systemer i drift",
+    degraded: "delvis nedsatt",
+    noWebglTitle: "Rommet trenger WebGL.",
+    noWebglBody:
+      "Nettleseren din kan ikke vise 3D på denne maskinen. Som regel er WebGL slått av, eller grafikkdriveren er blokkert. Alt her inne finnes også på den vanlige nettsiden, som ikke trenger noe spesielt.",
+    goToSite: "gå til nettsiden",
+    lostTitle: "Rommet mistet grafikkonteksten.",
+    lostBody:
+      "Nettleseren ga lerretet tilbake til systemet. Som regel betyr det at grafikkdriveren ble startet på nytt, eller at fanen ble ryddet bort mens den lå i bakgrunnen. Last inn på nytt for å bygge rommet igjen.",
+    reload: "last inn rommet på nytt",
+    goToSiteInstead: "gå til nettsiden i stedet",
+    touchTitle: "En versjon av porteføljen du kan gå rundt i.",
+    touchBody:
+      "Dra for å se deg rundt, bruk spaken for å gå og trykk på en ting for å åpne den. Rommet laster ned rundt 2 MB rett fra clusteret i Oslo, så det lønner seg å være på wifi.",
+    enter: "gå inn i rommet",
+    credits: "overflater og modeller fra Poly Haven (CC0) · katten Maxwell av Zhuier (CC BY 4.0)",
+    exit: "gå ut",
+    tvBench: "TV-benken",
+    holdingRemote: "du holder fjernkontrollen",
+    remoteNext: "på TV-en · neste kanal",
+    remotePutDown: "legg den fra deg der du ser",
+    remoteThrow: "kast den",
+    snakePlaying: "spiller · Esc avslutter",
+    snakePlay: "spill Snake",
+    clickLock: "klikk for å låse musen",
+    clickLook: "klikk for å se deg rundt",
+    clickRest: " · WASD for å gå · messingnålene viser hva du kan åpne",
+    touchDrag: "dra for å se deg rundt",
+    touchMarkers: "messingnålene viser hva du kan åpne",
+    touchTap: "trykk på en ting for å åpne den",
+  },
+};
 
 /** How many things stagger on at boot: the desk monitor, then the television. */
 const POWER_STEPS = 2;
@@ -165,17 +313,19 @@ function ScreenWall({
   remote: { held: boolean; detail: string; onPress: () => void };
   snake: { playing: boolean; exit: () => void };
 }) {
+  const lang = useRoomLang();
+  const t = text[lang];
   return (
     <>
       <Interactive
-        label="the TV"
-        verb="next channel"
+        label={t.tv}
+        verb={t.nextChannel}
         detail={remote.detail}
         onActivate={remote.onPress}
         disabled={!remote.held}
       >
         <Dashboard
-          panels={WALL_PANELS}
+          panels={WALL_PANELS_BY_LANG[lang]}
           data={data}
           position={TV_SCREEN.position}
           rotation={TV_SCREEN.rotation}
@@ -206,10 +356,11 @@ function Notice({
   body: string;
   children: React.ReactNode;
 }) {
+  const t = text[useRoomLang()];
   return (
     <div className="fixed inset-0 z-[210] grid place-content-center bg-[#04070a] px-8">
       <p className="eyebrow mb-5 text-[0.65rem] text-snow/35">
-        nordbye.it · the room
+        {t.noticeEyebrow}
       </p>
       <h1 className="font-mono text-xl leading-snug text-fg">{title}</h1>
       <p className="mt-4 max-w-[42ch] text-[13px] leading-relaxed text-snow/60">
@@ -989,8 +1140,9 @@ function Scene({
   const { holdingRemote, remotePlace, pickUpRemote, putDownRemote, thrown, throwRemote, landRemote } = remoteHand;
   const { channel: tvChannel, next: nextChannel, playingSnake, setPlayingSnake } = tv;
 
+  const lang = useRoomLang();
   const upNext = (tvChannel + 1) % TV_CHANNELS;
-  const remoteDetail = `to ch ${upNext + 1} · ${channelName(upNext)}`;
+  const remoteDetail = text[lang].toChannel(upNext + 1, channelName(upNext, lang));
   const stopSnake = useCallback(() => setPlayingSnake(false), [setPlayingSnake]);
   /* P starts Snake while its channel is up and the remote is in hand. */
   useEffect(() => {
@@ -1113,7 +1265,7 @@ function Scene({
             room={{
               lights,
               onToggleLight,
-              channel: `ch ${tvChannel + 1} · ${channelName(tvChannel)}`,
+              channel: text[lang].onChannel(tvChannel + 1, channelName(tvChannel, lang)),
               onNextChannel: nextChannel,
             }}
           />
@@ -1194,36 +1346,36 @@ const KEY = "border-snow/40 text-snow/90";
 /* Card builders. Hardware, case studies and certificates all reduce to the same
    shape, so InfoPanel renders one layout rather than three that drift apart. */
 
-function hardwareCard(hw: Inspected): InfoCard {
+function hardwareCard(hw: Inspected, lang: Lang): InfoCard {
   return {
-    kicker: "hardware",
+    kicker: text[lang].hardware,
     title: hw.model,
     subtitle: hw.tag,
     rows: hw.facts.map(([k, v]) => ({ k, v })),
-    note: "Specifications from the hardware tables in the Homelab README.",
+    note: text[lang].hardwareNote,
   };
 }
 
-function bookCard(b: ShelfBook): InfoCard {
+function bookCard(b: ShelfBook, lang: Lang): InfoCard {
   return {
-    kicker: b.kind,
+    kicker: text[lang].kind(b.kind),
     title: b.title,
     subtitle: `${b.client} · ${b.period}`,
     rows: [],
     body: b.summary,
     tags: b.stack,
-    href: `/work/${b.slug}`,
+    href: localePath(lang, `/work/${b.slug}`),
   };
 }
 
-function certCard(c: ShelfCert): InfoCard {
+function certCard(c: ShelfCert, lang: Lang): InfoCard {
   return {
-    kicker: "certification",
+    kicker: text[lang].certification,
     title: c.title,
     subtitle: c.issuer,
-    rows: [{ k: "Issued", v: c.date }],
+    rows: [{ k: text[lang].issued, v: c.date }],
     href: c.url,
-    hrefLabel: "view the certificate",
+    hrefLabel: text[lang].viewCert,
   };
 }
 
@@ -1236,6 +1388,10 @@ export default function FunRoom({
   career: CareerData;
   source: SourceExcerpt;
 }) {
+  const lang = useRoomLang();
+  const t = text[lang];
+  const HOUSE = lang === "no" ? noHouse : enHouse;
+  const home = localePath(lang, "/");
   const router = useRouter();
   const { status, feed, stale, ok, nodes, argocd } = useInfraFeed();
   const [phase, setPhase] = useState<Phase>("loading");
@@ -1405,8 +1561,8 @@ export default function FunRoom({
      drops you onto the front page unable to move the mouse. */
   const exitRoom = useCallback(() => {
     controlsRef.current?.unlock();
-    router.push("/");
-  }, [router]);
+    router.push(home);
+  }, [router, home]);
 
   /* Re-locks; see `relock`. */
   const closeCard = useCallback(() => {
@@ -1495,7 +1651,7 @@ export default function FunRoom({
       if (at < KONAMI.length) return;
       at = 0;
       if (!reduced) setDisco(true);
-      setCaption("cheat enabled · 30 lives");
+      setCaption(t.cheat);
       window.clearTimeout(off);
       window.clearTimeout(hush);
       off = window.setTimeout(() => setDisco(false), 20000);
@@ -1507,7 +1663,7 @@ export default function FunRoom({
       window.clearTimeout(off);
       window.clearTimeout(hush);
     };
-  }, [paused, reduced]);
+  }, [paused, reduced, t]);
 
   // Hide the site chrome and lock scrolling while the room owns the viewport.
   useEffect(() => {
@@ -1540,14 +1696,14 @@ export default function FunRoom({
     feed === "snapshot" || stale ? ACCENT.amber : ok ? ACCENT.green : ACCENT.amber;
   const feedLabel =
     feed === "loading"
-      ? "checking the cluster"
+      ? t.checking
       : feed === "snapshot"
-        ? "snapshot · live feed unreachable"
+        ? t.snapshot
         : stale
-          ? "live feed stale"
+          ? t.stale
           : ok
-            ? "all systems operational"
-            : "partially degraded";
+            ? t.operational
+            : t.degraded;
 
   /* No WebGL, no room. Checked before everything else because it is the one
      condition with no version of this page that works — the touch gate below
@@ -1557,11 +1713,11 @@ export default function FunRoom({
   if (!WEBGL_OK) {
     return (
       <Notice
-        title="This room needs WebGL."
-        body="Your browser cannot render 3D on this machine, usually because WebGL is switched off or the graphics driver is blocked. Everything in here also exists on the site proper, which needs nothing special."
+        title={t.noWebglTitle}
+        body={t.noWebglBody}
       >
-        <Link href="/" className={NOTICE_BUTTON}>
-          go to the site
+        <Link href={home} className={NOTICE_BUTTON}>
+          {t.goToSite}
         </Link>
       </Notice>
     );
@@ -1573,18 +1729,18 @@ export default function FunRoom({
   if (contextLost) {
     return (
       <Notice
-        title="The room lost its graphics context."
-        body="The browser handed the canvas back to the system, which usually means a driver reset or the tab being reclaimed while it sat in the background. Reloading rebuilds it."
+        title={t.lostTitle}
+        body={t.lostBody}
       >
         <button
           type="button"
           onClick={() => window.location.reload()}
           className={NOTICE_BUTTON}
         >
-          reload the room
+          {t.reload}
         </button>
-        <Link href="/" className={NOTICE_LINK}>
-          go to the site instead
+        <Link href={home} className={NOTICE_LINK}>
+          {t.goToSiteInstead}
         </Link>
       </Notice>
     );
@@ -1598,8 +1754,8 @@ export default function FunRoom({
   if (coarse && !entered) {
     return (
       <Notice
-        title="A walkable version of this portfolio."
-        body="Drag to look around, use the stick to walk, tap an object to open it. It downloads about 2MB, served straight from the cluster in Oslo, so it is worth being on wifi."
+        title={t.touchTitle}
+        body={t.touchBody}
       >
         <button
           type="button"
@@ -1613,10 +1769,10 @@ export default function FunRoom({
           }}
           className={NOTICE_BUTTON}
         >
-          enter the room
+          {t.enter}
         </button>
-        <Link href="/" className={NOTICE_LINK}>
-          go to the site instead
+        <Link href={home} className={NOTICE_LINK}>
+          {t.goToSiteInstead}
         </Link>
       </Notice>
     );
@@ -1656,6 +1812,8 @@ export default function FunRoom({
             gl.debug.checkShaderErrors = process.env.NODE_ENV !== "production";
           }}
         >
+          {/* Re-provided: the Canvas is its own React root. */}
+          <RoomLangContext value={lang}>
           <Scene
             data={data}
             source={source}
@@ -1669,9 +1827,9 @@ export default function FunRoom({
             onCaption={setCaption}
             shelf={shelf}
             career={career}
-            onInspect={(hw) => openCard(hardwareCard(hw))}
-            onOpenBook={(b) => openCard(bookCard(b))}
-            onOpenCert={(c) => openCard(certCard(c))}
+            onInspect={(hw) => openCard(hardwareCard(hw, lang))}
+            onOpenBook={(b) => openCard(bookCard(b, lang))}
+            onOpenCert={(c) => openCard(certCard(c, lang))}
             onOpenCard={openCard}
             onExitRoom={exitRoom}
             watching={watching}
@@ -1702,6 +1860,7 @@ export default function FunRoom({
           />
           <WorldMatrices />
           <ContextGuard onLost={onContextLost} />
+          </RoomLangContext>
         </Canvas>
       </div>
 
@@ -1734,21 +1893,22 @@ export default function FunRoom({
       {/* CC0 asset attribution. Poly Haven does not require it, but shipping
           other people's work with no credit is not something to be casual
           about. */}
-      <p className="pointer-events-none absolute bottom-6 right-6 z-20 font-mono text-[10px] text-snow/25">
-        surfaces &amp; models: Poly Haven (CC0) · Maxwell the cat: Zhuier (CC BY 4.0)
+      {/* Narrow and wrapped, so it never runs into the centred hint on a laptop screen. */}
+      <p className="pointer-events-none absolute bottom-6 right-6 z-20 max-w-[14rem] text-right font-mono text-[10px] text-snow/25">
+        {t.credits}
       </p>
 
       {/* exit */}
       <Link
-        href="/"
+        href={home}
         className="focus-ring absolute right-6 top-6 z-20 font-mono text-xs text-fg-3 transition-colors hover:text-fg"
         style={{ textShadow: "0 0 8px rgba(0,0,0,0.95)" }}
       >
-        exit
+        {t.exit}
       </Link>
 
       {watching && (
-        <CctvOverlay model={HOUSE.camera.model} where="TV bench" touch={coarse} onExit={stopWatching} />
+        <CctvOverlay model={HOUSE.camera.model} where={t.tvBench} touch={coarse} onExit={stopWatching} />
       )}
 
       <SleepOverlay lid={sleep.lid} asleep={sleep.asleep} blast={sleep.blast} shout={sleep.shout} reduced={reduced} />
@@ -1760,7 +1920,7 @@ export default function FunRoom({
           {/* Both occupy the same spot under the crosshair, so a live prompt
               wins: while seated and looking at the shell the useful line is
               "open the terminal", not the way out of a chair. */}
-          {seated && prompt === null && <SeatedHint caption={SEATS[seated].label} touch={coarse} />}
+          {seated && prompt === null && <SeatedHint caption={SEAT_LABELS[lang][seated]} touch={coarse} />}
           {/* Every bind on that card is a key, and touch has no keyboard —
               it would sit under the walk stick advertising controls that do
               not exist. The touch hint bottom-right says the equivalent. */}
@@ -1783,19 +1943,19 @@ export default function FunRoom({
            visitor, often the lit rug or the hand, and bare grey text vanishes
            there. Solid, not blurred; see LeaderLabel. */
         <div className="pointer-events-none absolute bottom-40 left-1/2 z-20 flex -translate-x-1/2 items-center gap-4 whitespace-nowrap rounded-[2px] bg-black/65 px-4 py-2 font-mono text-xs text-fg max-sm:bottom-[340px]">
-          <span className="text-fg-2">holding the remote</span>
+          <span className="text-fg-2">{t.holdingRemote}</span>
           <span className="flex items-center gap-2">
-            <Kbd className={KEY}>E</Kbd> on the TV · next channel
+            <Kbd className={KEY}>E</Kbd> {t.remoteNext}
           </span>
           <span className="flex items-center gap-2">
-            <Kbd className={KEY}>Q</Kbd> put it down where you look
+            <Kbd className={KEY}>Q</Kbd> {t.remotePutDown}
           </span>
           <span className="flex items-center gap-2">
-            <Kbd className={KEY}>T</Kbd> throw it
+            <Kbd className={KEY}>T</Kbd> {t.remoteThrow}
           </span>
           {tvChannel === SNAKE_CHANNEL && (
             <span className="flex items-center gap-2">
-              <Kbd className={KEY}>P</Kbd> {playingSnake ? "playing · esc leaves" : "play snake"}
+              <Kbd className={KEY}>P</Kbd> {playingSnake ? t.snakePlaying : t.snakePlay}
             </span>
           )}
         </div>
@@ -1835,7 +1995,8 @@ export default function FunRoom({
             className="font-mono text-[11px] text-fg-3"
             style={{ textShadow: "0 0 8px rgba(0,0,0,0.95)" }}
           >
-            {freeLook ? "click to lock the mouse" : "click to look around"} · WASD to move · brass markers show what to open
+            {freeLook ? t.clickLock : t.clickLook}
+            {t.clickRest}
           </p>
         </div>
       )}
@@ -1855,11 +2016,11 @@ export default function FunRoom({
               className="text-right font-mono text-[10px] leading-relaxed text-fg-3"
               style={{ textShadow: "0 0 8px rgba(0,0,0,0.95)" }}
             >
-              drag to look
+              {t.touchDrag}
               <br />
-              brass markers show what to open
+              {t.touchMarkers}
               <br />
-              tap an object to open it
+              {t.touchTap}
             </p>
           </div>
         </>

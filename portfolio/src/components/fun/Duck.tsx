@@ -1,24 +1,53 @@
 "use client";
 
 import { useCallback, useRef } from "react";
+import type { Dict } from "@/lib/i18n";
 import { Interactive, useSay } from "./interaction";
+import { useRoomLang } from "./lang";
 
 const YELLOW = "#e6bf3a";
 const BEAK = "#d98a2b";
 
-const ADVICE = [
-  "have you tried reading the error message?",
-  "it works on your machine. ship the machine.",
-  "explain it to me line by line. slowly.",
-  "is it plugged in? the cluster, I mean.",
-  "that's not a bug, it's an undocumented feature.",
-  "did you check the logs? no, the other logs.",
-  "have you tried turning it off and on again?",
-  "quack. (check your YAML indentation)",
-  "you've stared at this for an hour. it's a typo.",
-  "git blame says it was you.",
-  "it's not DNS. there's no way it's DNS. it was DNS.",
-];
+const text: Dict<{ advice: string[]; say: (advice: string) => string; label: string; verb: string; detail: string }> = {
+  en: {
+    advice: [
+      "have you tried reading the error message?",
+      "it works on your machine. ship the machine.",
+      "explain it to me line by line. slowly.",
+      "is it plugged in? the cluster, I mean.",
+      "that's not a bug, it's an undocumented feature.",
+      "did you check the logs? no, the other logs.",
+      "have you tried turning it off and on again?",
+      "quack. (check your YAML indentation)",
+      "you've stared at this for an hour. it's a typo.",
+      "git blame says it was you.",
+      "it's not DNS. there's no way it's DNS. it was DNS.",
+    ],
+    say: (advice) => `the duck: ${advice}`,
+    label: "the rubber duck",
+    verb: "ask",
+    detail: "debugging, out loud",
+  },
+  no: {
+    advice: [
+      "har du prøvd å lese feilmeldingen?",
+      "det virker på maskinen din. rull ut maskinen, da.",
+      "forklar det for meg linje for linje. sakte.",
+      "står støpselet i? clusteret, altså.",
+      "det er ikke en bug, det er en udokumentert funksjon.",
+      "har du sjekket loggene? nei, de andre loggene.",
+      "har du prøvd å slå det av og på igjen?",
+      "kvakk. (sjekk innrykket i YAML-filen)",
+      "du har stirret på dette i en time. det er en skrivefeil.",
+      "git blame sier at det var deg.",
+      "det er ikke DNS. det kan umulig være DNS. det var DNS.",
+    ],
+    say: (advice) => `anda sier «${advice}»`,
+    label: "gummianda",
+    verb: "spørre",
+    detail: "feilsøking, tenkt høyt",
+  },
+};
 
 /** Two short nasal bursts: a sawtooth sliding down through a narrow band. */
 function quack(ctx: AudioContext) {
@@ -57,19 +86,20 @@ export function Duck({
   const ctxRef = useRef<AudioContext | null>(null);
   const last = useRef(-1);
   const say = useSay();
+  const t = text[useRoomLang()];
 
   const ask = useCallback(() => {
     // Activation is always a key press or tap, so the context may start here.
     ctxRef.current ??= new AudioContext();
     quack(ctxRef.current);
-    let i = Math.floor(Math.random() * ADVICE.length);
-    if (i === last.current) i = (i + 1) % ADVICE.length;
+    let i = Math.floor(Math.random() * t.advice.length);
+    if (i === last.current) i = (i + 1) % t.advice.length;
     last.current = i;
-    say(`the duck: ${ADVICE[i]}`);
-  }, [say]);
+    say(t.say(t.advice[i]));
+  }, [say, t]);
 
   return (
-    <Interactive label="the rubber duck" verb="ask" detail="debugging, out loud" onActivate={ask}>
+    <Interactive label={t.label} verb={t.verb} detail={t.detail} onActivate={ask}>
       <group position={position} rotation={[0, rotationY, 0]}>
         {/* body */}
         <mesh position={[0, 0.026, 0]} scale={[1, 0.75, 1.25]} castShadow>

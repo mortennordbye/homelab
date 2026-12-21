@@ -6,6 +6,58 @@ import { createElement } from "react";
 import { Tag, type LucideIcon } from "lucide-react";
 import { kickerIcon, rowIcon, techIcon } from "./cardIcons";
 import type { Prompt } from "./interaction";
+import { useRoomLang } from "./lang";
+import type { Dict } from "@/lib/i18n";
+
+const text: Dict<{
+  tapTo: string;
+  close: string;
+  closeE: string;
+  readCase: string;
+  standUp: string;
+  controls: string;
+  space: string;
+  move: string;
+  run: string;
+  crouch: string;
+  jump: string;
+  interact: string;
+  back: string;
+  hide: string;
+}> = {
+  en: {
+    tapTo: "tap to",
+    close: "close",
+    closeE: "close · E",
+    readCase: "read the full case study",
+    standUp: "stand up",
+    controls: "controls",
+    space: "space",
+    move: "move",
+    run: "run",
+    crouch: "crouch",
+    jump: "jump",
+    interact: "interact",
+    back: "back / release cursor",
+    hide: "hide these",
+  },
+  no: {
+    tapTo: "trykk for å",
+    close: "lukk",
+    closeE: "lukk · E",
+    readCase: "les hele prosjektet",
+    standUp: "reise deg",
+    controls: "kontroller",
+    space: "mellomrom",
+    move: "gå",
+    run: "løpe",
+    crouch: "huke deg",
+    jump: "hoppe",
+    interact: "bruke",
+    back: "tilbake / slippe markøren",
+    hide: "skjule disse",
+  },
+};
 
 /**
  * The room's overlay. Everything here is the site's annotation language rather
@@ -52,6 +104,7 @@ export function InteractPrompt({
   prompt: Prompt;
   touch?: boolean;
 }) {
+  const t = text[useRoomLang()];
   if (!prompt) return null;
   return (
     <div className="pointer-events-none absolute left-1/2 top-[calc(50%+30px)] -translate-x-1/2">
@@ -60,7 +113,7 @@ export function InteractPrompt({
         detail={prompt.detail}
         action={
           <>
-            {touch ? "tap to" : <Kbd>E</Kbd>}
+            {touch ? t.tapTo : <Kbd>E</Kbd>}
             {prompt.verb}
           </>
         }
@@ -104,6 +157,7 @@ export function InfoPanel({
   onClose: () => void;
   touch?: boolean;
 }) {
+  const t = text[useRoomLang()];
   if (!card) return null;
   const Kicker = kickerIcon(card.kicker);
   const lead = techIcon(`${card.title} ${card.subtitle ?? ""}`);
@@ -224,7 +278,7 @@ export function InfoPanel({
             className="focus-ring px-4 py-2 font-mono text-xs transition-colors"
             style={{ border: "1px solid var(--brass)", color: "var(--paper-ink)" }}
           >
-            {touch ? "close" : "close · E"}
+            {touch ? t.close : t.closeE}
           </button>
           {card.href && (
             <a
@@ -233,7 +287,7 @@ export function InfoPanel({
               className="focus-ring font-mono text-xs underline-offset-4 hover:underline"
               style={{ color: "#4d7d54" }}
             >
-              {card.hrefLabel ?? "read the full case study"}
+              {card.hrefLabel ?? t.readCase}
             </a>
           )}
         </div>
@@ -251,14 +305,15 @@ export function InfoPanel({
  * view that will not move.
  */
 export function SeatedHint({ caption, touch = false }: { caption: string; touch?: boolean }) {
+  const t = text[useRoomLang()];
   return (
     <div className="pointer-events-none absolute left-1/2 top-[calc(50%+30px)] -translate-x-1/2">
       <LeaderLabel
         caption={caption}
         action={
           <>
-            {touch ? "tap to" : <Kbd>E</Kbd>}
-            stand up
+            {touch ? t.tapTo : <Kbd>E</Kbd>}
+            {t.standUp}
           </>
         }
       />
@@ -268,7 +323,7 @@ export function SeatedHint({ caption, touch = false }: { caption: string; touch?
 
 type Bind = { keys: React.ReactNode; action: string };
 
-const BINDS: Bind[] = [
+const binds = (t: (typeof text)["en"]): Bind[] => [
   {
     keys: (
       <span className="flex gap-1">
@@ -278,19 +333,20 @@ const BINDS: Bind[] = [
         <Kbd>D</Kbd>
       </span>
     ),
-    action: "move",
+    action: t.move,
   },
-  { keys: <Kbd>shift</Kbd>, action: "run" },
-  { keys: <Kbd>C</Kbd>, action: "crouch" },
-  { keys: <Kbd>space</Kbd>, action: "jump" },
-  { keys: <Kbd>E</Kbd>, action: "interact" },
-  { keys: <Kbd>esc</Kbd>, action: "back / release cursor" },
-  { keys: <Kbd>H</Kbd>, action: "hide these" },
+  { keys: <Kbd>shift</Kbd>, action: t.run },
+  { keys: <Kbd>C</Kbd>, action: t.crouch },
+  { keys: <Kbd>{t.space}</Kbd>, action: t.jump },
+  { keys: <Kbd>E</Kbd>, action: t.interact },
+  { keys: <Kbd>esc</Kbd>, action: t.back },
+  { keys: <Kbd>H</Kbd>, action: t.hide },
 ];
 
 /** Below sm the bottom-left corner stacks: the look-around hint, then this
  *  card above it. Side by side they overlap, and the overlap is silent. */
 export function Keybinds({ visible }: { visible: boolean }) {
+  const t = text[useRoomLang()];
   return (
     <div
       className={`pointer-events-none absolute bottom-6 left-6 transition-opacity duration-200 max-sm:bottom-24 ${
@@ -302,7 +358,7 @@ export function Keybinds({ visible }: { visible: boolean }) {
           than with textShadow, so the key chips' borders survive too. */}
       <div className="px-1 py-1" style={{ filter: "drop-shadow(0 0 6px rgba(0,0,0,0.95)) drop-shadow(0 0 14px rgba(0,0,0,0.8))" }}>
         <p className="mb-1.5 font-mono text-[10px] uppercase tracking-[0.18em] text-fg-3">
-          controls
+          {t.controls}
         </p>
         <span
           aria-hidden
@@ -310,7 +366,7 @@ export function Keybinds({ visible }: { visible: boolean }) {
           style={{ background: "linear-gradient(to right, rgba(185,143,78,0.7), rgba(127,90,47,0))" }}
         />
         <ul className="space-y-2">
-          {BINDS.map((b) => (
+          {binds(t).map((b) => (
             <li key={b.action} className="flex items-center gap-3">
               {b.keys}
               <span className="font-mono text-[11px] text-fg-3">{b.action}</span>

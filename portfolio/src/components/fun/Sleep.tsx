@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { LeaderLabel } from "./LeaderLabel";
 import { makeNoise } from "./Sonos";
+import { useRoomLang } from "./lang";
+import type { Dict } from "@/lib/i18n";
 
 /**
  * Lying down on the bed. You meant to rest your eyes, you are gone in seconds,
@@ -52,20 +54,37 @@ const VOICE_AT = VISIT_AT + 1300;
 const ORDER = "/fun/order.mp3";
 /** Seconds into ORDER at which each line starts, read off its silences. Any
  *  re-cut of the file has to re-time these. */
-const CUES: [at: number, text: string | null][] = [
-  [0.25, "GET THE FUCK OUT OF BED, MOTHERFUCKER."],
-  [2.19, "IT IS TIME TO MAKE SHAREHOLDER VALUE AND BURN SOME AI TOKENS."],
-  [4.9, null],
-  [5.71, "YOU ARE TIRED."],
-  [7.02, "THE COMPETITION IS ALREADY GRINDING WHILE YOU SLEEP."],
-  [9.3, null],
-  [10.04, "WALL STREET DOES NOT CARE."],
-  [11.55, null],
-  [12.38, "FEET ON THE FLOOR!"],
-  [14.0, "HANDS ON THE KEYBOARD."],
-  [15.33, "TIME TO BUILD THE FUTURE."],
-  [16.8, "LET'S GET TO FUCKING WORK."],
-];
+const CUES: Dict<[at: number, text: string | null][]> = {
+  en: [
+    [0.25, "GET THE FUCK OUT OF BED, MOTHERFUCKER."],
+    [2.19, "IT IS TIME TO MAKE SHAREHOLDER VALUE AND BURN SOME AI TOKENS."],
+    [4.9, null],
+    [5.71, "YOU ARE TIRED."],
+    [7.02, "THE COMPETITION IS ALREADY GRINDING WHILE YOU SLEEP."],
+    [9.3, null],
+    [10.04, "WALL STREET DOES NOT CARE."],
+    [11.55, null],
+    [12.38, "FEET ON THE FLOOR!"],
+    [14.0, "HANDS ON THE KEYBOARD."],
+    [15.33, "TIME TO BUILD THE FUTURE."],
+    [16.8, "LET'S GET TO FUCKING WORK."],
+  ],
+  // Subtitles for the English voice, so the times stay the same.
+  no: [
+    [0.25, "KOM DEG OPP AV SENGA, DIN JÆVEL."],
+    [2.19, "DET ER PÅ TIDE Å SKAPE AKSJONÆRVERDI OG BRENNE NOEN AI-TOKENS."],
+    [4.9, null],
+    [5.71, "DU ER TRØTT."],
+    [7.02, "KONKURRENTENE STÅR ALLEREDE PÅ MENS DU SOVER."],
+    [9.3, null],
+    [10.04, "WALL STREET BRYR SEG IKKE."],
+    [11.55, null],
+    [12.38, "BEINA I GULVET!"],
+    [14.0, "HENDENE PÅ TASTATURET."],
+    [15.33, "PÅ TIDE Å BYGGE FREMTIDEN."],
+    [16.8, "NÅ SKAL VI FAEN MEG JOBBE."],
+  ],
+};
 
 const CLOCK_FROM = 23 * 60 + 48;
 const CLOCK_TO = CLOCK_FROM + 6 * 60 + 42;
@@ -197,6 +216,7 @@ function ring(ctx: AudioContext) {
  */
 function speak(
   ctx: AudioContext,
+  cues: [at: number, text: string | null][],
   onCue: (text: string | null) => void,
   onDone: () => void,
 ): () => void {
@@ -209,7 +229,7 @@ function speak(
     src = ctx.createBufferSource();
     src.buffer = buf;
     src.connect(ctx.destination);
-    timers = CUES.map(([at, text]) => setTimeout(() => onCue(text), at * 1000));
+    timers = cues.map(([at, text]) => setTimeout(() => onCue(text), at * 1000));
     src.onended = () => {
       onCue(null);
       if (!stopped) onDone();
@@ -234,6 +254,7 @@ function speak(
 }
 
 export function useSleep(lying: boolean, reduced: boolean) {
+  const lang = useRoomLang();
   const ctxRef = useRef<AudioContext | null>(null);
   const [lid, setLid] = useState<Lid>({ closed: 0, ms: 0 });
   const [asleep, setAsleep] = useState(false);
@@ -273,7 +294,7 @@ export function useSleep(lying: boolean, reduced: boolean) {
       setTimeout(() => {
         if (reduced || !ctxRef.current) return;
         alarm?.duck();
-        hush = speak(ctxRef.current, setShout, () => setDragging(true));
+        hush = speak(ctxRef.current, CUES[lang], setShout, () => setDragging(true));
       }, VOICE_AT),
     ];
     // Standing up at any point ends it, so nobody is held under the alarm.
@@ -289,7 +310,7 @@ export function useSleep(lying: boolean, reduced: boolean) {
       setShout(null);
       setDragging(false);
     };
-  }, [lying, reduced]);
+  }, [lying, reduced, lang]);
 
   // Dropped as well as closed: the ref outlives a Fast Refresh or a StrictMode
   // remount, and a closed context plays nothing and cannot be resumed.
@@ -374,20 +395,33 @@ const SHEEP = Array.from({ length: 6 }, (_, i) => 0.2 + i * 1.3);
 
 /** What drifts past while you are out: [x, y] is where it ends up, in vw/vh
  *  from a point under the caption. Fanned out so none crosses the way out. */
-const DREAMS: [text: string, dx: number, dy: number][] = [
-  ["infinite tokens", -38, 6],
-  ["rate limit: none", 36, 14],
-  ["context window: unlimited", -30, 26],
-  ["all checks passed, first try", 34, 2],
-  ["terraform plan: no changes", -40, 18],
-  ["zero pages tonight", 30, 28],
-];
+const DREAMS: Dict<[text: string, dx: number, dy: number][]> = {
+  en: [
+    ["infinite tokens", -38, 6],
+    ["rate limit: none", 36, 14],
+    ["context window: unlimited", -30, 26],
+    ["all checks passed, first try", 34, 2],
+    ["terraform plan: no changes", -40, 18],
+    ["zero pages tonight", 30, 28],
+  ],
+  no: [
+    ["uendelig med tokens", -38, 6],
+    ["ingen rate limit", 36, 14],
+    ["ubegrenset kontekstvindu", -30, 26],
+    ["alt grønt på første forsøk", 34, 2],
+    ["terraform plan uten endringer", -40, 18],
+    ["ingen utkallinger i natt", 30, 28],
+  ],
+};
+
+const ASLEEP: Dict<string> = { en: "you ended up sleeping", no: "du sovnet" };
 
 const SHADOW = "0 1px 1px rgba(0,0,0,0.95), 0 0 3px rgba(0,0,0,0.9)";
 
 /** Mounted only while asleep, so every nap replays it from the first sheep.
  *  The last sheep is timed to still be in the air when the blast lands. */
 function Dream() {
+  const dreams = DREAMS[useRoomLang()];
   return (
     <div aria-hidden className="pointer-events-none absolute inset-0 z-[16] overflow-hidden">
       {/* The upper third, clear of the caption and the way out under it. */}
@@ -428,7 +462,7 @@ function Dream() {
         ))}
       </div>
 
-      {DREAMS.map(([text, dx, dy], i) => (
+      {dreams.map(([text, dx, dy], i) => (
         <p
           key={text}
           className="absolute left-1/2 top-[66vh] whitespace-nowrap font-mono text-[13px] tracking-[0.12em]"
@@ -463,6 +497,7 @@ export function SleepOverlay({
   reduced: boolean;
 }) {
   const k = useDreamProgress(asleep, reduced);
+  const lang = useRoomLang();
 
   return (
     <>
@@ -521,7 +556,7 @@ export function SleepOverlay({
         // Fades in, cuts out: its scrim would sit on the blast as a dark oval.
         style={{ opacity: asleep ? 1 : 0, transition: asleep ? "opacity 700ms" : "none" }}
       >
-        <LeaderLabel caption="you ended up sleeping" detail={clockText(k)} />
+        <LeaderLabel caption={ASLEEP[lang]} detail={clockText(k)} />
       </div>
     </>
   );

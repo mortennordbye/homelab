@@ -3,13 +3,137 @@
 import { Html } from "@react-three/drei";
 import { RoundedBox } from "@/components/scene/RoundedBox";
 import { site } from "@/content/site";
-import { interests } from "@/content/interests";
-import { services } from "@/content/services";
+import { interests as enInterests } from "@/content/interests";
+import { interests as noInterests } from "@/content/no/interests";
+import { services as enServices } from "@/content/services";
+import { services as noServices } from "@/content/no/services";
+import { localePath, type Dict } from "@/lib/i18n";
 import type { InfoCard } from "./Hud";
 import { Interactive } from "./interaction";
+import { useRoomLang } from "./lang";
 import { ACCENT } from "./Panels";
 import { PAPER } from "@/components/materials/paper";
 import type { CareerData } from "./shelf";
+
+const text: Dict<{
+  findMe: string;
+  open: string;
+  read: string;
+  lookAt: string;
+  socialLabel: (label: string) => string;
+  socialHref: (label: string, href: string) => string;
+  socialKicker: string;
+  opensIn: (href: string) => string;
+  openLabel: (label: string) => string;
+  contactLabel: string;
+  contactKicker: string;
+  contactTitle: string;
+  location: string;
+  email: string;
+  phone: string;
+  site: string;
+  contactBody: string;
+  sendEmail: string;
+  takeOne: string;
+  servicesKicker: string;
+  proof: string;
+  seeAllServices: string;
+  serviceStamp: string;
+  gymLabel: string;
+  gymDetail: string;
+  outsideWork: string;
+  fitness: string;
+  albumLabel: string;
+  albumDetail: (roles: number, education: number) => string;
+  careerKicker: string;
+  careerTitle: string;
+  now: (role: string, company: string) => string;
+  row: (what: string, where: string) => string;
+  openSpan: string;
+  careerStamp: string;
+  toolboxLabel: string;
+  toolboxDetail: string;
+}> = {
+  en: {
+    findMe: "FIND ME",
+    open: "open",
+    read: "read",
+    lookAt: "look at",
+    socialLabel: (label) => label,
+    socialHref: (_label, href) => href,
+    socialKicker: "social",
+    opensIn: (href) => `Opens ${href} in a new tab.`,
+    openLabel: (label) => `open ${label}`,
+    contactLabel: "my contact card",
+    contactKicker: "contact",
+    contactTitle: "Get in touch",
+    location: site.location,
+    email: "Email",
+    phone: "Phone",
+    site: "Site",
+    contactBody: "Available for engagements through Nimtech.",
+    sendEmail: "send an email",
+    takeOne: "take one",
+    servicesKicker: "services",
+    proof: "Proof",
+    seeAllServices: "see all services",
+    serviceStamp: "SERVICE",
+    gymLabel: "the gym bag",
+    gymDetail: "five times a week",
+    outsideWork: "outside work",
+    fitness: "Fitness",
+    albumLabel: "the album",
+    albumDetail: (roles, education) => `${roles} roles · ${education} in education`,
+    careerKicker: "career",
+    careerTitle: "Where I have worked",
+    now: (role, company) => `Now: ${role}, ${company}`,
+    row: (what, where) => `${what} — ${where}`,
+    openSpan: "now",
+    careerStamp: "CAREER",
+    toolboxLabel: "the toolbox",
+    toolboxDetail: "how this room was built",
+  },
+  no: {
+    findMe: "FINN MEG",
+    open: "åpne",
+    read: "lese",
+    lookAt: "se på",
+    socialLabel: (label) => (label === "Blog" ? "Blogg" : label),
+    // The Blog link points at the English blog: the Norwegian room sends it to /no/blog/.
+    socialHref: (label, href) => (label === "Blog" ? `${site.url}${localePath("no", "/blog/")}` : href),
+    socialKicker: "sosiale medier",
+    opensIn: (href) => `Åpner ${href} i en ny fane.`,
+    openLabel: (label) => `åpne ${label}`,
+    contactLabel: "visittkortet mitt",
+    contactKicker: "kontakt",
+    contactTitle: "Ta kontakt",
+    location: "Oslo, Norge",
+    email: "E-post",
+    phone: "Telefon",
+    site: "Nettside",
+    contactBody: "Jeg tar oppdrag gjennom Nimtech.",
+    sendEmail: "send en e-post",
+    takeOne: "ta med en",
+    servicesKicker: "tjenester",
+    proof: "Levert",
+    seeAllServices: "se alle tjenestene",
+    serviceStamp: "TJENESTE",
+    gymLabel: "treningsbagen",
+    gymDetail: "fem ganger i uka",
+    outsideWork: "utenom jobb",
+    fitness: "Trening",
+    albumLabel: "albumet",
+    albumDetail: (roles, education) => `${roles} stillinger · ${education} utdanninger`,
+    careerKicker: "karriere",
+    careerTitle: "Der jeg har jobbet",
+    now: (role, company) => `Nå ${role} hos ${company}`,
+    row: (what, where) => `${what}, ${where}`,
+    openSpan: "nå",
+    careerStamp: "KARRIERE",
+    toolboxLabel: "verktøykassa",
+    toolboxDetail: "slik ble rommet bygget",
+  },
+};
 
 /**
  * The remaining portfolio sections as objects: socials, contact, services,
@@ -60,7 +184,12 @@ const MAGNET_AT: [number, number][] = [
 const MAGNET_D = 0.03;
 
 export function FridgeMagnets({ onOpen }: { onOpen: (card: InfoCard) => void }) {
-  const socials = site.socials;
+  const t = text[useRoomLang()];
+  const socials = site.socials.map((s) => ({
+    label: t.socialLabel(s.label),
+    href: t.socialHref(s.label, s.href),
+    icon: SOCIAL_ICON[s.label],
+  }));
   const pxH = Math.round((NOTE_H / NOTE_W) * NOTE_PX);
   /** Authored pixels per metre, so the rows in the DOM and the picking planes
    *  in front of them are laid out from one number. */
@@ -114,12 +243,12 @@ export function FridgeMagnets({ onOpen }: { onOpen: (card: InfoCard) => void }) 
             className="font-mono"
             style={{ fontSize: "31px", letterSpacing: "0.16em", fontWeight: 600 }}
           >
-            FIND ME
+            {t.findMe}
           </div>
           <div style={{ height: "3px", background: "#cfc6b4", margin: "16px 0 6px" }} />
           <div className="flex flex-1 flex-col justify-start">
             {socials.map((item) => {
-              const icon = SOCIAL_ICON[item.label];
+              const icon = item.icon;
               return (
                 <div
                   key={item.label}
@@ -157,17 +286,17 @@ export function FridgeMagnets({ onOpen }: { onOpen: (card: InfoCard) => void }) 
         <Interactive
           key={item.label}
           label={item.label}
-          verb="open"
+          verb={t.open}
           detail={item.href.replace(/^https?:\/\//, "")}
           onActivate={() =>
             onOpen({
-              kicker: "social",
+              kicker: t.socialKicker,
               title: item.label,
               subtitle: item.href.replace(/^https?:\/\//, ""),
               rows: [],
-              body: `Opens ${item.href} in a new tab.`,
+              body: t.opensIn(item.href),
               href: item.href,
-              hrefLabel: `open ${item.label}`,
+              hrefLabel: t.openLabel(item.label),
             })
           }
         >
@@ -213,25 +342,26 @@ export function ContactCard({
   /* Leaned back like a card in a stand. Upright would present the best face to
      the room, but a card standing dead vertical on a desk reads as a screen. */
   const LEAN = -0.34;
+  const t = text[useRoomLang()];
 
   return (
     <Interactive
-      label="my contact card"
-      verb="read"
+      label={t.contactLabel}
+      verb={t.read}
       detail={site.email}
       onActivate={() =>
         onOpen({
-          kicker: "contact",
-          title: "Get in touch",
-          subtitle: site.location,
+          kicker: t.contactKicker,
+          title: t.contactTitle,
+          subtitle: t.location,
           rows: [
-            { k: "Email", v: site.email },
-            { k: "Phone", v: site.phoneDisplay },
-            { k: "Site", v: site.homepage },
+            { k: t.email, v: site.email },
+            { k: t.phone, v: site.phoneDisplay },
+            { k: t.site, v: site.homepage },
           ],
-          body: "Available for engagements through Nimtech.",
+          body: t.contactBody,
           href: `mailto:${site.email}`,
-          hrefLabel: "send an email",
+          hrefLabel: t.sendEmail,
         })
       }
     >
@@ -365,6 +495,9 @@ export function ServiceLeaflets({
   const GAP = 0.01;
   /** Authoring width of one leaflet inside the shared layer. */
   const LEAF_PX = 300;
+  const lang = useRoomLang();
+  const t = text[lang];
+  const services = lang === "no" ? noServices : enServices;
 
   const n = services.length;
   const totalW = n * LEAF_W + (n - 1) * GAP;
@@ -387,21 +520,21 @@ export function ServiceLeaflets({
 
           <Interactive
             label={svc.title}
-            verb="take one"
+            verb={t.takeOne}
             detail={svc.blurb}
             onActivate={() =>
               onOpen({
-                kicker: "services",
+                kicker: t.servicesKicker,
                 title: svc.title,
                 subtitle: svc.blurb,
-                rows: svc.proof ? [{ k: "Proof", v: svc.proof.label }] : [],
+                rows: svc.proof ? [{ k: t.proof, v: svc.proof.label }] : [],
                 body: svc.summary,
                 /* The bullets deliberately do not come along. `tags` renders
                    10px chips for stack labels, and a full sentence in one
                    reads as a layout accident; the section on the site is one
                    click away and lays them out properly. */
-                href: "/#services",
-                hrefLabel: "see all services",
+                href: localePath(lang, "/#services"),
+                hrefLabel: t.seeAllServices,
               })
             }
           >
@@ -464,7 +597,7 @@ export function ServiceLeaflets({
                     filter: "brightness(0.72)",
                   }}
                 >
-                  SERVICE
+                  {t.serviceStamp}
                 </div>
                 <div
                   style={{
@@ -506,16 +639,18 @@ export function GymBag({
   rotation?: [number, number, number];
   onOpen: (card: InfoCard) => void;
 }) {
-  const fitness = interests.find((i) => i.icon === "fitness");
+  const lang = useRoomLang();
+  const t = text[lang];
+  const fitness = (lang === "no" ? noInterests : enInterests).find((i) => i.icon === "fitness");
   return (
     <Interactive
-      label="the gym bag"
-      verb="look at"
-      detail="five times a week"
+      label={t.gymLabel}
+      verb={t.lookAt}
+      detail={t.gymDetail}
       onActivate={() =>
         onOpen({
-          kicker: "outside work",
-          title: fitness?.title ?? "Fitness",
+          kicker: t.outsideWork,
+          title: fitness?.title ?? t.fitness,
           rows: [],
           // The activities moved out of the body and into chips on the About
           // card, which this room has no equivalent of, so they are appended
@@ -589,6 +724,7 @@ export function PhotoAlbum({
   const PX_W = 480;
   const PX_H = Math.round((H / W) * PX_W);
 
+  const t = text[useRoomLang()];
   const now = career.roles[0];
   /* The span comes off the data rather than being written down. A period is
      "Aug 2021 — Aug 2023" or "Jan 2026 — Present", so the years in it are
@@ -600,28 +736,28 @@ export function PhotoAlbum({
   const open = career.roles.some((r) => (r.period.match(/\d{4}/g) ?? []).length < 2);
   const span = years.length
     ? `${years.reduce((a, b) => (a < b ? a : b))}–${
-        open ? "now" : years.reduce((a, b) => (a > b ? a : b))
+        open ? t.openSpan : years.reduce((a, b) => (a > b ? a : b))
       }`
     : "";
 
   return (
     <Interactive
-      label="the album"
-      verb="open"
-      detail={`${career.roles.length} roles · ${career.education.length} in education`}
+      label={t.albumLabel}
+      verb={t.open}
+      detail={t.albumDetail(career.roles.length, career.education.length)}
       onActivate={() =>
         onOpen({
-          kicker: "career",
-          title: "Where I have worked",
-          subtitle: now ? `Now: ${now.role}, ${now.company}` : undefined,
+          kicker: t.careerKicker,
+          title: t.careerTitle,
+          subtitle: now ? t.now(now.role, now.company) : undefined,
           rows: [
             ...career.roles.map((r) => ({
               k: r.period,
-              v: `${r.role} — ${r.company}`,
+              v: t.row(r.role, r.company),
             })),
             ...career.education.map((e) => ({
               k: e.period,
-              v: `${e.title} — ${e.institution}`,
+              v: t.row(e.title, e.institution),
             })),
           ],
         })
@@ -679,7 +815,7 @@ export function PhotoAlbum({
                 className="font-mono"
                 style={{ fontSize: "34px", letterSpacing: "0.24em", fontWeight: 600 }}
               >
-                CAREER
+                {t.careerStamp}
               </div>
               <div
                 className="font-mono"
@@ -701,23 +837,43 @@ export function PhotoAlbum({
 }
 
 /** What the toolbox opens: how the room itself was made. */
-const BUILT_WITH: InfoCard = {
-  kicker: "how this room was built",
-  title: "Hand-built, in the browser",
-  subtitle: "Next.js, React Three Fiber and a lot of three.js",
-  rows: [
-    { k: "Framework", v: "Next.js 16 and React 19, in TypeScript" },
-    { k: "3D", v: "three.js through React Three Fiber" },
-    { k: "Helpers", v: "drei for the screens and mirrors, postprocessing for the grade" },
-    { k: "Models", v: "Mostly boxes and cylinders in code; Poly Haven and Quaternius (CC0) for the rest" },
-    { k: "Screens", v: "Real web pages on the glass, fed by the site's own /api/v1" },
-    { k: "Hosting", v: "A Docker image on the homelab's Talos cluster, shipped by Kargo and ArgoCD" },
-  ],
-  body:
-    "Almost everything here is drawn in code: furniture from boxes and cylinders, the rug and the blind from textures painted on a canvas. Only the floor and wall surfaces, the plant and your body are downloaded. The monitors and the television are ordinary web pages laid onto the glass, which is why the text stays sharp and the shell on the desk actually runs. It ships the same way as the rest of the site, onto the cluster sitting on the TV bench.",
-  tags: ["Next.js", "React", "three.js", "React Three Fiber", "drei", "Tailwind", "TypeScript"],
-  href: "https://github.com/mortennordbye/homelab/tree/main/portfolio/src/components/fun",
-  hrefLabel: "read the source",
+const BUILT_WITH: Dict<InfoCard> = {
+  en: {
+    kicker: "how this room was built",
+    title: "Hand-built, in the browser",
+    subtitle: "Next.js, React Three Fiber and a lot of three.js",
+    rows: [
+      { k: "Framework", v: "Next.js 16 and React 19, in TypeScript" },
+      { k: "3D", v: "three.js through React Three Fiber" },
+      { k: "Helpers", v: "drei for the screens and mirrors, postprocessing for the grade" },
+      { k: "Models", v: "Mostly boxes and cylinders in code; Poly Haven and Quaternius (CC0) for the rest" },
+      { k: "Screens", v: "Real web pages on the glass, fed by the site's own /api/v1" },
+      { k: "Hosting", v: "A Docker image on the homelab's Talos cluster, shipped by Kargo and ArgoCD" },
+    ],
+    body:
+      "Almost everything here is drawn in code: furniture from boxes and cylinders, the rug and the blind from textures painted on a canvas. Only the floor and wall surfaces, the plant and your body are downloaded. The monitors and the television are ordinary web pages laid onto the glass, which is why the text stays sharp and the shell on the desk actually runs. It ships the same way as the rest of the site, onto the cluster sitting on the TV bench.",
+    tags: ["Next.js", "React", "three.js", "React Three Fiber", "drei", "Tailwind", "TypeScript"],
+    href: "https://github.com/mortennordbye/homelab/tree/main/portfolio/src/components/fun",
+    hrefLabel: "read the source",
+  },
+  no: {
+    kicker: "slik ble rommet bygget",
+    title: "Håndlaget i nettleseren",
+    subtitle: "Next.js, React Three Fiber og mye three.js",
+    rows: [
+      { k: "Rammeverk", v: "Next.js 16 og React 19, skrevet i TypeScript" },
+      { k: "3D", v: "three.js gjennom React Three Fiber" },
+      { k: "Hjelpemidler", v: "drei for skjermene og speilene, postprocessing for fargetonen" },
+      { k: "Modeller", v: "Stort sett bokser og sylindere i kode. Poly Haven og Quaternius (CC0) for resten" },
+      { k: "Skjermer", v: "Ekte nettsider på glasset, med data fra nettsidens eget /api/v1" },
+      { k: "Hosting", v: "Et Docker-image på Talos-clusteret i homelaben, rullet ut av Kargo og Argo CD" },
+    ],
+    body:
+      "Nesten alt her er tegnet i kode. Møblene er bokser og sylindere, og teppet og rullegardinen har teksturer som er malt på et canvas. Bare gulvet, veggene, planten og kroppen din lastes ned. Skjermene og TV-en er vanlige nettsider lagt på glasset. Derfor er teksten skarp, og terminalen på pulten kjører på ordentlig. Rommet rulles ut på samme måte som resten av nettsiden, til clusteret som står på TV-benken.",
+    tags: ["Next.js", "React", "three.js", "React Three Fiber", "drei", "Tailwind", "TypeScript"],
+    href: "https://github.com/mortennordbye/homelab/tree/main/portfolio/src/components/fun",
+    hrefLabel: "les kildekoden",
+  },
 };
 
 /**
@@ -739,9 +895,11 @@ export function Toolbox({
   const T = 0.012;
   const wood = <meshStandardMaterial color="#8a6a45" roughness={0.7} metalness={0} />;
   const steel = <meshStandardMaterial color="#7d8186" roughness={0.35} metalness={0.85} />;
+  const lang = useRoomLang();
+  const t = text[lang];
 
   return (
-    <Interactive label="the toolbox" verb="open" detail="how this room was built" onActivate={() => onOpen(BUILT_WITH)}>
+    <Interactive label={t.toolboxLabel} verb={t.open} detail={t.toolboxDetail} onActivate={() => onOpen(BUILT_WITH[lang])}>
       <group position={position} rotation={rotation}>
         {/* the tray: a floor and four sides */}
         <mesh position={[0, T / 2, 0]} castShadow receiveShadow>

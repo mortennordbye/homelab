@@ -3,8 +3,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { useFrame } from "@react-three/fiber";
+import type { Dict } from "@/lib/i18n";
 import type { InfoCard } from "./Hud";
 import { Interactive } from "./interaction";
+import { useRoomLang } from "./lang";
 
 /**
  * The Sonos Era 100 on the TV bench, which plays the obvious thing on E.
@@ -269,17 +271,36 @@ function useRickroll() {
   return { playing, toggle };
 }
 
-export const RICKROLL_CARD: InfoCard = {
-  kicker: "now playing",
-  title: "Never Gonna Give You Up",
-  subtitle: "Rick Astley · 1987",
-  rows: [
-    { k: "Speaker", v: "Sonos Era 100" },
-    { k: "Source", v: "A synthesiser, badly" },
-  ],
-  body: "You have been rickrolled by a portfolio site. Press E again to make it stop.",
-  href: "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
-  hrefLabel: "the real thing",
+export const RICKROLL_CARD: Dict<InfoCard> = {
+  en: {
+    kicker: "now playing",
+    title: "Never Gonna Give You Up",
+    subtitle: "Rick Astley · 1987",
+    rows: [
+      { k: "Speaker", v: "Sonos Era 100" },
+      { k: "Source", v: "A synthesiser, badly" },
+    ],
+    body: "You have been rickrolled by a portfolio site. Press E again to make it stop.",
+    href: "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+    hrefLabel: "the real thing",
+  },
+  no: {
+    kicker: "spilles nå",
+    title: "Never Gonna Give You Up",
+    subtitle: "Rick Astley · 1987",
+    rows: [
+      { k: "Høyttaler", v: "Sonos Era 100" },
+      { k: "Kilde", v: "En synthesizer, og ikke en god en" },
+    ],
+    body: "Du er blitt rickrollet av en porteføljeside. Trykk E igjen for å stoppe den.",
+    href: "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+    hrefLabel: "originalen",
+  },
+};
+
+const text: Dict<{ stop: string; play: string; playing: string; idle: string }> = {
+  en: { stop: "stop", play: "play", playing: "currently ruining the mood", idle: "there is one song on it" },
+  no: { stop: "stoppe", play: "spille", playing: "ødelegger stemningen akkurat nå", idle: "den har bare én sang" },
 };
 
 /**
@@ -296,6 +317,8 @@ export function Sonos({
   rotation?: [number, number, number];
   onOpen: (card: InfoCard) => void;
 }) {
+  const lang = useRoomLang();
+  const t = text[lang];
   const { playing, toggle } = useRickroll();
   const led = useRef<THREE.Mesh>(null);
 
@@ -317,11 +340,11 @@ export function Sonos({
   return (
     <Interactive
       label="Sonos Era 100"
-      verb={playing ? "stop" : "play"}
-      detail={playing ? "currently ruining the mood" : "there is one song on it"}
+      verb={playing ? t.stop : t.play}
+      detail={playing ? t.playing : t.idle}
       onActivate={() => {
         toggle();
-        if (!playing) onOpen(RICKROLL_CARD);
+        if (!playing) onOpen(RICKROLL_CARD[lang]);
       }}
     >
       {(hovered) => (

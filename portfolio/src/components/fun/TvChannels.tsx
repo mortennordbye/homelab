@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import type { Dict, Lang } from "@/lib/i18n";
 import { certDaysLeft } from "./feed";
+import { useRoomLang } from "./lang";
 import type { PanelProps } from "./Panels";
 
 /** The TV's channels after the observability panels, in remote order. */
@@ -14,6 +16,100 @@ export const EXTRA_CHANNELS = [
 
 export type ExtraId = (typeof EXTRA_CHANNELS)[number]["id"];
 
+const EXTRA_TITLE_NO: Record<ExtraId, string> = {
+  news: "GENESIS NYTT",
+  slowtv: "SAKTE-TV",
+  dvd: "SKJERMSPARER",
+  snake: "SNAKE",
+};
+
+/** A channel's title in the room's language. */
+export function extraTitle(id: ExtraId, lang: Lang = "en"): string {
+  if (lang === "no") return EXTRA_TITLE_NO[id];
+  return EXTRA_CHANNELS.find((c) => c.id === id)?.title ?? id;
+}
+
+const text: Dict<{
+  jokes: string[];
+  nodes: (ready: number, total: number) => string;
+  apps: (synced: number, total: number) => string;
+  argocd: (sync: string) => string;
+  cert: (days: number) => string;
+  noCert: string;
+  breaking: string;
+  liveFrom: string;
+  ticker: string;
+  slowTvOf: string;
+  cornerHit: string;
+  corners: (n: number) => string;
+  score: (score: number, best: number) => string;
+  gameOver: string;
+  again: string;
+  holdBefore: string;
+  holdAfter: string;
+  steer: string;
+  best: (best: number) => string;
+}> = {
+  en: {
+    jokes: [
+      "Pod restarts, nobody knows why",
+      "DNS blamed. DNS innocent. DNS blamed again",
+      "Local man runs Kubernetes at home, insists it is cheaper",
+      "Terraform plan shows no changes; engineer suspicious",
+      "Homelab reaches 99.9% uptime, 0.1% was a Friday deploy",
+      "YAML indentation dispute enters third week",
+      "Backup restored successfully for the first time; champagne",
+    ],
+    nodes: (ready, total) => `${ready} of ${total} nodes report for duty`,
+    apps: (synced, total) => `${synced} of ${total} apps in sync with Git`,
+    argocd: (sync) => `ArgoCD says ${sync}`,
+    cert: (days) => `Certificate renews in ${days} days, nobody panics`,
+    noCert: "Certificates: no news is good news",
+    breaking: "BREAKING",
+    liveFrom: "LIVE FROM THE HOMELAB",
+    ticker: "TICKER",
+    slowTvOf: "of",
+    cornerHit: "IT HIT THE CORNER",
+    corners: (n) => `corners: ${n}`,
+    score: (score, best) => `score ${score} · best ${best}`,
+    gameOver: "game over",
+    again: "space to play again · esc to leave",
+    holdBefore: "hold the remote, press ",
+    holdAfter: " to play",
+    steer: "arrows or WASD steer · esc leaves",
+    best: (best) => `best ${best}`,
+  },
+  no: {
+    jokes: [
+      "Pod starter på nytt, ingen vet hvorfor",
+      "DNS får skylden. DNS er uskyldig. DNS får skylden igjen",
+      "Lokal mann kjører Kubernetes hjemme og mener det er billigere",
+      "Terraform plan viser ingen endringer. Ingeniøren er mistenksom",
+      "Homelaben når 99,9 % oppetid, de siste 0,1 % var en utrulling på en fredag",
+      "Striden om innrykk i YAML går inn i tredje uke",
+      "Backup gjenopprettet uten feil for første gang, det skåles i champagne",
+    ],
+    nodes: (ready, total) => `${ready} av ${total} noder melder seg til tjeneste`,
+    apps: (synced, total) => `${synced} av ${total} apper er i synk med Git`,
+    argocd: (sync) => `Argo CD melder ${sync}`,
+    cert: (days) => `Sertifikatet fornyes om ${days} dager, ingen får panikk`,
+    noCert: "Ingen nytt om sertifikatene, og det er godt nytt",
+    breaking: "SISTE NYTT",
+    liveFrom: "DIREKTE FRA HOMELABEN",
+    ticker: "KORT NYTT",
+    slowTvOf: "av",
+    cornerHit: "DEN TRAFF HJØRNET",
+    corners: (n) => `hjørner ${n}`,
+    score: (score, best) => `poeng ${score} · rekord ${best}`,
+    gameOver: "spillet er over",
+    again: "mellomrom for å spille igjen · esc for å gå ut",
+    holdBefore: "ta opp fjernkontrollen og trykk ",
+    holdAfter: " for å spille",
+    steer: "piltaster eller WASD styrer · esc går ut",
+    best: (best) => `rekord ${best}`,
+  },
+};
+
 /** Every channel here is drawn to the size of the area under the TV's header. */
 type Area = { w: number; h: number };
 
@@ -21,47 +117,39 @@ type Area = { w: number; h: number };
    News: a rotating headline over a ticker, half jokes and half the real feed.
    ------------------------------------------------------------------------- */
 
-const JOKE_HEADLINES = [
-  "Pod restarts, nobody knows why",
-  "DNS blamed. DNS innocent. DNS blamed again",
-  "Local man runs Kubernetes at home, insists it is cheaper",
-  "Terraform plan shows no changes; engineer suspicious",
-  "Homelab reaches 99.9% uptime, 0.1% was a Friday deploy",
-  "YAML indentation dispute enters third week",
-  "Backup restored successfully for the first time; champagne",
-];
-
 export function NewsChannel({ data, area }: { data: PanelProps; area: Area }) {
+  const t = text[useRoomLang()];
+  const JOKE_HEADLINES = t.jokes;
   const apps = data.status?.gitops?.applications?.list ?? [];
   const synced = apps.filter((a) => a.sync === "Synced").length;
   const cert = certDaysLeft(data.status?.cert?.notAfter);
   const real = [
-    `${data.nodes.ready} of ${data.nodes.total} nodes report for duty`,
-    apps.length ? `${synced} of ${apps.length} apps in sync with Git` : `ArgoCD says ${data.argocd.sync.toLowerCase()}`,
-    cert !== null ? `Certificate renews in ${cert} days, nobody panics` : "Certificates: no news is good news",
+    t.nodes(data.nodes.ready, data.nodes.total),
+    apps.length ? t.apps(synced, apps.length) : t.argocd(data.argocd.sync.toLowerCase()),
+    cert !== null ? t.cert(cert) : t.noCert,
   ];
   const headlines = [...JOKE_HEADLINES.slice(0, 3), real[0], ...JOKE_HEADLINES.slice(3, 5), real[1], ...JOKE_HEADLINES.slice(5), real[2]];
 
   const [i, setI] = useState(0);
   useEffect(() => {
-    const t = setInterval(() => setI((n) => (n + 1) % headlines.length), 6000);
-    return () => clearInterval(t);
+    const timer = setInterval(() => setI((n) => (n + 1) % headlines.length), 6000);
+    return () => clearInterval(timer);
   }, [headlines.length]);
 
   return (
     <div className="relative h-full w-full overflow-hidden" style={{ width: area.w, height: area.h, background: "#0c1712" }}>
       <div className="absolute left-0 top-6 flex items-center gap-4 px-8">
         <span className="px-3 py-1 text-[22px] font-bold tracking-[0.2em]" style={{ background: "#b23a2c", color: "#f4efe6" }}>
-          BREAKING
+          {t.breaking}
         </span>
-        <span className="text-[20px] tracking-[0.25em] text-[#8fb39a]">LIVE FROM THE HOMELAB</span>
+        <span className="text-[20px] tracking-[0.25em] text-[#8fb39a]">{t.liveFrom}</span>
       </div>
       <div key={i} className="room-joke absolute inset-x-8 top-[38%] text-[46px] leading-tight" style={{ color: "#eef2ea" }}>
         {headlines[i]}
       </div>
       <div className="absolute inset-x-0 bottom-0 flex h-16 items-center overflow-hidden" style={{ background: "#e3c35a", color: "#141a14" }}>
         <span className="z-10 flex h-full shrink-0 items-center px-6 text-[22px] font-bold tracking-[0.15em]" style={{ background: "#141a14", color: "#e3c35a" }}>
-          TICKER
+          {t.ticker}
         </span>
         <div className="animate-marquee flex shrink-0 gap-16 whitespace-nowrap pl-16 text-[24px]">
           {[...headlines, ...headlines].map((h, k) => (
@@ -91,11 +179,12 @@ function ridge(width: number, height: number, peaks: number, seed: number) {
 }
 
 export function SlowTvChannel({ area }: { area: Area }) {
+  const t = text[useRoomLang()];
   const [start] = useState(() => Date.now());
   const [now, setNow] = useState(start);
   useEffect(() => {
-    const t = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(t);
+    const timer = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(timer);
   }, []);
   const s = Math.floor((now - start) / 1000);
   const clock = `${String(Math.floor(s / 3600)).padStart(2, "0")}:${String(Math.floor(s / 60) % 60).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
@@ -153,7 +242,7 @@ export function SlowTvChannel({ area }: { area: Area }) {
       <div className="slowtv-snow absolute inset-0" />
       <div className="absolute right-6 top-5 text-right font-mono" style={{ color: "#dfe7f2" }}>
         <div className="text-[20px] tracking-[0.2em]">BERGENSBANEN</div>
-        <div className="text-[16px] text-[#9fb0c4]">sakte-TV · {clock} of 7:14:00</div>
+        <div className="text-[16px] text-[#9fb0c4]">sakte-TV · {clock} {t.slowTvOf} 7:14:00</div>
       </div>
     </div>
   );
@@ -168,6 +257,7 @@ const LOGO_W = 230;
 const LOGO_H = 96;
 
 export function ScreensaverChannel({ area }: { area: Area }) {
+  const tx = text[useRoomLang()];
   const box = useRef<HTMLDivElement>(null);
   const [colour, setColour] = useState(0);
   const [corners, setCorners] = useState(0);
@@ -233,11 +323,11 @@ export function ScreensaverChannel({ area }: { area: Area }) {
       {cheer && (
         <div className="absolute inset-0 grid place-content-center text-center">
           <div className="room-joke text-[64px] font-bold tracking-[0.12em]" style={{ color: "#f4efe6", textShadow: "0 0 30px #e0b072" }}>
-            IT HIT THE CORNER
+            {tx.cornerHit}
           </div>
         </div>
       )}
-      <div className="absolute bottom-3 right-5 font-mono text-[16px] text-[#5c6b60]">corners: {corners}</div>
+      <div className="absolute bottom-3 right-5 font-mono text-[16px] text-[#5c6b60]">{tx.corners(corners)}</div>
     </div>
   );
 }
@@ -293,6 +383,7 @@ export function SnakeChannel({
   playing: boolean;
   onExit: () => void;
 }) {
+  const tx = text[useRoomLang()];
   const cols = Math.floor(area.w / CELL);
   const rows = Math.floor(area.h / CELL);
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -397,12 +488,12 @@ export function SnakeChannel({
             className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2"
             style={{ border: "2px solid #1f3324" }}
           />
-          <div className="absolute left-5 top-3 font-mono text-[18px] text-[#9fd3a5]">score {score} · best {best}</div>
+          <div className="absolute left-5 top-3 font-mono text-[18px] text-[#9fd3a5]">{tx.score(score, best)}</div>
           {over && (
             <div className="absolute inset-0 grid place-content-center text-center font-mono" style={{ background: "rgba(7,16,10,0.75)" }}>
-              <div className="text-[56px] text-[#eef2ea]">game over</div>
-              <div className="mt-3 text-[22px] text-[#9fd3a5]">score {score} · best {best}</div>
-              <div className="mt-6 text-[18px] text-[#8a9a8d]">space to play again · esc to leave</div>
+              <div className="text-[56px] text-[#eef2ea]">{tx.gameOver}</div>
+              <div className="mt-3 text-[22px] text-[#9fd3a5]">{tx.score(score, best)}</div>
+              <div className="mt-6 text-[18px] text-[#8a9a8d]">{tx.again}</div>
             </div>
           )}
         </>
@@ -412,10 +503,10 @@ export function SnakeChannel({
         <div className="flex h-full flex-col items-center pt-6 text-center font-mono">
           <div className="text-[72px] leading-none tracking-[0.3em] text-[#65a16e]">SNAKE</div>
           <div className="mt-6 text-[40px] text-[#eef2ea]">
-            hold the remote, press <span className="text-[#e0b072]">P</span> to play
+            {tx.holdBefore}<span className="text-[#e0b072]">P</span>{tx.holdAfter}
           </div>
-          <div className="mt-3 text-[28px] text-[#9fd3a5]">arrows or WASD steer · esc leaves</div>
-          <div className="mt-3 text-[24px] text-[#8a9a8d]">best {best}</div>
+          <div className="mt-3 text-[28px] text-[#9fd3a5]">{tx.steer}</div>
+          <div className="mt-3 text-[24px] text-[#8a9a8d]">{tx.best(best)}</div>
         </div>
       )}
     </div>

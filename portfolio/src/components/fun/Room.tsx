@@ -24,6 +24,8 @@ import { Printer } from "./Printer";
 import { Marker } from "./Marker";
 import { Door } from "./openable";
 import { Interactive } from "./interaction";
+import { useRoomLang } from "./lang";
+import type { Dict } from "@/lib/i18n";
 import { Html } from "@react-three/drei";
 import type { CareerData, ShelfBook, ShelfCert, ShelfData } from "./shelf";
 import { Prop } from "./props";
@@ -355,9 +357,68 @@ function DoorLining({ box, horizontal }: { box: Box; horizontal: boolean }) {
  * The bedroom's opens into the living room off the jamb by the windows, as it
  * is hung in the flat, which keeps the swing clear of the bookcase beside it.
  */
-const DOOR_HANG: Record<string, { label: string; hinge: -1 | 1; angle: number }> = {
-  "living/east": { label: "the bedroom door", hinge: 1, angle: -1.3 },
-  "bath/south": { label: "the bathroom door", hinge: 1, angle: 1.2 },
+const DOOR_HANG: Record<string, { label: Dict<string>; hinge: -1 | 1; angle: number }> = {
+  "living/east": { label: { en: "the bedroom door", no: "døra til soverommet" }, hinge: 1, angle: -1.3 },
+  "bath/south": { label: { en: "the bathroom door", no: "baderomsdøra" }, hinge: 1, angle: 1.2 },
+};
+
+const text: Dict<{
+  turnOn: string;
+  turnOff: string;
+  lantern: string;
+  lanternDetail: string;
+  sofa: string;
+  sitDown: string;
+  sofaDetail: string;
+  frontDoor: string;
+  leave: string;
+  backToSite: string;
+  exit: string;
+  deskLamp: string;
+  deskLampDetail: string;
+  deskChair: string;
+  deskChairDetail: string;
+  bed: string;
+  lieDown: string;
+}> = {
+  en: {
+    turnOn: "turn on",
+    turnOff: "turn off",
+    lantern: "the lantern",
+    lanternDetail: "the room's main light",
+    sofa: "the sofa",
+    sitDown: "sit down",
+    sofaDetail: "facing the dashboard on the TV",
+    frontDoor: "the front door",
+    leave: "leave",
+    backToSite: "back to the site",
+    exit: "EXIT",
+    deskLamp: "the desk lamp",
+    deskLampDetail: "the working end of the flat",
+    deskChair: "the desk chair",
+    deskChairDetail: "both screens, at reading distance",
+    bed: "the bed",
+    lieDown: "lie down",
+  },
+  no: {
+    turnOn: "slå på",
+    turnOff: "slå av",
+    lantern: "lykta",
+    lanternDetail: "hovedlyset i rommet",
+    sofa: "sofaen",
+    sitDown: "sette deg",
+    sofaDetail: "med dashbordet på TV-en rett foran",
+    frontDoor: "inngangsdøra",
+    leave: "gå ut",
+    backToSite: "tilbake til nettsiden",
+    exit: "UTGANG",
+    deskLamp: "lampa på pulten",
+    deskLampDetail: "arbeidshjørnet i leiligheten",
+    deskChair: "kontorstolen",
+    deskChairDetail: "begge skjermene, på leseavstand",
+    bed: "senga",
+    lieDown: "legge deg",
+  },
 };
 
 /**
@@ -382,8 +443,9 @@ function RoomDoor({
 }: {
   box: Box;
   horizontal: boolean;
-  hang: { label: string; hinge: -1 | 1; angle: number };
+  hang: { label: Dict<string>; hinge: -1 | 1; angle: number };
 }) {
+  const lang = useRoomLang();
   /* Clear of the lining on both jambs and off the floor, so the leaf reads as
      hung in the opening rather than cut from it. */
   const W = (horizontal ? box.hx : box.hz) * 2 - 0.08 - 0.008;
@@ -407,7 +469,7 @@ function RoomDoor({
   return (
     <group position={[box.x, 0, box.z]} rotation={[0, horizontal ? 0 : Math.PI / 2, 0]}>
       <Door
-        label={hang.label}
+        label={hang.label[lang]}
         pivot={[hang.hinge * (W / 2), 0, 0]}
         angle={hang.angle}
         startOpen
@@ -643,6 +705,12 @@ export const SEATS = {
 
 export type SeatId = keyof typeof SEATS;
 
+/** The seat names in each language, for the seated hint. */
+export const SEAT_LABELS: Dict<Record<SeatId, string>> = {
+  en: { desk: SEATS.desk.label, sofa: SEATS.sofa.label, bed: SEATS.bed.label },
+  no: { desk: "stolen", sofa: "sofaen", bed: "senga" },
+};
+
 /** Monitor stand. The panel itself is a <Screen>, mounted just above this. */
 function Stand({ position }: { position: [number, number, number] }) {
   return (
@@ -682,6 +750,7 @@ function Lantern({
   const SHADE_H = 0.6;
   const oakCol = "#a98a5f";
   const half = S / 2 - POST / 2;
+  const t = text[useRoomLang()];
 
   const corners: [number, number][] = [
     [-half, -half],
@@ -692,9 +761,9 @@ function Lantern({
 
   return (
     <Interactive
-      label="the lantern"
-      verb={on ? "turn off" : "turn on"}
-      detail="the room's main light"
+      label={t.lantern}
+      verb={on ? t.turnOff : t.turnOn}
+      detail={t.lanternDetail}
       onActivate={onToggle}
     >
       <group position={position}>
@@ -790,10 +859,11 @@ function MushroomLamp({
   on: boolean;
   onToggle: () => void;
 }) {
+  const t = text[useRoomLang()];
   return (
     <Interactive
       label={label}
-      verb={on ? "turn off" : "turn on"}
+      verb={on ? t.turnOff : t.turnOn}
       detail={detail}
       onActivate={onToggle}
     >
@@ -1002,6 +1072,7 @@ export function Room({
 
   const partitions = wallBoxes();
   const openings = doorOpenings();
+  const t = text[useRoomLang()];
 
   return (
     <StaticMerge>
@@ -1150,9 +1221,9 @@ export function Room({
       {/* Under the sofa's front legs and out toward the TV, clear of the bench. */}
       <JuteRug position={at(1.475, 0, 1.45)} width={1.45} depth={1.9} />
       <Interactive
-        label="the sofa"
-        verb="sit down"
-        detail="facing the dashboard on the TV"
+        label={t.sofa}
+        verb={t.sitDown}
+        detail={t.sofaDetail}
         onActivate={() => onSit("sofa")}
         disabled={seated !== null}
       >
@@ -1209,7 +1280,7 @@ export function Room({
 
       {/* The front door. A door you can walk up to and open is the obvious
           affordance, and it is the one the plan actually has. */}
-      <Interactive label="the front door" verb="leave" detail="back to the site" onActivate={onExitRoom}>
+      <Interactive label={t.frontDoor} verb={t.leave} detail={t.backToSite} onActivate={onExitRoom}>
         {(hovered) => (
           <group>
             <FrontDoor position={at(5.7, 0, FLAT.d - 0.02)} rotation={[0, Math.PI, 0]} />
@@ -1243,7 +1314,7 @@ export function Room({
                     textShadow: "0 1px 0 rgba(255,212,154,0.28)",
                   }}
                 >
-                  EXIT
+                  {t.exit}
                 </div>
               </Html>
             </group>
@@ -1298,8 +1369,8 @@ export function Room({
 
         <MushroomLamp
           position={[0.66, 0.755, -0.12]}
-          label="the desk lamp"
-          detail="the working end of the flat"
+          label={t.deskLamp}
+          detail={t.deskLampDetail}
           on={lights.desk}
           onToggle={() => onToggleLight("desk")}
         />
@@ -1313,9 +1384,9 @@ export function Room({
           relabelled once seated: looking down at the chair you are already in
           should not offer to seat you again. */}
       <Interactive
-        label="the desk chair"
-        verb="sit down"
-        detail="both screens, at reading distance"
+        label={t.deskChair}
+        verb={t.sitDown}
+        detail={t.deskChairDetail}
         onActivate={() => onSit("desk")}
         disabled={seated !== null}
       >
@@ -1481,8 +1552,8 @@ export function Room({
       <OverbedUnits position={at(6.11, 0, 1.98)} rotation={[0, -Math.PI / 2, 0]} width={1.44} oak={oak} />
       {/* No detail line: what lying down does is for the visitor to find. */}
       <Interactive
-        label="the bed"
-        verb="lie down"
+        label={t.bed}
+        verb={t.lieDown}
         onActivate={() => onSit("bed")}
         disabled={seated !== null}
       >

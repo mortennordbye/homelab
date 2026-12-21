@@ -2,8 +2,11 @@
 
 import { Html } from "@react-three/drei";
 import { useEffect, useState } from "react";
+import { site } from "@/content/site";
+import { localePath, type Dict, type Lang } from "@/lib/i18n";
 import type { InfoCard } from "./Hud";
 import { Interactive } from "./interaction";
+import { useRoomLang } from "./lang";
 
 /**
  * The blog, as the latest post covers framed together on the wall.
@@ -30,18 +33,36 @@ const PX = 900;
 const WOOD = "#2a1f17";
 const MAT_COLOUR = "#1d1712";
 
-const MONTHS = [
-  "Jan", "Feb", "Mar", "Apr", "May", "Jun",
-  "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
-];
+const MONTHS: Dict<string[]> = {
+  en: [
+    "Jan", "Feb", "Mar", "Apr", "May", "Jun",
+    "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
+  ],
+  no: [
+    "jan", "feb", "mars", "apr", "mai", "juni",
+    "juli", "aug", "sep", "okt", "nov", "des",
+  ],
+};
+
+const text: Dict<{ kicker: string; hrefLabel: string; verb: string }> = {
+  en: { kicker: "blog", hrefLabel: "read the post", verb: "read" },
+  no: { kicker: "blogg", hrefLabel: "les innlegget", verb: "lese" },
+};
 
 /** Formatted by hand rather than with toLocaleDateString, which would render
  *  differently depending on the visitor's locale for no benefit here. */
-function shortDate(iso: string | null): string {
+function shortDate(iso: string | null, lang: Lang): string {
   if (!iso) return "";
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return "";
-  return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`;
+  const day = lang === "no" ? `${d.getUTCDate()}.` : `${d.getUTCDate()}`;
+  return `${day} ${MONTHS[lang][d.getUTCMonth()]} ${d.getUTCFullYear()}`;
+}
+
+/** The API serves English post URLs. The Norwegian room links the /no/ twin. */
+function postUrl(url: string, lang: Lang): string {
+  if (!url.startsWith(site.url)) return url;
+  return `${site.url}${localePath(lang, url.slice(site.url.length))}`;
 }
 
 export type BlogPost = {
@@ -75,15 +96,15 @@ function useBlogPosts(): BlogPost[] {
   return posts;
 }
 
-function postCard(p: BlogPost): InfoCard {
+function postCard(p: BlogPost, lang: Lang): InfoCard {
   return {
-    kicker: "blog",
+    kicker: text[lang].kicker,
     title: p.title,
-    subtitle: shortDate(p.publishedAt),
+    subtitle: shortDate(p.publishedAt, lang),
     rows: [],
     body: p.summary ?? undefined,
-    href: p.url,
-    hrefLabel: "read the post",
+    href: postUrl(p.url, lang),
+    hrefLabel: text[lang].hrefLabel,
   };
 }
 
@@ -122,6 +143,7 @@ export function PrintedPosts({
   rotation?: [number, number, number];
   onOpen: (card: InfoCard) => void;
 }) {
+  const lang = useRoomLang();
   const posts = useBlogPosts();
   if (!posts.length) return null;
 
@@ -156,9 +178,9 @@ export function PrintedPosts({
         <Interactive
           key={p.url}
           label={p.title}
-          verb="read"
-          detail={shortDate(p.publishedAt)}
-          onActivate={() => onOpen(postCard(p))}
+          verb={text[lang].verb}
+          detail={shortDate(p.publishedAt, lang)}
+          onActivate={() => onOpen(postCard(p, lang))}
         >
           {(hovered) => (
             <group position={[0, yOf(i), 0]}>

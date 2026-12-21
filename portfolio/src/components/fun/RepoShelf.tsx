@@ -5,10 +5,13 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { OAK } from "@/components/materials/oak";
 import type { Surface } from "@/components/materials/surface";
-import { projectRepos, type ProjectRepo } from "@/content/repos";
+import { projectRepos as enRepos, type ProjectRepo } from "@/content/repos";
+import { projectRepos as noRepos } from "@/content/no/repos";
 import { site } from "@/content/site";
+import type { Dict, Lang } from "@/lib/i18n";
 import { FLAT } from "./flat";
 import { useProjectRepos, type ProjectFeed } from "./feed";
+import { useRoomLang } from "./lang";
 import type { InfoCard } from "./Hud";
 import { Interactive } from "./interaction";
 import { useSeen } from "./Mirror";
@@ -43,24 +46,64 @@ const LABEL_TINT = "#a49d8f";
 /** A still frame for reduced motion, and the pose before the shelf is first seen. */
 const STILL = 3;
 
-function repoCard(p: ProjectRepo, feed: ProjectFeed): InfoCard {
+const text: Dict<{
+  language: string;
+  stars: string;
+  locale: string;
+  star: string;
+  starPlural: string;
+  kicker: string;
+  onShelf: string;
+  hrefLabel: string;
+  failed: string;
+  fresh: string;
+  verb: string;
+}> = {
+  en: {
+    language: "Language",
+    stars: "Stars",
+    locale: "en",
+    star: "star",
+    starPlural: "stars",
+    kicker: "open source",
+    onShelf: "on the shelf as",
+    hrefLabel: "view on GitHub",
+    failed: "GitHub could not be reached, so live figures are left out.",
+    fresh: "Stars and language from GitHub, refreshed hourly.",
+    verb: "read",
+  },
+  no: {
+    language: "Språk",
+    stars: "Stjerner",
+    locale: "nb",
+    star: "stjerne",
+    starPlural: "stjerner",
+    kicker: "åpen kildekode",
+    onShelf: "står i hylla som",
+    hrefLabel: "se på GitHub",
+    failed: "Fikk ikke kontakt med GitHub, så tallene fra GitHub mangler.",
+    fresh: "Stjerner og språk fra GitHub, oppdatert hver time.",
+    verb: "lese om",
+  },
+};
+
+function repoCard(p: ProjectRepo, feed: ProjectFeed, lang: Lang): InfoCard {
+  const t = text[lang];
   const live = feed.byName.get(p.name.toLowerCase());
   const rows: InfoCard["rows"] = [];
-  if (live?.language) rows.push({ k: "Language", v: live.language });
+  if (live?.language) rows.push({ k: t.language, v: live.language });
   // With its unit: a bare number up to 100 renders as a level bar.
-  if (live) rows.push({ k: "Stars", v: `${live.stars.toLocaleString("en")} ${live.stars === 1 ? "star" : "stars"}` });
+  if (live) rows.push({ k: t.stars, v: `${live.stars.toLocaleString(t.locale)} ${live.stars === 1 ? t.star : t.starPlural}` });
   return {
-    kicker: "open source",
+    kicker: t.kicker,
     title: p.name,
-    subtitle: `on the shelf as ${p.object}`,
+    subtitle: `${t.onShelf} ${p.object}`,
     rows,
-    body: live?.description ?? p.about,
+    // GitHub descriptions are English: the Norwegian room shows its own text.
+    body: lang === "no" ? p.about : (live?.description ?? p.about),
     href: `https://github.com/${site.github}/${p.name}`,
-    hrefLabel: "view on GitHub",
-    note:
-      feed.state === "failed"
-        ? "GitHub could not be reached, so live figures are left out."
-        : "Stars and language from GitHub, refreshed hourly.",
+    hrefLabel: t.hrefLabel,
+    note: feed.state === "failed" ? t.failed : t.fresh,
   };
 }
 
@@ -136,7 +179,8 @@ export function RepoShelf({
   oak: Surface;
   onOpen: (card: InfoCard) => void;
 }) {
-  const repos = useMemo(() => projectRepos.slice(0, COLS * ROWS), []);
+  const lang = useRoomLang();
+  const repos = useMemo(() => (lang === "no" ? noRepos : enRepos).slice(0, COLS * ROWS), [lang]);
   const names = useMemo(() => repos.map((p) => p.name), [repos]);
   const feed = useProjectRepos();
   const { tex, geometries } = useLabels(names);
@@ -192,9 +236,9 @@ export function RepoShelf({
             <Interactive
               key={p.name}
               label={p.name}
-              verb="read"
+              verb={text[lang].verb}
               detail={p.object}
-              onActivate={() => onOpen(repoCard(p, feed))}
+              onActivate={() => onOpen(repoCard(p, feed, lang))}
             >
               {(hovered) => (
                 <group position={[colX(c), floorY(r), 0]}>

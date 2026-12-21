@@ -2,7 +2,9 @@
 
 import { Html } from "@react-three/drei";
 import { RoundedBox } from "@/components/scene/RoundedBox";
+import type { Dict } from "@/lib/i18n";
 import { TV_GLASS } from "./Furniture";
+import { RoomLangContext, useRoomLang } from "./lang";
 import type { PanelDef, PanelProps } from "./Panels";
 import {
   EXTRA_CHANNELS,
@@ -46,6 +48,11 @@ export const PORTRAIT_PX_H = 872;
  *  read from across the room, and at the glass's own ratio so it fills it. */
 export const DASH_PX_W = 1280;
 export const DASH_PX_H = Math.round((DASH_PX_W * TV_GLASS.h) / TV_GLASS.w);
+
+const text: Dict<{ title: string; channel: string; all: string }> = {
+  en: { title: "GENESIS · OBSERVABILITY", channel: "CH", all: "ALL PANELS" },
+  no: { title: "GENESIS · OVERVÅKING", channel: "KANAL", all: "ALLE PANELER" },
+};
 
 /** drei wants this expressed as distanceFactor = (metres per px) * 400. */
 export const distanceFactor = (width: number, pxW: number) =>
@@ -152,6 +159,7 @@ export function Screen({
   powered: boolean;
   mounted: boolean;
 }) {
+  const lang = useRoomLang();
   const w = width;
   const h = width * (PANEL_PX_H / PANEL_PX_W);
   return (
@@ -175,7 +183,9 @@ export function Screen({
             userSelect: "none",
           }}
         >
-          <PanelCard panel={panel} data={data} />
+          <RoomLangContext value={lang}>
+            <PanelCard panel={panel} data={data} />
+          </RoomLangContext>
         </Html>
       )}
     </group>
@@ -221,6 +231,8 @@ export function Dashboard({
   playingSnake?: boolean;
   onSnakeExit?: () => void;
 }) {
+  const lang = useRoomLang();
+  const t = text[lang];
   const h = width * (DASH_PX_H / DASH_PX_W);
 
   const COLS = 3;
@@ -264,103 +276,105 @@ export function Dashboard({
           userSelect: "none",
         }}
       >
-        <div
-          className="relative flex h-full w-full flex-col overflow-hidden font-mono"
-          style={{
-            background:
-              "linear-gradient(160deg, #0c160e 0%, #09100a 55%, #070d08 100%)",
-            border: "1px solid #202e23",
-            color: "#cfe1d2",
-            padding: `${PAD}px`,
-          }}
-        >
+        <RoomLangContext value={lang}>
           <div
-            className="flex items-center justify-between border-b pb-4"
-            style={{ borderColor: "#202e23", height: `${HEADER}px` }}
-          >
-            <span className="text-[19px] tracking-[0.3em] text-[#65a16e]">
-              GENESIS · OBSERVABILITY
-            </span>
-            <span className="text-[15px] tracking-[0.18em] text-[#465548]">
-              CH {channel + 1} · {extra ? extra.title : solo ? solo.title : "ALL PANELS"}
-            </span>
-          </div>
-
-          <div className="flex flex-1 items-center justify-center">
-            {extra ? (
-              <div className="mt-2" style={{ width: area.w, height: area.h }}>
-                {extra.id === "news" && <NewsChannel data={data} area={area} />}
-                {extra.id === "slowtv" && <SlowTvChannel area={area} />}
-                {extra.id === "dvd" && <ScreensaverChannel area={area} />}
-                {extra.id === "snake" && (
-                  <SnakeChannel area={area} playing={playingSnake} onExit={onSnakeExit} />
-                )}
-              </div>
-            ) : solo ? (
-              <div
-                key={solo.id}
-                style={{
-                  width: `${PANEL_PX_W * soloScale}px`,
-                  height: `${PANEL_PX_H * soloScale}px`,
-                }}
-              >
-                <div
-                  style={{
-                    width: `${PANEL_PX_W}px`,
-                    height: `${PANEL_PX_H}px`,
-                    transform: `scale(${soloScale})`,
-                    transformOrigin: "top left",
-                  }}
-                >
-                  <PanelCard panel={solo} data={data} />
-                </div>
-              </div>
-            ) : (
-              <div
-                className="grid"
-                style={{
-                  gridTemplateColumns: `repeat(${COLS}, ${cellW}px)`,
-                  gap: `${GAP}px`,
-                }}
-              >
-                {panels.map((panel, i) => (
-                  <div
-                    key={panel.id}
-                    style={{
-                      width: `${cellW}px`,
-                      height: `${cellH}px`,
-                      opacity: powered ? 1 : 0,
-                      transform: powered ? "translateY(0)" : "translateY(6px)",
-                      transition: `opacity 420ms ease-out ${i * 90}ms, transform 420ms ease-out ${i * 90}ms`,
-                    }}
-                  >
-                    {/* Full-size card, shrunk to the cell. transform-origin has to
-                        be top left or the scaled box drifts out of its cell. */}
-                    <div
-                      style={{
-                        width: `${PANEL_PX_W}px`,
-                        height: `${PANEL_PX_H}px`,
-                        transform: `scale(${scale})`,
-                        transformOrigin: "top left",
-                      }}
-                    >
-                      <PanelCard panel={panel} data={data} compact />
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-
-          <div
-            aria-hidden
-            className="pointer-events-none absolute inset-0"
+            className="relative flex h-full w-full flex-col overflow-hidden font-mono"
             style={{
               background:
-                "repeating-linear-gradient(0deg, rgba(255,255,255,0.02) 0px, rgba(255,255,255,0.02) 1px, transparent 1px, transparent 3px)",
+                "linear-gradient(160deg, #0c160e 0%, #09100a 55%, #070d08 100%)",
+              border: "1px solid #202e23",
+              color: "#cfe1d2",
+              padding: `${PAD}px`,
             }}
-          />
-        </div>
+          >
+            <div
+              className="flex items-center justify-between border-b pb-4"
+              style={{ borderColor: "#202e23", height: `${HEADER}px` }}
+            >
+              <span className="text-[19px] tracking-[0.3em] text-[#65a16e]">
+                {t.title}
+              </span>
+              <span className="text-[15px] tracking-[0.18em] text-[#465548]">
+                {t.channel} {channel + 1} · {extra ? extra.title : solo ? solo.title : t.all}
+              </span>
+            </div>
+
+            <div className="flex flex-1 items-center justify-center">
+              {extra ? (
+                <div className="mt-2" style={{ width: area.w, height: area.h }}>
+                  {extra.id === "news" && <NewsChannel data={data} area={area} />}
+                  {extra.id === "slowtv" && <SlowTvChannel area={area} />}
+                  {extra.id === "dvd" && <ScreensaverChannel area={area} />}
+                  {extra.id === "snake" && (
+                    <SnakeChannel area={area} playing={playingSnake} onExit={onSnakeExit} />
+                  )}
+                </div>
+              ) : solo ? (
+                <div
+                  key={solo.id}
+                  style={{
+                    width: `${PANEL_PX_W * soloScale}px`,
+                    height: `${PANEL_PX_H * soloScale}px`,
+                  }}
+                >
+                  <div
+                    style={{
+                      width: `${PANEL_PX_W}px`,
+                      height: `${PANEL_PX_H}px`,
+                      transform: `scale(${soloScale})`,
+                      transformOrigin: "top left",
+                    }}
+                  >
+                    <PanelCard panel={solo} data={data} />
+                  </div>
+                </div>
+              ) : (
+                <div
+                  className="grid"
+                  style={{
+                    gridTemplateColumns: `repeat(${COLS}, ${cellW}px)`,
+                    gap: `${GAP}px`,
+                  }}
+                >
+                  {panels.map((panel, i) => (
+                    <div
+                      key={panel.id}
+                      style={{
+                        width: `${cellW}px`,
+                        height: `${cellH}px`,
+                        opacity: powered ? 1 : 0,
+                        transform: powered ? "translateY(0)" : "translateY(6px)",
+                        transition: `opacity 420ms ease-out ${i * 90}ms, transform 420ms ease-out ${i * 90}ms`,
+                      }}
+                    >
+                      {/* Full-size card, shrunk to the cell. transform-origin has to
+                          be top left or the scaled box drifts out of its cell. */}
+                      <div
+                        style={{
+                          width: `${PANEL_PX_W}px`,
+                          height: `${PANEL_PX_H}px`,
+                          transform: `scale(${scale})`,
+                          transformOrigin: "top left",
+                        }}
+                      >
+                        <PanelCard panel={panel} data={data} compact />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div
+              aria-hidden
+              className="pointer-events-none absolute inset-0"
+              style={{
+                background:
+                  "repeating-linear-gradient(0deg, rgba(255,255,255,0.02) 0px, rgba(255,255,255,0.02) 1px, transparent 1px, transparent 3px)",
+              }}
+            />
+          </div>
+        </RoomLangContext>
       </Html>
     </group>
   );

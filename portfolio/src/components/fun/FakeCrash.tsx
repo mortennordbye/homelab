@@ -1,12 +1,17 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useRoomLang } from "./lang";
+import type { Dict, Lang } from "@/lib/i18n";
 
-const PANIC = [
+// Kernel output stays English in both languages, only the joke line changes.
+const HARDWARE: Dict<string> = { en: "your laptop", no: "din laptop" };
+
+const panic = (lang: Lang) => [
   "[  412.118204] rm[1]: removing /usr ... /bin ... /lib ... /boot",
   "[  412.118207] Kernel panic - not syncing: Attempted to kill init! exitcode=0x00000100",
   "[  412.118209] CPU: 3 PID: 1 Comm: rm Not tainted 6.12.0 #1",
-  "[  412.118211] Hardware name: your laptop",
+  `[  412.118211] Hardware name: ${HARDWARE[lang]}`,
   "[  412.118213] Call Trace:",
   "[  412.118214]  <TASK>",
   "[  412.118216]  dump_stack_lvl+0x48/0x70",
@@ -21,12 +26,16 @@ const PANIC = [
   "[  412.118240] ---[ end Kernel panic - not syncing: Attempted to kill init! ]---",
 ];
 
+const PANIC_LINES = panic("en").length;
+
 /**
  * The `rm -rf /` easter egg: the whole viewport plays dead as a kernel panic.
  * Any key or click ends it at any point, so it can never trap someone who does
  * not find it funny.
  */
 export function FakeCrash({ onDone }: { onDone: () => void }) {
+  const lang = useRoomLang();
+  const PANIC = panic(lang);
   const [reduced] = useState(
     () => window.matchMedia("(prefers-reduced-motion: reduce)").matches,
   );
@@ -34,7 +43,7 @@ export function FakeCrash({ onDone }: { onDone: () => void }) {
 
   useEffect(() => {
     const step = window.setInterval(
-      () => setShown((n) => Math.min(PANIC.length, n + 1)),
+      () => setShown((n) => Math.min(PANIC_LINES, n + 1)),
       90,
     );
     return () => window.clearInterval(step);

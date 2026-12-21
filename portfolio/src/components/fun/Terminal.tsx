@@ -4,9 +4,12 @@ import { Html } from "@react-three/drei";
 import { RoundedBox } from "@/components/scene/RoundedBox";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { site } from "@/content/site";
+import { siteNo } from "@/content/no/site";
 import { mcp } from "@/content/api";
+import { localePath, type Dict, type Lang } from "@/lib/i18n";
 import { certDaysLeft } from "./feed";
 import { Interactive } from "./interaction";
+import { useRoomLang } from "./lang";
 import type { PanelProps } from "./Panels";
 import {
   PANEL_PX_H,
@@ -32,27 +35,246 @@ const APPS_SHOWN = 12;
 
 type Line = { kind: "in" | "out" | "err" | "note"; text: string };
 
-const FORTUNES: string[][] = [
-  ["There are two hard problems: cache invalidation,", "naming things, and off-by-one errors."],
-  ["The cloud is just someone else's computer.", "This one is mine."],
-  ["A YAML file is a promise. An indent is a lie."],
-  ["Every homelab is one more node away from being finished."],
-  ["The best time to write a runbook was during the outage."],
-  ["If it hurts, do it more often. Then automate it."],
-  ["Backups are a feeling. Restores are a fact."],
-];
+const FORTUNES: Dict<string[][]> = {
+  en: [
+    ["There are two hard problems: cache invalidation,", "naming things, and off-by-one errors."],
+    ["The cloud is just someone else's computer.", "This one is mine."],
+    ["A YAML file is a promise. An indent is a lie."],
+    ["Every homelab is one more node away from being finished."],
+    ["The best time to write a runbook was during the outage."],
+    ["If it hurts, do it more often. Then automate it."],
+    ["Backups are a feeling. Restores are a fact."],
+  ],
+  no: [
+    ["Det finnes to vanskelige problemer. Cache-invalidering,", "navngiving og å bomme med én."],
+    ["Skyen er bare en annen sin datamaskin.", "Denne er min."],
+    ["En YAML-fil er et løfte. Et innrykk er en løgn."],
+    ["Hver homelab er én node unna å bli ferdig."],
+    ["Den beste tiden å skrive runbooken var under nedetiden."],
+    ["Gjør det oftere hvis det gjør vondt.", "Så automatiserer du det."],
+    ["Backup er en følelse. Gjenoppretting er et faktum."],
+  ],
+};
 
-const BANNER: Line[] = [
-  { kind: "note", text: "nordbye.it — shell" },
-  { kind: "note", text: "type `help` for commands, `exit` to step back" },
-];
+const BANNER: Dict<Line[]> = {
+  en: [
+    { kind: "note", text: "nordbye.it — shell" },
+    { kind: "note", text: "type `help` for commands, `exit` to step back" },
+  ],
+  no: [
+    { kind: "note", text: "nordbye.it · skall" },
+    { kind: "note", text: "skriv `help` for kommandoer og `exit` for å gå tilbake" },
+  ],
+};
+
+/* Program-style prefixes ("ls: x: ...") stay as a real shell prints them. Help
+   lines stay inside the 57-character budget in both languages. */
+const text: Dict<{
+  help: string[];
+  location: string;
+  heroSub: string;
+  lsSummary: (n: number) => string;
+  noDir: (what: string) => string;
+  nothing: string;
+  noCase: (arg: string) => string;
+  read: string;
+  socialHint: string;
+  notMine: (arg: string) => string;
+  opening: (what: string) => string;
+  contact: [string, string, string];
+  brand: [string, string];
+  snapshot: string;
+  stale: string;
+  unknown: string;
+  kubectlTry: string;
+  rootOnly: string;
+  more: (n: number) => string;
+  appsSummary: (n: number, synced: number, healthy: number) => string;
+  countsOnly: string;
+  noCerts: string;
+  kindTry: (kind: string) => string;
+  curlNeedsPath: string;
+  curlOnlyApi: string;
+  truncated: string;
+  requestFailed: (path: string) => string;
+  mcpHeader: (name: string) => string;
+  mcpAdd: string;
+  mcpTry: string;
+  noTool: (tool: string) => string;
+  noAnswer: string;
+  liveFrom: (url: string) => string;
+  mcpFailed: string;
+  sudo: [string, string];
+  rmRefuse: string;
+  rmRemoving: string;
+  sl: string;
+  coffee: string;
+  newBuffer: string;
+  stuck: string;
+  pretend: string;
+  microwave: string;
+  blame: string;
+  blameOnly: string;
+  hack: [string, string, string];
+  notFound: (cmd: string) => string;
+  label: string;
+  verb: string;
+  detail: string;
+  leave: string;
+  close: string;
+  pressE: string;
+  title: string;
+}> = {
+  en: {
+    help: [
+      "whoami              who you are talking to",
+      "ls [work|certs]     list case studies or certifications",
+      "cat work/<slug>     read one case study",
+      "social [name]       list social links, or open one",
+      "contact             email and phone",
+      "brand               colour, type and imagery system",
+      // Kept to 57 characters. The portrait monitor fits 60 before the
+      // second column wraps — see PORTRAIT_PX_W in Screen.tsx.
+      "curl <path>         GET an endpoint, e.g. /api/v1/profile",
+      "api                 list the public API endpoints",
+      "mcp [tool] [arg]    ask the site's MCP server",
+      "kubectl get <kind>  apps, nodes or certs from the feed",
+      "clear               clear the screen",
+      "exit                step back from the desk",
+    ],
+    location: site.location,
+    heroSub: site.hero.sub,
+    lsSummary: (n) => `${n} case studies · cat work/<slug> to read one`,
+    noDir: (what) => `ls: ${what}: no such directory (try work or certs)`,
+    nothing: "(nothing)",
+    noCase: (arg) => `cat: ${arg}: no such case study`,
+    read: "read:  ",
+    socialHint: "social <name> to open one",
+    notMine: (arg) => `social: ${arg}: not one of mine`,
+    opening: (what) => `opening ${what}`,
+    contact: ["email  ", "phone  ", "site   "],
+    brand: ["brand system — eucalyptus deepened", "colour, type, spacing, components, imagery"],
+    snapshot: "# build-time snapshot, not the cluster",
+    stale: "# stale — last publish over 15 min ago",
+    unknown: "unknown",
+    kubectlTry: "kubectl: try `kubectl get applications|nodes|certs`",
+    rootOnly: "# publisher sends the root app only",
+    more: (n) => `# ${n} more · kubectl get apps --all`,
+    appsSummary: (n, synced, healthy) => `# ${n} apps · ${synced} synced · ${healthy} healthy`,
+    countsOnly: "# the feed carries counts, not names",
+    noCerts: "kubectl: the feed reports no certificates",
+    kindTry: (kind) => `kubectl: ${kind}: try applications, nodes or certs`,
+    curlNeedsPath: "curl: needs a path, e.g. curl /api/v1/profile",
+    curlOnlyApi: "curl: only this site's /api/ paths, no proxying",
+    truncated: "… truncated",
+    requestFailed: (path) => `curl: ${path}: request failed`,
+    mcpHeader: (name) => `${name} MCP server · read-only · no key`,
+    mcpAdd: "add to claude code:",
+    mcpTry: "try:  mcp list_case_studies Terraform",
+    noTool: (tool) => `mcp: ${tool}: no such tool (type mcp to list them)`,
+    noAnswer: "no answer",
+    liveFrom: (url) => `live from ${url}`,
+    mcpFailed: "mcp: request failed",
+    sudo: ["you are not in the sudoers file.", "this incident will be reported."],
+    rmRefuse: "rm: refusing to remove things one at a time",
+    rmRemoving: "removing",
+    sl: "you meant ls. the train does not care.",
+    coffee: "HTTP 418 I'm a teapot. close enough.",
+    newBuffer: "a new buffer",
+    stuck: "# you are now stuck. :q! will not help you here.",
+    pretend: "# type `clear` and pretend this never happened",
+    microwave: "that last one was the microwave.",
+    blame: "it was me. it is always me.",
+    blameOnly: "git: this shell only does `git blame`",
+    hack: ["accessing the mainframe...", "bypassing the firewall...", "just kidding. try `curl /api/v1/profile`, it is public."],
+    notFound: (cmd) => `${cmd}: command not found — try \`help\``,
+    label: "the terminal",
+    verb: "use",
+    detail: "a shell on the public API",
+    leave: "leave the terminal",
+    close: "close",
+    pressE: "press E to use",
+    title: "SHELL",
+  },
+  no: {
+    help: [
+      "whoami              hvem du snakker med",
+      "ls [work|certs]     vis prosjekter eller sertifikater",
+      "cat work/<slug>     les ett prosjekt",
+      "social [name]       vis sosiale lenker eller åpne én",
+      "contact             e-post og telefon",
+      "brand               farger, skrift og bildebruk",
+      "curl <path>         GET et endepunkt, som /api/v1/profile",
+      "api                 vis endepunktene i det åpne API-et",
+      "mcp [tool] [arg]    spør MCP-serveren til nettstedet",
+      "kubectl get <kind>  apps, nodes eller certs fra clusteret",
+      "clear               tøm skjermen",
+      "exit                gå tilbake fra pulten",
+    ],
+    location: "Oslo, Norge",
+    heroSub: siteNo.hero.sub,
+    lsSummary: (n) => `${n} prosjekter · les ett med cat work/<slug>`,
+    noDir: (what) => `ls: ${what}: mappen finnes ikke (prøv work eller certs)`,
+    nothing: "(ingenting)",
+    noCase: (arg) => `cat: ${arg}: fant ikke prosjektet`,
+    read: "les:   ",
+    socialHint: "skriv social <navn> for å åpne én",
+    notMine: (arg) => `social: ${arg}: ikke en av mine`,
+    opening: (what) => `åpner ${what}`,
+    contact: ["e-post   ", "telefon  ", "nettsted "],
+    brand: ["designsystemet · eucalyptus deepened", "farger, skrift, avstand, komponenter og bilder"],
+    snapshot: "# øyeblikksbilde fra bygget, ikke clusteret",
+    stale: "# utdatert, siste publisering er over 15 min gammel",
+    unknown: "ukjent",
+    kubectlTry: "kubectl: prøv `kubectl get applications|nodes|certs`",
+    rootOnly: "# statusjobben sender bare root-appen",
+    more: (n) => `# ${n} til · kubectl get apps --all`,
+    appsSummary: (n, synced, healthy) => `# ${n} apper · ${synced} Synced · ${healthy} Healthy`,
+    countsOnly: "# statusen har bare antall, ikke navn",
+    noCerts: "kubectl: statusen viser ingen sertifikater",
+    kindTry: (kind) => `kubectl: ${kind}: prøv applications, nodes eller certs`,
+    curlNeedsPath: "curl: trenger en sti, for eksempel curl /api/v1/profile",
+    curlOnlyApi: "curl: bare /api/-stier på dette nettstedet, ingen proxy",
+    truncated: "… forkortet",
+    requestFailed: (path) => `curl: ${path}: forespørselen feilet`,
+    mcpHeader: (name) => `${name} MCP-server · bare lesing · ingen nøkkel`,
+    mcpAdd: "legg den til i Claude Code med",
+    mcpTry: "prøv mcp list_case_studies Terraform",
+    noTool: (tool) => `mcp: ${tool}: verktøyet finnes ikke (skriv mcp for å se alle)`,
+    noAnswer: "ikke noe svar",
+    liveFrom: (url) => `live fra ${url}`,
+    mcpFailed: "mcp: forespørselen feilet",
+    sudo: ["du står ikke i sudoers-filen.", "denne hendelsen blir rapportert."],
+    rmRefuse: "rm: nekter å slette én ting om gangen",
+    rmRemoving: "sletter",
+    sl: "du mente ls. toget bryr seg ikke.",
+    coffee: "HTTP 418 I'm a teapot. nært nok.",
+    newBuffer: "en ny buffer",
+    stuck: "# nå sitter du fast. :q! hjelper deg ikke her.",
+    pretend: "# skriv `clear` og lat som ingenting har skjedd",
+    microwave: "den siste var mikrobølgeovnen.",
+    blame: "det var meg. det er alltid meg.",
+    blameOnly: "git: dette skallet kan bare `git blame`",
+    hack: ["kobler til stormaskinen...", "går forbi brannmuren...", "bare tull. prøv `curl /api/v1/profile`, den er åpen."],
+    notFound: (cmd) => `${cmd}: fant ikke kommandoen, prøv \`help\``,
+    label: "terminalen",
+    verb: "bruke",
+    detail: "et skall mot det åpne API-et",
+    leave: "gå ut av terminalen",
+    close: "lukk",
+    pressE: "trykk E for å bruke",
+    title: "SKALL",
+  },
+};
 
 function useCommands(
   shelf: ShelfData,
   data: PanelProps,
   onOpen: (url: string) => void,
   onCrash: () => void,
+  lang: Lang = "en",
 ) {
+  const m = text[lang];
   return useCallback(
     async (raw: string): Promise<Line[]> => {
       const [cmd, ...rest] = raw.trim().split(/\s+/);
@@ -66,30 +288,15 @@ function useCommands(
           return [];
 
         case "help":
-          return out(
-            "whoami              who you are talking to",
-            "ls [work|certs]     list case studies or certifications",
-            "cat work/<slug>     read one case study",
-            "social [name]       list social links, or open one",
-            "contact             email and phone",
-            "brand               colour, type and imagery system",
-            // Kept to 57 characters. The portrait monitor fits 60 before the
-            // second column wraps — see PORTRAIT_PX_W in Screen.tsx.
-            "curl <path>         GET an endpoint, e.g. /api/v1/profile",
-            "api                 list the public API endpoints",
-            "mcp [tool] [arg]    ask the site's MCP server",
-            "kubectl get <kind>  apps, nodes or certs from the feed",
-            "clear               clear the screen",
-            "exit                step back from the desk",
-          );
+          return out(...m.help);
 
         case "whoami":
           return out(
             `${site.firstName} ${site.lastName}`,
             site.role,
-            site.location,
+            m.location,
             "",
-            site.hero.sub,
+            m.heroSub,
           );
 
         case "ls": {
@@ -100,19 +307,19 @@ function useCommands(
                 (b) => `${b.slug.padEnd(36)} ${b.period}`,
               ),
               "",
-              `${shelf.books.length} case studies · cat work/<slug> to read one`,
+              m.lsSummary(shelf.books.length),
             );
           if (what === "certs" || what === "certs/")
             return out(
               ...shelf.certs.map((c) => `${c.date.padEnd(10)} ${c.title}`),
             );
-          return err(`ls: ${what}: no such directory (try work or certs)`);
+          return err(m.noDir(what));
         }
 
         case "cat": {
           const slug = arg.replace(/^work\//, "").replace(/\/$/, "");
           const b = shelf.books.find((x) => x.slug === slug);
-          if (!b) return err(`cat: ${arg || "(nothing)"}: no such case study`);
+          if (!b) return err(m.noCase(arg || m.nothing));
           return out(
             b.title,
             `${b.client} · ${b.period}`,
@@ -120,7 +327,7 @@ function useCommands(
             b.summary,
             "",
             `stack: ${b.stack.join(", ")}`,
-            `read:  ${site.url}/work/${b.slug}`,
+            `${m.read}${site.url}${localePath(lang, `/work/${b.slug}`)}`,
           );
         }
 
@@ -129,30 +336,29 @@ function useCommands(
             return out(
               ...site.socials.map((s) => `${s.label.padEnd(10)} ${s.href}`),
               "",
-              "social <name> to open one",
+              m.socialHint,
             );
           const match = site.socials.find(
             (s) => s.label.toLowerCase() === arg.toLowerCase(),
           );
-          if (!match) return err(`social: ${arg}: not one of mine`);
+          if (!match) return err(m.notMine(arg));
           onOpen(match.href);
-          return out(`opening ${match.href}`);
+          return out(m.opening(match.href));
         }
 
         case "contact":
           return out(
-            `email  ${site.email}`,
-            `phone  ${site.phoneDisplay}`,
-            `site   ${site.url}`,
+            `${m.contact[0]}${site.email}`,
+            `${m.contact[1]}${site.phoneDisplay}`,
+            `${m.contact[2]}${site.url}`,
           );
 
         case "brand": {
           onOpen(`${site.url}/brand`);
           return out(
-            "brand system — eucalyptus deepened",
-            "colour, type, spacing, components, imagery",
+            ...m.brand,
             "",
-            "opening /brand",
+            m.opening("/brand"),
           );
         }
 
@@ -168,24 +374,24 @@ function useCommands(
           const [verb, kind] = rest.filter((r) => r !== "--all");
           const trust: Line[] =
             data.feed === "snapshot"
-              ? [{ kind: "note", text: "# build-time snapshot, not the cluster" }]
+              ? [{ kind: "note", text: m.snapshot }]
               : data.stale
-                ? [{ kind: "note", text: "# stale — last publish over 15 min ago" }]
+                ? [{ kind: "note", text: m.stale }]
                 : [];
 
           if (verb === "version") {
             const v = data.status?.versions;
             return [
               ...out(
-                `Server Version:  ${v?.kubernetes ?? "unknown"}`,
-                `Talos Version:   ${v?.talos ?? "unknown"}`,
+                `Server Version:  ${v?.kubernetes ?? m.unknown}`,
+                `Talos Version:   ${v?.talos ?? m.unknown}`,
               ),
               ...trust,
             ];
           }
 
           if (verb !== "get")
-            return err("kubectl: try `kubectl get applications|nodes|certs`");
+            return err(m.kubectlTry);
 
           // Widths chosen against PORTRAIT_PX_W's 60-character line, same as
           // the help text above.
@@ -207,7 +413,7 @@ function useCommands(
                     row("NAME", "SYNC", "HEALTH"),
                     row("genesis (root)", data.argocd.sync, data.argocd.health),
                   ),
-                  { kind: "note", text: "# publisher sends the root app only" },
+                  { kind: "note", text: m.rootOnly },
                   ...trust,
                 ];
               const shown = all ? apps : apps.slice(0, APPS_SHOWN);
@@ -219,9 +425,9 @@ function useCommands(
                   ...shown.map((a) => row(a.name, a.sync, a.health)),
                 ),
                 ...(shown.length < apps.length
-                  ? [{ kind: "note", text: `# ${apps.length - shown.length} more · kubectl get apps --all` } as Line]
+                  ? [{ kind: "note", text: m.more(apps.length - shown.length) } as Line]
                   : []),
-                { kind: "note", text: `# ${apps.length} apps · ${synced} synced · ${healthy} healthy` },
+                { kind: "note", text: m.appsSummary(apps.length, synced, healthy) },
                 ...trust,
               ];
             }
@@ -231,7 +437,7 @@ function useCommands(
             case "no":
               return [
                 ...out(`${data.nodes.ready}/${data.nodes.total} Ready`),
-                { kind: "note", text: "# the feed carries counts, not names" },
+                { kind: "note", text: m.countsOnly },
                 ...trust,
               ];
 
@@ -246,7 +452,7 @@ function useCommands(
                 // list is one of the optional additions.
                 const days = certDaysLeft(data.status?.cert?.notAfter);
                 if (days === null)
-                  return err("kubectl: the feed reports no certificates");
+                  return err(m.noCerts);
                 const host = site.url.replace(/^https?:\/\//, "");
                 return [...out(head, `${host.padEnd(24)}${days}d`), ...trust];
               }
@@ -260,24 +466,22 @@ function useCommands(
             }
 
             default:
-              return err(
-                `kubectl: ${kind || "(nothing)"}: try applications, nodes or certs`,
-              );
+              return err(m.kindTry(kind || m.nothing));
           }
         }
 
         case "api":
         case "curl": {
           const path = cmd === "api" ? "/api/v1" : arg;
-          if (!path) return err("curl: needs a path, e.g. curl /api/v1/profile");
+          if (!path) return err(m.curlNeedsPath);
           if (!path.startsWith("/api/"))
-            return err("curl: only this site's /api/ paths, no proxying");
+            return err(m.curlOnlyApi);
           try {
             const res = await fetch(path, { cache: "no-store" });
-            const text = await res.text();
-            let body = text;
+            const raw = await res.text();
+            let body = raw;
             try {
-              body = JSON.stringify(JSON.parse(text), null, 2);
+              body = JSON.stringify(JSON.parse(raw), null, 2);
             } catch {
               /* not JSON: print as-is */
             }
@@ -289,11 +493,11 @@ function useCommands(
                 (text) => ({ kind: "out", text }) as Line,
               ),
               ...(body.split("\n").length > 40
-                ? [{ kind: "note", text: "… truncated" } as Line]
+                ? [{ kind: "note", text: m.truncated } as Line]
                 : []),
             ];
           } catch {
-            return err(`curl: ${path}: request failed`);
+            return err(m.requestFailed(path));
           }
         }
 
@@ -301,19 +505,19 @@ function useCommands(
         case "mcp": {
           if (!arg)
             return out(
-              `${mcp.name} MCP server · read-only · no key`,
+              m.mcpHeader(mcp.name),
               mcp.url,
               "",
               ...mcp.tools.map((t) => `${t.name.padEnd(18)} ${t.short}`),
               "",
-              "add to claude code:",
+              m.mcpAdd,
               `  claude mcp add --transport http ${mcp.name} \\`,
               `    ${mcp.url}`,
-              "try:  mcp list_case_studies Terraform",
+              m.mcpTry,
             );
           const [tool, ...words] = rest;
           if (!mcp.tools.some((t) => t.name === tool))
-            return err(`mcp: ${tool}: no such tool (type mcp to list them)`);
+            return err(m.noTool(tool));
           const value = words.join(" ");
           const keys: Record<string, string> = { list_case_studies: "stack", get_case_study: "slug", search_blog: "query" };
           const key = keys[tool];
@@ -325,16 +529,16 @@ function useCommands(
               body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: tool, arguments: args } }),
             });
             const body = await res.json();
-            const text: string = body.result?.content?.[0]?.text ?? body.error?.message ?? "no answer";
-            const lines = text.split("\n");
+            const answer: string = body.result?.content?.[0]?.text ?? body.error?.message ?? m.noAnswer;
+            const lines = answer.split("\n");
             return [
               { kind: "note", text: `→ tools/call ${tool} ${JSON.stringify(args)}` },
               ...lines.slice(0, 40).map((t) => ({ kind: "out", text: t }) as Line),
-              ...(lines.length > 40 ? [{ kind: "note", text: "… truncated" } as Line] : []),
-              { kind: "note", text: `live from ${mcp.url}` },
+              ...(lines.length > 40 ? [{ kind: "note", text: m.truncated } as Line] : []),
+              { kind: "note", text: m.liveFrom(mcp.url) },
             ];
           } catch {
-            return err("mcp: request failed");
+            return err(m.mcpFailed);
           }
         }
 
@@ -342,19 +546,19 @@ function useCommands(
            57-character budget of the help text above. */
         case "sudo":
           return [
-            ...err("you are not in the sudoers file."),
-            ...err("this incident will be reported."),
+            ...err(m.sudo[0]),
+            ...err(m.sudo[1]),
           ];
 
         case "rm":
           if (!/-\w*r\w*f|-\w*f\w*r/.test(arg) || !arg.includes("/"))
-            return err("rm: refusing to remove things one at a time");
+            return err(m.rmRefuse);
           // Long enough for the removal lines to land before the screen dies.
           window.setTimeout(onCrash, 450);
           return [
-            ...err("rm: removing /etc ..."),
-            ...err("rm: removing /home ..."),
-            ...err("rm: removing /var/lib/etcd ..."),
+            ...err(`rm: ${m.rmRemoving} /etc ...`),
+            ...err(`rm: ${m.rmRemoving} /home ...`),
+            ...err(`rm: ${m.rmRemoving} /var/lib/etcd ...`),
           ];
 
         case "sl":
@@ -370,11 +574,11 @@ function useCommands(
             " |/-=|___|=    ||    ||    ||    |_____/~\\___/",
             "  \\_/      \\O=====O=====O=====O_/      \\_/",
             "",
-            "you meant ls. the train does not care.",
+            m.sl,
           );
 
         case "fortune":
-          return out(...FORTUNES[Math.floor(Math.random() * FORTUNES.length)]);
+          return out(...FORTUNES[lang][Math.floor(Math.random() * FORTUNES[lang].length)]);
 
         case "coffee":
           return out(
@@ -385,16 +589,16 @@ function useCommands(
             "  \\      /",
             "   `----'",
             "",
-            "HTTP 418 I'm a teapot. close enough.",
+            m.coffee,
           );
 
         case "vi":
         case "vim":
         case "nano":
           return [
-            ...out(`${cmd}: opening ${arg || "a new buffer"}`),
-            { kind: "note", text: "# you are now stuck. :q! will not help you here." },
-            { kind: "note", text: "# type `clear` and pretend this never happened" },
+            ...out(`${cmd}: ${m.opening(arg || m.newBuffer)}`),
+            { kind: "note", text: m.stuck },
+            { kind: "note", text: m.pretend },
           ];
 
         case "ping":
@@ -404,27 +608,22 @@ function useCommands(
             "64 bytes: icmp_seq=1 ttl=64 time=0.3 ms",
             "64 bytes: icmp_seq=2 ttl=64 time=9001 ms",
             "",
-            "that last one was the microwave.",
+            m.microwave,
           );
 
         case "git":
           if (rest[0] === "blame")
-            return out("it was me. it is always me.");
-          return err("git: this shell only does `git blame`");
+            return out(m.blame);
+          return err(m.blameOnly);
 
         case "hack":
-          return out(
-            "accessing the mainframe...",
-            "bypassing the firewall...",
-            "",
-            "just kidding. try `curl /api/v1/profile`, it is public.",
-          );
+          return out(m.hack[0], m.hack[1], "", m.hack[2]);
 
         default:
-          return err(`${cmd}: command not found — try \`help\``);
+          return err(m.notFound(cmd));
       }
     },
-    [shelf, data, onOpen, onCrash],
+    [shelf, data, onOpen, onCrash, lang, m],
   );
 }
 
@@ -473,7 +672,9 @@ export function TerminalScreen({
   onCrash: () => void;
   portrait?: boolean;
 }) {
-  const [lines, setLines] = useState<Line[]>(BANNER);
+  const lang = useRoomLang();
+  const t = text[lang];
+  const [lines, setLines] = useState<Line[]>(BANNER[lang]);
   const [value, setValue] = useState("");
   const [busy, setBusy] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -482,7 +683,7 @@ export function TerminalScreen({
   const openUrl = useCallback((url: string) => {
     window.open(url, "_blank", "noopener,noreferrer");
   }, []);
-  const run = useCommands(shelf, data, openUrl, onCrash);
+  const run = useCommands(shelf, data, openUrl, onCrash, lang);
 
   useEffect(() => {
     const el = scrollRef.current;
@@ -493,7 +694,7 @@ export function TerminalScreen({
     const raw = value;
     setValue("");
     if (raw.trim() === "clear") {
-      setLines(BANNER);
+      setLines(BANNER[lang]);
       return;
     }
     if (raw.trim() === "exit") {
@@ -506,7 +707,7 @@ export function TerminalScreen({
     const result = await run(raw);
     setBusy(false);
     setLines((l) => [...l, ...result]);
-  }, [value, run, onExit]);
+  }, [value, run, onExit, lang]);
 
   const pxW = portrait ? PORTRAIT_PX_W : PANEL_PX_W;
   const pxH = portrait ? PORTRAIT_PX_H : PANEL_PX_H;
@@ -533,9 +734,9 @@ export function TerminalScreen({
           locked pointer swallows keystrokes the room needs for movement. */}
       {!active && (
         <Interactive
-          label="the terminal"
-          verb="use"
-          detail="a shell on the public API"
+          label={t.label}
+          verb={t.verb}
+          detail={t.detail}
           onActivate={onActivate}
         >
           <mesh position={[0, 0, 0.01]} visible={false}>
@@ -580,7 +781,7 @@ export function TerminalScreen({
               className="text-[12px] tracking-[0.22em]"
               style={{ color: ACCENT }}
             >
-              SHELL
+              {t.title}
             </span>
             {/* A real target, not just the `esc` hint this used to be. Touch
                 visitors have no Esc key, and entering the terminal pauses the
@@ -591,7 +792,7 @@ export function TerminalScreen({
             {active ? (
               <button
                 type="button"
-                aria-label="leave the terminal"
+                aria-label={t.leave}
                 onClick={(e) => {
                   e.stopPropagation();
                   onExit();
@@ -599,11 +800,11 @@ export function TerminalScreen({
                 className="focus-ring border px-2 py-0.5 text-[10px] tracking-[0.14em] transition-colors"
                 style={{ borderColor: `${ACCENT}3d`, color: ACCENT }}
               >
-                close
+                {t.close}
               </button>
             ) : (
               <span className="text-[10px] tracking-[0.14em] text-[#3f4d5c]">
-                press E to use
+                {t.pressE}
               </span>
             )}
           </div>
@@ -649,7 +850,7 @@ export function TerminalScreen({
               autoComplete="off"
               className="flex-1 bg-transparent outline-none"
               style={{ color: "#e8f2fb", fontSize: "13px" }}
-              placeholder={active ? "" : "press E to use"}
+              placeholder={active ? "" : t.pressE}
             />
           </form>
 

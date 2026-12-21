@@ -4,17 +4,74 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Kbd } from "@/components/primitives/Kbd";
 import { LoadingJoke, RoomBackdrop } from "./RoomLoading";
+import { useRoomLang } from "./lang";
+import { localePath, type Dict } from "@/lib/i18n";
 
-const CONTROLS: { keys: string[]; action: string }[] = [
-  { keys: ["W", "A", "S", "D"], action: "walk" },
-  { keys: ["↑", "←", "↓", "→"], action: "the arrow keys walk too" },
-  { keys: ["mouse"], action: "look around" },
-  { keys: ["shift"], action: "run" },
-  { keys: ["C"], action: "crouch" },
-  { keys: ["space"], action: "jump" },
-  { keys: ["E"], action: "open what the dot is on, or sit down" },
-  { keys: ["esc"], action: "close, or free the cursor" },
-];
+const CONTROLS: Dict<{ keys: string[]; action: string }[]> = {
+  en: [
+    { keys: ["W", "A", "S", "D"], action: "walk" },
+    { keys: ["↑", "←", "↓", "→"], action: "the arrow keys walk too" },
+    { keys: ["mouse"], action: "look around" },
+    { keys: ["shift"], action: "run" },
+    { keys: ["C"], action: "crouch" },
+    { keys: ["space"], action: "jump" },
+    { keys: ["E"], action: "open what the dot is on, or sit down" },
+    { keys: ["esc"], action: "close, or free the cursor" },
+  ],
+  no: [
+    { keys: ["W", "A", "S", "D"], action: "gå" },
+    { keys: ["↑", "←", "↓", "→"], action: "piltastene fungerer også" },
+    { keys: ["mus"], action: "se deg rundt" },
+    { keys: ["shift"], action: "løpe" },
+    { keys: ["C"], action: "huke deg" },
+    { keys: ["mellomrom"], action: "hoppe" },
+    { keys: ["E"], action: "åpne det prikken peker på, eller sette deg" },
+    { keys: ["esc"], action: "lukke, eller slippe markøren" },
+  ],
+};
+
+const text: Dict<{
+  dialog: string;
+  eyebrow: string;
+  heading: string;
+  intro: string;
+  controls: string;
+  lookFor: string;
+  pins: string;
+  eggs: string;
+  enter: string;
+  site: string;
+  loading: string;
+}> = {
+  en: {
+    dialog: "About the room",
+    eyebrow: "nordbye.it · the room",
+    heading: "A walkable version of this portfolio.",
+    intro:
+      "Everything on the site also lives somewhere in this flat, from the case studies and certificates to the CV and the homelab behind it all. Walk around and open whatever catches your eye.",
+    controls: "controls",
+    lookFor: "what to look for",
+    pins: "Everything with portfolio content in it, from case studies and certificates to the CV and the homelab, has a brass pin floating over it. Walk up and press E.",
+    eggs: "The rest of the flat is not just set dressing either. Look around and you might find a few easter eggs.",
+    enter: "click or press any key to enter",
+    site: "go to the site instead",
+    loading: "loading the room",
+  },
+  no: {
+    dialog: "Om rommet",
+    eyebrow: "nordbye.it · rommet",
+    heading: "Nettsiden som et rom du kan gå rundt i.",
+    intro:
+      "Alt på nettsiden finnes også et sted i denne leiligheten, fra prosjektene og sertifikatene til CV-en og homelaben bak det hele. Gå rundt og åpne det du blir nysgjerrig på.",
+    controls: "kontroller",
+    lookFor: "se etter dette",
+    pins: "Alt som har innhold fra nettsiden, fra prosjekter og sertifikater til CV-en og homelaben, har en messingnål som svever over seg. Gå bort til den og trykk E.",
+    eggs: "Resten av leiligheten er heller ikke bare kulisser. Ser du deg rundt, finner du kanskje noen påskeegg.",
+    enter: "klikk eller trykk på en tast for å gå inn",
+    site: "gå til nettsiden i stedet",
+    loading: "laster rommet",
+  },
+};
 
 /** Keys that must not enter the room: modifiers on their own, focus movement,
  *  and Escape, which everywhere else in the room means back. */
@@ -39,6 +96,8 @@ export function RoomIntro({
 }) {
   /* Unmounted after the fade for the reason RoomLoading is: a full-viewport
      image at opacity 0 is still a compositing layer over the canvas. */
+  const lang = useRoomLang();
+  const t = text[lang];
   const [gone, setGone] = useState(false);
   useEffect(() => {
     if (!entered) return;
@@ -67,7 +126,7 @@ export function RoomIntro({
     <div
       role="dialog"
       aria-modal="true"
-      aria-label="About the room"
+      aria-label={t.dialog}
       className={`fixed inset-0 z-[120] overflow-y-auto overflow-x-hidden bg-bg transition-opacity duration-700 ${
         entered ? "pointer-events-none" : ready ? "cursor-pointer" : ""
       }`}
@@ -98,14 +157,12 @@ export function RoomIntro({
 
           {ready ? (
             <div className="relative">
-              <p className="eyebrow mb-5 text-[0.65rem] text-snow/35">nordbye.it · the room</p>
+              <p className="eyebrow mb-5 text-[0.65rem] text-snow/35">{t.eyebrow}</p>
               <h1 className="font-mono text-xl leading-snug text-fg">
-                A walkable version of this portfolio.
+                {t.heading}
               </h1>
               <p className="mt-4 max-w-[54ch] text-[15px] leading-relaxed text-snow/70">
-                Everything on the site also lives somewhere in this flat, from the case studies and
-                certificates to the CV and the homelab behind it all. Walk around and open whatever
-                catches your eye.
+                {t.intro}
               </p>
 
               <span
@@ -116,9 +173,9 @@ export function RoomIntro({
 
               <div className="mt-7 grid gap-8 sm:grid-cols-[auto_1fr] sm:gap-12">
                 <section>
-                  <p className="eyebrow mb-3 text-[0.6rem] text-snow/35">controls</p>
+                  <p className="eyebrow mb-3 text-[0.6rem] text-snow/35">{t.controls}</p>
                   <ul className="space-y-2.5">
-                    {CONTROLS.map((c) => (
+                    {CONTROLS[lang].map((c) => (
                       <li key={c.action} className="flex items-center gap-3">
                         <span className="flex gap-1">
                           {c.keys.map((k) => (
@@ -132,7 +189,7 @@ export function RoomIntro({
                 </section>
 
                 <section>
-                  <p className="eyebrow mb-3 text-[0.6rem] text-snow/35">what to look for</p>
+                  <p className="eyebrow mb-3 text-[0.6rem] text-snow/35">{t.lookFor}</p>
                   <div className="flex gap-4">
                     {/* The in-room Marker drawn flat: brass ball over a cone, tip down. */}
                     <svg aria-hidden viewBox="0 0 20 34" className="mt-0.5 h-9 w-5 shrink-0">
@@ -141,13 +198,10 @@ export function RoomIntro({
                     </svg>
                     <div className="space-y-3 text-[13px] leading-5 text-snow/60">
                       <p>
-                        Everything with portfolio content in it, from case studies and certificates
-                        to the CV and the homelab, has a brass pin floating over it. Walk up and
-                        press E.
+                        {t.pins}
                       </p>
                       <p>
-                        The rest of the flat is not just set dressing either. Look around and you
-                        might find a few easter eggs.
+                        {t.eggs}
                       </p>
                     </div>
                   </div>
@@ -156,19 +210,19 @@ export function RoomIntro({
 
               <div className="mt-10 flex flex-wrap items-center gap-x-6 gap-y-4">
                 <button type="button" className="focus-ring font-mono text-xs text-fg">
-                  click or press any key to enter
+                  {t.enter}
                 </button>
                 <Link
-                  href="/"
+                  href={localePath(lang, "/")}
                   className="focus-ring font-mono text-xs text-fg-3 underline-offset-4 transition-colors hover:text-fg hover:underline"
                 >
-                  go to the site instead
+                  {t.site}
                 </Link>
               </div>
             </div>
           ) : (
             <div className="relative flex flex-col items-center">
-              <p className="eyebrow mb-6 text-center text-[0.65rem] text-fg-3">nordbye.it · the room</p>
+              <p className="eyebrow mb-6 text-center text-[0.65rem] text-fg-3">{t.eyebrow}</p>
               <div className="h-[3px] w-[260px] overflow-hidden rounded-full bg-fg/10">
                 <div
                   className="h-full rounded-full bg-accent transition-[width] duration-300 ease-out"
@@ -176,14 +230,14 @@ export function RoomIntro({
                 />
               </div>
               <p className="mt-4 text-center font-mono text-[11px] tabular-nums text-fg-3">
-                loading the room · {Math.round(progress)}%
+                {t.loading} · {Math.round(progress)}%
               </p>
               <LoadingJoke />
               <Link
-                href="/"
+                href={localePath(lang, "/")}
                 className="focus-ring mt-10 font-mono text-xs text-fg-3 underline-offset-4 transition-colors hover:text-fg hover:underline"
               >
-                go to the site instead
+                {t.site}
               </Link>
             </div>
           )}

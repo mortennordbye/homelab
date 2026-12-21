@@ -9,7 +9,9 @@
 import dynamic from "next/dynamic";
 import type { CareerData, ShelfData } from "@/components/fun/shelf";
 import type { SourceExcerpt } from "@/lib/source-excerpt";
+import type { Lang } from "@/lib/i18n";
 import { RoomLoading } from "@/components/fun/RoomLoading";
+import { RoomLangContext } from "@/components/fun/lang";
 
 const FunRoom = dynamic(() => import("@/components/fun/FunRoom"), {
   ssr: false,
@@ -19,13 +21,20 @@ const FunRoom = dynamic(() => import("@/components/fun/FunRoom"), {
 });
 
 export default function FunRoomClient({
+  lang,
   shelf,
   career,
   source,
 }: {
+  lang: Lang;
   shelf: ShelfData;
   career: CareerData;
   source: SourceExcerpt;
 }) {
-  return <FunRoom shelf={shelf} career={career} source={source} />;
+  // The provider also covers the loading screen, which renders in FunRoom's place.
+  return (
+    <RoomLangContext value={lang}>
+      <FunRoom shelf={shelf} career={career} source={source} />
+    </RoomLangContext>
+  );
 }

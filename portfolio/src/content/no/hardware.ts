@@ -1,10 +1,9 @@
-import type { Device, DeviceId } from "../hardware";
+import { HOUSE as enHouse, type Device, type DeviceId } from "../hardware";
 import type { Lang } from "@/lib/i18n";
 
 /**
  * Norwegian text for the devices in ../hardware.ts. Model names, numbers and
- * host names stay in the English data; only the prose is here. The /fun room
- * reads the English data directly and stays English.
+ * host names stay in the English data; only the prose is here.
  */
 type DeviceText = Pick<Device, "label" | "role" | "tag">;
 
@@ -119,3 +118,47 @@ export function localDevice(device: Device, lang: Lang): Device {
     facts: device.facts.map(([k, v]) => [factKey[k as FactKey] ?? k, factValue[v] ?? v]),
   };
 }
+
+/** Norwegian twin of HOUSE, for the /fun room. Model names stay. */
+export const HOUSE: typeof enHouse = {
+  flexMini: {
+    model: enHouse.flexMini.model,
+    tag: "Administrert switch",
+    facts: [["type", "Administrert switch"], ["overvåket", "Nei"]],
+  },
+  bleProxy: {
+    model: enHouse.bleProxy.model,
+    tag: "Bluetooth-proxy",
+    facts: [["type", "Bluetooth-proxy"], ["formål", "Lengre rekkevidde for Bluetooth"]],
+  },
+  camera: {
+    model: enHouse.camera.model,
+    tag: "Overvåkingskamera",
+    facts: [["type", "Overvåkingskamera"], ["formål", "Kameraovervåking innendørs"]],
+  },
+  voice: {
+    model: enHouse.voice.model,
+    tag: "Talesatellitt",
+    facts: [["type", "Talesatellitt"], ["formål", "Talestyring (ESPHome, Wi-Fi)"]],
+  },
+  climate: {
+    model: enHouse.climate.model,
+    tag: "Zigbee-sensor for inneklima",
+    facts: [["type", "Zigbee-sensor for inneklima"], ["formål", "Temperatur og luftfuktighet innendørs (ZHA)"]],
+  },
+  vibration: {
+    model: enHouse.vibration.model,
+    tag: "Zigbee-sensor for vibrasjon",
+    facts: [["type", "Zigbee-sensor for vibrasjon"], ["formål", "Registrerer vibrasjon og helning (ZHA)"]],
+  },
+  contact: {
+    model: enHouse.contact.model,
+    tag: "Zigbee-sensor for dør og vindu",
+    facts: [["type", "Zigbee-sensor for dør og vindu"], ["formål", "Viser om dør og vindu er åpne eller lukket (ZHA)"]],
+  },
+  leak: {
+    model: enHouse.leak.model,
+    tag: "Zigbee-sensor for vannlekkasje",
+    facts: [["type", "Zigbee-sensor for vannlekkasje"], ["formål", "Varsler om vannlekkasje (ZHA)"]],
+  },
+};
