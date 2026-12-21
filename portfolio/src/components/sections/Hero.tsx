@@ -10,12 +10,13 @@ import { createPortal } from "react-dom";
 import { site } from "@/content/site";
 import { InlineGlobe } from "@/components/InlineGlobe";
 import { Tag } from "@/components/primitives/Tag";
+import { HeroBlogStack, type HeroPost } from "@/components/sections/HeroBlogStack";
 
 /** How long the monitor takes to swallow the viewport before the route changes.
  *  Long enough to read as a move, short enough that it is not a wait. */
 const ENTER_MS = 620;
 
-export function Hero() {
+export function Hero({ posts, postCount }: { posts: HeroPost[]; postCount: number }) {
   const reduce = useReducedMotion();
   const router = useRouter();
   const screenRef = useRef<HTMLSpanElement>(null);
@@ -111,11 +112,11 @@ export function Hero() {
               crawl budget. The scene itself is only paid for once someone
               walks in. The badge says 3D, not LIVE — the picture is a poster
               and should not claim to be a feed. */}
-          <div className="mt-10 flex flex-wrap items-center gap-x-5 gap-y-4">
+          <div className="mt-10 flex flex-wrap items-start gap-x-10 gap-y-8">
             <Link
               href="/fun"
               onClick={enterRoom}
-              className="room-feed focus-ring group inline-flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:gap-4"
+              className="room-feed focus-ring group inline-flex w-full max-w-[300px] flex-col items-start gap-3.5 sm:w-[268px]"
             >
               <span ref={screenRef} className="relative block aspect-video w-full max-w-[300px] shrink-0 overflow-hidden rounded-[2px] border-t border-l border-r border-b border-t-[color:var(--lit-edge)] border-l-[color:var(--lit-edge-soft)] border-r-[color:var(--dark-edge)] border-b-[color:var(--dark-edge)] bg-black shadow-[var(--cast)] transition-[border-color,box-shadow] duration-500 group-hover:border-accent/65 group-hover:shadow-[0_22px_60px_-26px_rgba(var(--accent-rgb),0.55)] sm:w-[268px]">
                 <Image
@@ -162,9 +163,8 @@ export function Hero() {
                 </span>
               </span>
             </Link>
-            <p className="max-w-[24ch] text-sm text-fg-3">
-              The same work, as a place you can move around in.
-            </p>
+            {/* The blog sits beside the room so a first-screen visitor finds it. */}
+            <HeroBlogStack posts={posts} count={postCount} />
           </div>
         </div>
 
