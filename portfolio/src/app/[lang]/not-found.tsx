@@ -43,7 +43,7 @@ export default function NotFound() {
           {t.body}
         </p>
         <p className="mt-5 truncate border-b border-[color:var(--paper-ink-3)] pb-1 font-mono text-[0.68rem] text-[color:var(--paper-ink-3)]">
-          {t.requested}: {pathname}
+          {t.requested} · {pathname}
         </p>
         <Link
           href={lang === "no" ? "/no/" : "/"}

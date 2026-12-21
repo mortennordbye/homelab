@@ -217,6 +217,7 @@ function Certifications({ lang }: { lang: Lang }) {
             {c.date}
           </p>
           <h5
+            lang="en"
             className="font-display text-[1.02rem] font-semibold tracking-[-0.005em]"
             style={{ fontVariationSettings: '"opsz" 18' }}
           >

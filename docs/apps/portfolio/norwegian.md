@@ -29,6 +29,9 @@ Adapt, do not translate. The text must read as if a Norwegian wrote it.
 - Write "jeg" with a verb, never drop the subject, avoid noun style ("etablering av"). Write
   "vi" when a team did the work. Proof, not adjectives: no "brenner for", "lidenskap",
   "levere verdi", "spennende".
+- No colons or semicolons in the site text, Norwegian or English. Rewrite with two sentences
+  or a linking word: "med", "som" or "blant annet" in Norwegian, "with", "such as" or
+  "including" in English.
 - No comma before "og" in a list. A comma between two main clauses that each have a subject.
 - Hyphen when an English name forms a compound: Kubernetes-cluster, Terraform-modul. Never
   write the parts apart (særskriving).

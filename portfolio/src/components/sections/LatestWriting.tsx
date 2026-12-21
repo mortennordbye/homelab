@@ -20,7 +20,7 @@ const text: Dict<{ heading: string; description: string; cta: string }> = {
   no: {
     heading: "Blogg.",
     description:
-      "Lengre tekster om drift av skyinfrastruktur: migreringer, postmortems og en og annen bastant mening.",
+      "Lengre tekster om drift av skyinfrastruktur, blant annet migreringer, postmortems og en og annen bastant mening.",
     cta: "Les bloggen",
   },
 };
