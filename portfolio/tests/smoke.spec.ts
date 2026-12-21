@@ -29,6 +29,8 @@ const pages = [
   { path: "/services/platform-engineering/", heading: /Platform Engineering/ },
   { path: "/no/", heading: /i Oslo/ },
   { path: "/no/services/platform-engineering/", heading: /Platform engineering/ },
+  { path: "/no/work/k8s-homelab/", heading: /Kubernetes i homelaben/ },
+  { path: "/no/infrastructure/", heading: /Maskineriet bak siden/ },
   { path: "/blog/", heading: /Notes from the platform/ },
   { path: "/blog/cilium-network-policy-rollout/", heading: /Rolling Out Cilium Network Policies/ },
 ];
@@ -60,7 +62,15 @@ for (const { path, lang, other } of [
 
 // Site copy joins clauses with a full stop or a linking word, never ":" or ";".
 // Code and names (certificates, post titles, marked lang="en") keep theirs.
-for (const path of ["/", "/services/platform-engineering/", "/no/", "/no/services/platform-engineering/"]) {
+for (const path of [
+  "/",
+  "/services/platform-engineering/",
+  "/no/",
+  "/no/services/platform-engineering/",
+  "/no/work/k8s-homelab/",
+  "/no/work/betting-platform-cloud-migration/",
+  "/no/infrastructure/",
+]) {
   test(`${path} has no colons or semicolons in its text`, async ({ page }) => {
     await page.goto(path);
     const text = await page.evaluate(() => {

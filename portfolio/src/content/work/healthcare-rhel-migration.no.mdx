@@ -24,4 +24,27 @@ featured: true
 order: 3
 ---
 
-{/* Norwegian body: step 2 */}
+## Utgangspunktet
+
+En pasientrettet applikasjon kjørte på RHEL7. Den hadde passert levetiden sin og var nær ved å miste support fra leverandøren. Kunden trengte applikasjonen på RHEL9, med bedre logging, en strammere sikkerhetsperimeter og automatisering som var god nok til at neste migrering ikke ville ta like lang tid. Applikasjonen var integrert med Norsk Helsenett (NHN, det regulerte helsenettet med strenge krav til peering og etterlevelse) for utveksling av kliniske data. Det gjorde etterlevelse til en aktiv avhengighet i migreringen.
+
+Det absolutte kravet var null nedetid. Pasienter er avhengige av tjenesten.
+
+## Det jeg gjorde
+
+Jeg ledet migreringen fra start til slutt.
+
+- Kartlegging først. Jeg kartla test- og produksjonsmiljøene og noterte hvor dokumentasjonen ikke stemte med systemene slik de faktisk var.
+- Automatisering deretter. Jeg skrev Ansible-roller som satte opp de nye RHEL9-serverne, både applikasjonsservere og PostgreSQL, ved siden av den eksisterende infrastrukturen og ikke oppå den.
+- Overgangen til slutt. Trafikken ble først flyttet når det parallelle miljøet var tydelig likeverdig.
+
+Noen støttefunksjoner ble bygget på nytt som en del av den samme flyttingen.
+
+- Filebeat ble konfigurert på nytt for å sende videre til et nytt Logstash-lag for sentral logganalyse.
+- Reglene i F5 WAF ble standardisert og lagt under versjonskontroll.
+- SIEM-integrasjon med Mnemonic for korrelasjon av sikkerhetshendelser.
+- Tilgangen via jumphost ble erstattet med en kontrollert og sporbar vei inn.
+
+## Hvorfor det var viktig
+
+Infrastruktur i helsesektoren har en annen kostnadskurve enn det meste. Nedetid her måles ikke i tapte inntekter, men i pasienter som venter. Når denne migreringen blir gjort riktig, blir også den neste billigere, raskere og mindre stressende for alle som er involvert.

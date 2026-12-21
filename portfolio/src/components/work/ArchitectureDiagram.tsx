@@ -10,10 +10,22 @@ import type {
   ArchNode,
   Architecture,
 } from "@/content/schemas";
+import type { Dict, Lang } from "@/lib/i18n";
 
+const text: Dict<{ diagram: string; open: (label: string) => string }> = {
+  en: {
+    diagram: "Architecture diagram",
+    open: (label) => `${label} — open details`,
+  },
+  no: {
+    diagram: "Arkitekturdiagram",
+    open: (label) => `${label}, åpne detaljer`,
+  },
+};
 
 type Props = {
   arch: Architecture;
+  lang?: Lang;
   selectedId: string | null;
   hoveredId: string | null;
   onHover: (id: string | null) => void;
@@ -22,6 +34,7 @@ type Props = {
 
 export function ArchitectureDiagram({
   arch,
+  lang = "en",
   selectedId,
   hoveredId,
   onHover,
@@ -105,7 +118,7 @@ export function ArchitectureDiagram({
         viewBox={`0 0 ${arch.viewBox.w} ${arch.viewBox.h}`}
         className="block w-full h-auto"
         role="img"
-        aria-label="Architecture diagram"
+        aria-label={text[lang].diagram}
       >
         <defs>
           <marker
@@ -222,6 +235,7 @@ export function ArchitectureDiagram({
           <NodeShape
             key={n.id}
             node={n}
+            lang={lang}
             index={i}
             isSelected={selectedId === n.id}
             isHovered={hoveredId === n.id}
@@ -237,6 +251,7 @@ export function ArchitectureDiagram({
 
 function NodeShape({
   node,
+  lang,
   index,
   isSelected,
   isHovered,
@@ -245,6 +260,7 @@ function NodeShape({
   onSelect,
 }: {
   node: ArchNode;
+  lang: Lang;
   index: number;
   isSelected: boolean;
   isHovered: boolean;
@@ -270,7 +286,7 @@ function NodeShape({
      the label 13px serif), so narrow boxes can give something up rather than
      overlap: first the eyebrow, then the icon. */
   const room = w - (iconX + ICON + 6) - 8;
-  const kindFits = kindLabel(node.kind).length * 8.6 <= room;
+  const kindFits = kindLabel(node.kind, lang).length * 8.6 <= room;
   const labelFits = node.label.length * 6.6 <= room;
   const logo = labelFits ? logoFor(node.label) : null;
   const Generic = labelFits && !logo ? brandOf(node.label)?.Icon : undefined;
@@ -292,7 +308,7 @@ function NodeShape({
         className="arch-node"
         tabIndex={hasDetail ? 0 : -1}
         role={hasDetail ? "button" : undefined}
-        aria-label={hasDetail ? `${node.label} — open details` : node.label}
+        aria-label={hasDetail ? text[lang].open(node.label) : node.label}
         onMouseEnter={() => onHover(node.id)}
         onMouseLeave={() => onHover(null)}
         onFocus={() => onHover(node.id)}
@@ -356,7 +372,7 @@ function NodeShape({
             fill: "var(--fg-3)",
           }}
         >
-          {kindLabel(node.kind)}
+          {kindLabel(node.kind, lang)}
         </text>
         )}
         <text
@@ -435,25 +451,31 @@ function nodeTone(kind: ArchNode["kind"]) {
   }
 }
 
-function kindLabel(kind: ArchNode["kind"]) {
-  switch (kind) {
-    case "ingress":
-      return "ingress";
-    case "compute":
-      return "compute";
-    case "data":
-      return "data";
-    case "registry":
-      return "registry";
-    case "gitops":
-      return "gitops";
-    case "observ":
-      return "observability";
-    case "security":
-      return "security";
-    case "external":
-      return "external";
-    case "external-old":
-      return "legacy";
-  }
+const KIND_LABEL: Dict<Record<ArchNode["kind"], string>> = {
+  en: {
+    ingress: "ingress",
+    compute: "compute",
+    data: "data",
+    registry: "registry",
+    gitops: "gitops",
+    observ: "observability",
+    security: "security",
+    external: "external",
+    "external-old": "legacy",
+  },
+  no: {
+    ingress: "ingress",
+    compute: "compute",
+    data: "data",
+    registry: "registry",
+    gitops: "gitops",
+    observ: "overvåking",
+    security: "sikkerhet",
+    external: "ekstern",
+    "external-old": "gammel",
+  },
+};
+
+export function kindLabel(kind: ArchNode["kind"], lang: Lang = "en") {
+  return KIND_LABEL[lang][kind];
 }

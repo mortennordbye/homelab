@@ -20,4 +20,14 @@ featured: false
 order: 8
 ---
 
-{/* Norwegian body: step 2 */}
+## Utgangspunktet
+
+Dette kom ut av Azure-migreringen for bettingplattformen (se betting-platform-cloud-migration). Kunden skulle flyttes fra NGINX Ingress Controller til Traefik med Gateway API. De trengte flere TLS-sertifikater fra samme listener, med ulike vertsnavn knyttet til ulike sertifikater, som er et helt vanlig TLS-oppsett i praksis. Gateway API i Traefik støttet ikke dette den gangen. Bare ett sertifikat per listener ble brukt. Kunden hadde en omvei på plass (flere listener-navn med ett sertifikat hver), men den var tungvint og ikke det støttede mønsteret.
+
+## Det jeg gjorde
+
+Jeg skrev patchen upstream i Go. Den lar én listener i Gateway API slå opp flere sertifikat-secrets, der SNI velger riktig sertifikat ut fra vertsnavnet i TLS-handshaken. Patchen endret logikken for å slå opp sertifikat-secrets og SNI-matchingen. Begge delene krevde nøye gjennomgang for å unngå regresjoner i løpet med ett sertifikat, som allerede fungerte. Jeg tok endringen gjennom review-rundene sammen med vedlikeholderne av Traefik. Den kom med i v3.7.0.
+
+## Hvorfor det var viktig
+
+Kunden kjører nå på en støttet funksjon fra upstream i stedet for en omvei de må huske å forklare for den neste som tar over. Brukerne av Traefik får den samme rettelsen. Den røde tråden her er veien fra et behov hos kunden til et bidrag upstream. Det er den samme veien jeg regner med å gå igjen når arkitekturbeslutninger avdekker hull i åpen kildekode i senere oppdrag.

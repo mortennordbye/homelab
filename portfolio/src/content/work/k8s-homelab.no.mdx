@@ -23,4 +23,22 @@ featured: false
 order: 11
 ---
 
-{/* Norwegian body: step 2 */}
+## Utgangspunktet
+
+Jeg ville slutte å kjøre ting rett på Docker. Min egen infrastruktur skulle få samme omhu som infrastrukturen hos kunder, og homelaben er der jeg finner ut av ting før de når kundene.
+
+## Det jeg bygde
+
+Et Kubernetes-cluster tilpasset racket mitt, med de plattformdelene man forventer i produksjon.
+
+- Selvhostet GitLab CE, som sto for både kildekode og CI/CD.
+- Argo CD som GitOps-kontroller. Clusteret blir det repoet sier at det skal være.
+- Helm for pakking av applikasjoner.
+- Traefik som ingress-kontroller, med cert-manager som utsteder sertifikater automatisk.
+- MetalLB for lastbalansering på L2 i det lokale nettet, siden det ikke finnes noen administrert lastbalanserer i en homelab.
+
+Den forrige versjonen av denne nettsiden og stagingmiljøet kjørte på dette clusteret. Stacken var både en øvelse for å lære og det som holdt tjenestene i gang.
+
+## Hvorfor det var viktig
+
+Dette var første generasjon av clusteret. Det startet lite og vokste til en full GitOps-plattform. Lærdommene fra driften (hvordan etcd-quorum oppfører seg ved omstarter, sync-løkker i Argo CD når manifestene ikke henger sammen, og spesialtilfeller i Traefik-konfigurasjonen) dukket opp i virkeligheten hos kunder senere. Plattformen ble til slutt lagt ned og erstattet av et Kubernetes-cluster med seks noder på Talos, med Cilium, Gateway API og Argo CD. Oppgraderingen var et bevisst arkitektursteg. Talos fjerner det foranderlige OS-laget helt, og det nye clusteret blir satt opp fra Terraform uten SSH-tilgang til nodene. Jeg lar dette prosjektet stå som dokumentasjon av første generasjon.

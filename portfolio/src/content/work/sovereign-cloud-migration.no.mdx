@@ -24,4 +24,20 @@ featured: true
 order: 1
 ---
 
-{/* Norwegian body: step 2 */}
+## Utgangspunktet
+
+En stor aktør innen kollektivtransport kjørte produksjon på Amazon EKS. Ny nasjonal regulering av persondata og strengere håndheving av GDPR gjorde at plattformen måtte kjøre innenfor Norges grenser, på maskinvare kunden selv kontrollerte. Oppgaven var enkel å beskrive og vanskeligere å levere. Plattformen skulle bygges på nytt i eget datasenter uten å ødelegge tjenestene som kjørte på den.
+
+## Det jeg gjorde
+
+Jeg var hovedressursen på Linux i et konsulentteam på fire fra Orange, og jeg koordinerte og gjennomførte migreringen fra ende til ende. Det nye clusteret kjører på Kubernetes, med Traefik som ingress og en overvåkingsstack på hver node med Telegraf for metrikker og Fluent Bit for logger. Alt som endret konfigurasjon, gikk gjennom Terraform og en GitOps-pipeline for leveranse, så hver endring er sporbar.
+
+Noen ting betydde mer enn valget av verktøy.
+
+- Sikkerhet for images. Alle images som ble hentet, gikk gjennom Harbor med sårbarhetsskanning før de fikk kjøre på clusteret.
+- Daglig drift etter overgangen. Utviklerne hos kunden skrev og eide manifestene for sine egne arbeidslaster. Min rolle var å gå gjennom Kubernetes-mønstrene deres og få dem i gang på plattformen, slik at overleveringen holdt over tid og ikke var avhengig av meg.
+- En stille overgang. Blue-green-migreringen dekket de to clusterne som utgjorde den interne utviklerplattformen (test og prod). Begge kjørte parallelt til den nye siden var verifisert, og så ble trafikken flyttet. De tre andre clusterne (for en separat kritisk applikasjon) var under driftsansvaret vårt hele tiden.
+
+## Hvorfor det var viktig
+
+For kunden handlet dette ikke bare om etterlevelse. Det handlet om kontroll over dataene, kostnadene og hvordan ting kan feile. Et miljø på 30 noder og 960 GB ble flyttet fra en administrert skyleverandør til en Kubernetes-plattform på dedikert maskinvare som kunden drifter selv. Kundene var avhengige av den hver morgen, og det var null hendelser på tvers av begge de parallelle sporene.

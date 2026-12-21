@@ -21,4 +21,22 @@ featured: true
 order: 2
 ---
 
-{/* Norwegian body: step 2 */}
+## Utgangspunktet
+
+En SaaS-leverandør med to tiår i drift hadde konfigurert nesten all infrastrukturen sin med Puppet. Hostingleverandøren deres faset ut støtten for Puppet, så miljøet måtte over på noe som ville ha støtte lenge. De valgte Ansible.
+
+## Det jeg gjorde
+
+Jeg skrev alle Ansible-rollene alene. E-postserverne (Postfix), applikasjonsserverne, jumphosten og Postgres-serverne ble bygget på nytt med den nye automatiseringen. Utrullingene ble satt opp slik at kunden kunne sammenligne gammelt og nytt side om side før trafikken ble flyttet.
+
+Mesteparten av det faktiske arbeidet lå i overgangene.
+
+- Jeg oversatte ressursmodellen i Puppet til idempotente Ansible-oppgaver som ender i samme tilstand, uten å overraske dem som kjører dem.
+- Jeg standardiserte oppsettet av roller og inventory, slik at nye folk raskt finner fram.
+- Jeg kjørte utrullingene gjennom Jenkins ved hver endring, med rollene lagret i GitLab on-prem, for å fange avvik tidlig og holde leveransen sporbar.
+
+Parallelt med arbeidet med konfigurasjonsstyring ble applikasjonsserverne rullet ut på nytt fra RHEL7 til RHEL8/9 med blue-green. Det var det samme mønsteret med lav risiko som ble brukt på Kubernetes-migreringen i transportsektoren året før. Begge sidene kjører parallelt, og trafikken flyttes først når den nye siden er verifisert. De to sporene gikk samtidig gjennom hele oppdraget.
+
+## Hvorfor det var viktig
+
+To store migreringer gikk parallelt (Puppet til Ansible og en ny utrulling til en ny hovedversjon av RHEL), og begge ble fullført uten hendelser. Konfigurasjonsstyring er sjelden det folk legger merke til, men det er laget alt annet bygger på. Å bytte det ut mens produksjonen går, er det meste av jobben.

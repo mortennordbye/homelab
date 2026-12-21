@@ -3,13 +3,46 @@
 import { Close, ArrowUpRight } from "@/components/icons";
 import { useEffect, useRef } from "react";
 import type { ArchNode } from "@/content/schemas";
+import type { Dict, Lang } from "@/lib/i18n";
+import { kindLabel } from "./ArchitectureDiagram";
+
+const text: Dict<{
+  kind: (kind: ArchNode["kind"]) => string;
+  close: string;
+  role: string;
+  scale: string;
+  why: string;
+  links: string;
+  noDetail: string;
+}> = {
+  en: {
+    kind: (kind) => (kind === "external-old" ? "legacy" : kind),
+    close: "Close details",
+    role: "Role",
+    scale: "Scale",
+    why: "Why this choice",
+    links: "Links",
+    noDetail: "No additional notes for this node.",
+  },
+  no: {
+    kind: (kind) => kindLabel(kind, "no"),
+    close: "Lukk detaljer",
+    role: "Rolle",
+    scale: "Omfang",
+    why: "Hvorfor dette valget",
+    links: "Lenker",
+    noDetail: "Ingen flere notater om denne noden.",
+  },
+};
 
 type Props = {
   node: ArchNode | null;
   onClose: () => void;
+  lang?: Lang;
 };
 
-export function ArchitectureDrawer({ node, onClose }: Props) {
+export function ArchitectureDrawer({ node, onClose, lang = "en" }: Props) {
+  const t = text[lang];
   const ref = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
@@ -50,7 +83,7 @@ export function ArchitectureDrawer({ node, onClose }: Props) {
           <header className="flex items-start justify-between border-b border-line px-6 py-5">
             <div>
               <p className="font-display text-[11px] uppercase tracking-[0.18em] text-fg-3">
-                {node.kind === "external-old" ? "legacy" : node.kind}
+                {t.kind(node.kind)}
               </p>
               <h2 className="mt-1 font-display text-h3 text-fg leading-tight">
                 {node.label}
@@ -59,7 +92,7 @@ export function ArchitectureDrawer({ node, onClose }: Props) {
             <button
               type="button"
               onClick={onClose}
-              aria-label="Close details"
+              aria-label={t.close}
               className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-line-2 text-fg-2 transition-colors hover:border-accent hover:text-accent"
             >
               <Close size={16} />
@@ -68,18 +101,18 @@ export function ArchitectureDrawer({ node, onClose }: Props) {
 
           <div className="flex-1 overflow-y-auto px-6 py-6 space-y-6">
             {node.detail?.role && (
-              <Field label="Role">{node.detail.role}</Field>
+              <Field label={t.role}>{node.detail.role}</Field>
             )}
             {node.detail?.scale && (
-              <Field label="Scale">{node.detail.scale}</Field>
+              <Field label={t.scale}>{node.detail.scale}</Field>
             )}
             {node.detail?.why && (
-              <Field label="Why this choice">
+              <Field label={t.why}>
                 <p className="leading-relaxed">{node.detail.why}</p>
               </Field>
             )}
             {node.detail?.links && node.detail.links.length > 0 && (
-              <Field label="Links">
+              <Field label={t.links}>
                 <ul className="space-y-2">
                   {node.detail.links.map((l) => (
                     <li key={l.href}>
@@ -101,7 +134,7 @@ export function ArchitectureDrawer({ node, onClose }: Props) {
               </Field>
             )}
             {!node.detail && (
-              <p className="text-fg-3 text-sm">No additional notes for this node.</p>
+              <p className="text-fg-3 text-sm">{t.noDetail}</p>
             )}
           </div>
         </div>

@@ -14,24 +14,94 @@ import { formatPostDate, getPostsAbout } from "@/lib/posts";
 import { site } from "@/content/site";
 import { ArrowLeft } from "@/components/icons";
 import { pageLang } from "@/lib/page-lang";
+import { HTML_LANG, localePath, type Dict, type Lang } from "@/lib/i18n";
+
+type Params = { params: Promise<{ lang: string; slug: string }> };
+
+const text: Dict<{
+  client: string;
+  homelab: string;
+  caseStudy: string;
+  by: string;
+  allWork: string;
+  role: string;
+  clientLabel: string;
+  period: string;
+  results: string;
+  shipped: string;
+  architecture: string;
+  fits: string;
+  fitsHint: string;
+  writeUp: string;
+  howItWent: string;
+  onBlog: string;
+  writtenAbout: string;
+  cover: string;
+}> = {
+  en: {
+    client: "client",
+    homelab: "homelab",
+    caseStudy: "case study",
+    by: "By",
+    allWork: "All work",
+    role: "Role",
+    clientLabel: "Client",
+    period: "Period",
+    results: "results",
+    shipped: "What shipped.",
+    architecture: "architecture",
+    fits: "How it fits together.",
+    fitsHint:
+      "Hover a node to highlight its connections. Click one to read what it does and why it is there.",
+    writeUp: "the write-up",
+    howItWent: "How it went.",
+    onBlog: "on the blog",
+    writtenAbout: "Written about this.",
+    cover: "cover",
+  },
+  no: {
+    client: "kundeoppdrag",
+    homelab: "homelab",
+    caseStudy: "prosjekt",
+    by: "Av",
+    allWork: "Alle prosjekter",
+    role: "Rolle",
+    clientLabel: "Kunde",
+    period: "Periode",
+    results: "resultater",
+    shipped: "Dette ble levert.",
+    architecture: "arkitektur",
+    fits: "Slik henger det sammen.",
+    fitsHint:
+      "Hold pekeren over en boks for å se hva den er koblet til. Klikk for å lese hva den gjør og hvorfor den er der.",
+    writeUp: "gjennomgangen",
+    howItWent: "Slik gikk det.",
+    onBlog: "på bloggen",
+    writtenAbout: "Skrevet om dette.",
+    cover: "omslag",
+  },
+};
 
 export function generateStaticParams() {
   return getAllWork().map((w) => ({ slug: w.slug }));
 }
 
-export async function generateMetadata({
-  params,
-}: {
-  params: Promise<{ slug: string }>;
-}): Promise<Metadata> {
+export async function generateMetadata({ params }: Params): Promise<Metadata> {
+  const lang = await pageLang(params);
   const { slug } = await params;
-  const w = getWorkBySlug(slug);
+  const w = getWorkBySlug(slug, lang);
   if (!w) return {};
-  const url = `/work/${w.slug}/`;
+  const path = `/work/${w.slug}/`;
+  const url = localePath(lang, path);
   return {
     title: pageTitle(w.title),
     description: w.summary,
-    alternates: { canonical: url, types: { "text/markdown": `/work/${w.slug}.md` } },
+    alternates: {
+      canonical: url,
+      languages: { en: path, nb: localePath("no", path), "x-default": path },
+      // The Markdown copy is English.
+      ...(lang === "en" ? { types: { "text/markdown": `/work/${w.slug}.md` } } : {}),
+    },
     openGraph: {
       type: "article",
       url,
@@ -42,15 +112,13 @@ export async function generateMetadata({
   };
 }
 
-export default async function WorkDetailPage({
-  params,
-}: {
-  params: Promise<{ lang: string; slug: string }>;
-}) {
-  await pageLang(params, ["en"]);
+export default async function WorkDetailPage({ params }: Params) {
+  const lang: Lang = await pageLang(params);
   const { slug } = await params;
-  const w = getWorkBySlug(slug);
+  const w = getWorkBySlug(slug, lang);
   if (!w) notFound();
+  const t = text[lang];
+  const pageUrl = `${site.url}${localePath(lang, `/work/${w.slug}/`)}`;
   const posts = getPostsAbout(w.slug);
 
   // CreativeWork, not Article: these pages carry no publication date, and
@@ -60,8 +128,8 @@ export default async function WorkDetailPage({
   const workJsonLd = {
     "@context": "https://schema.org",
     "@type": "CreativeWork",
-    "@id": `${site.url}/work/${w.slug}/#case-study`,
-    mainEntityOfPage: `${site.url}/work/${w.slug}/`,
+    "@id": `${pageUrl}#case-study`,
+    mainEntityOfPage: pageUrl,
     name: w.title,
     headline: w.title,
     description: w.summary,
@@ -74,7 +142,7 @@ export default async function WorkDetailPage({
     },
     publisher: { "@id": `${site.url}/#person` },
     isPartOf: { "@id": `${site.url}/#website` },
-    inLanguage: "en-GB",
+    inLanguage: HTML_LANG[lang],
     about: w.stack,
     temporalCoverage: w.period,
   };
@@ -85,13 +153,13 @@ export default async function WorkDetailPage({
   const breadcrumbJsonLd = {
     "@context": "https://schema.org",
     "@type": "BreadcrumbList",
-    "@id": `${site.url}/work/${w.slug}/#breadcrumb`,
+    "@id": `${pageUrl}#breadcrumb`,
     itemListElement: [
       {
         "@type": "ListItem",
         position: 1,
         name: `${site.firstName} ${site.lastName}`,
-        item: `${site.url}/`,
+        item: `${site.url}${localePath(lang, "/")}`,
       },
       { "@type": "ListItem", position: 2, name: w.title },
     ],
@@ -121,34 +189,34 @@ export default async function WorkDetailPage({
                 sections further down. */}
             <p>
               <span className="section-label">
-                {w.kind === "professional" ? "client" : "homelab"} · case study
+                {w.kind === "professional" ? t.client : t.homelab} · {t.caseStudy}
               </span>
             </p>
             <h1 className="mt-4 text-h1 text-fg">{w.title}</h1>
             <p className="mt-5 max-w-xl text-fg-2">{w.summary}</p>
             <p className="eyebrow mt-5">
-              By{" "}
-              <Link href="/" rel="author" className="text-fg-2 hover:text-fg">
+              {t.by}{" "}
+              <Link href={localePath(lang, "/")} rel="author" className="text-fg-2 hover:text-fg">
                 {site.firstName} {site.lastName}
               </Link>
             </p>
             <div className="mt-8">
               <Button
-                href="/#portfolio"
+                href={localePath(lang, "/#portfolio")}
                 variant="ghost"
                 size="sm"
                 iconLeft={<ArrowLeft size={14} aria-hidden />}
               >
-                All work
+                {t.allWork}
               </Button>
             </div>
           </div>
 
           <aside className="md:col-span-5">
             <dl className="grid gap-5 sm:grid-cols-3 md:grid-cols-1 md:gap-4">
-              <Row label="Role">{w.role}</Row>
-              <Row label="Client">{w.client}</Row>
-              <Row label="Period">{w.period}</Row>
+              <Row label={t.role}>{w.role}</Row>
+              <Row label={t.clientLabel}>{w.client}</Row>
+              <Row label={t.period}>{w.period}</Row>
             </dl>
             <div className="mt-6 border-t border-line pt-2">
               <StackTiles stack={w.stack} />
@@ -161,8 +229,8 @@ export default async function WorkDetailPage({
       {w.outcomes && w.outcomes.length > 0 && (
         <Section
           width="wide"
-          eyebrow="results"
-          heading="What shipped."
+          eyebrow={t.results}
+          heading={t.shipped}
           className="section-rule bg-bg-2/40"
         >
           {/* Was a `gap-px` grid over `bg-line`, faking dividers with the
@@ -185,19 +253,19 @@ export default async function WorkDetailPage({
       {w.arch && (
         <Section
           width="wide"
-          eyebrow="architecture"
-          heading="How it fits together."
-          description="Hover a node to highlight its connections. Click one to read what it does and why it is there."
+          eyebrow={t.architecture}
+          heading={t.fits}
+          description={t.fitsHint}
           className="section-rule"
         >
-          <ArchitectureSection arch={w.arch} />
+          <ArchitectureSection arch={w.arch} lang={lang} />
         </Section>
       )}
 
       {/* Static cover image fallback for case studies without arch data */}
       {!w.arch && w.cover && (
         <Section width="wide" className="section-rule">
-          <CoverImage src={w.cover} title={w.title} />
+          <CoverImage src={w.cover} title={w.title} alt={`${w.title} · ${t.cover}`} />
         </Section>
       )}
 
@@ -214,12 +282,14 @@ export default async function WorkDetailPage({
           sets the line length without moving the edge. */}
       <Section
         width="wide"
-        eyebrow="the write-up"
-        heading="How it went."
+        eyebrow={t.writeUp}
+        heading={t.howItWent}
         className="section-rule"
       >
         <article className="sheet max-w-[47rem] px-8 py-10 md:px-16 md:py-14">
-          <p className="paper-head">{w.title} · case study</p>
+          <p className="paper-head">
+            {w.title} · {t.caseStudy}
+          </p>
           <div className="paper-prose mt-7">
             <MDXRemote source={w.body} components={mdxComponents} />
           </div>
@@ -228,18 +298,28 @@ export default async function WorkDetailPage({
 
       {/* Built from the posts' draws_on, so the link is written once, on the post. */}
       {posts.length > 0 && (
-        <Section width="wide" eyebrow="on the blog" heading="Written about this." className="section-rule">
+        <Section width="wide" eyebrow={t.onBlog} heading={t.writtenAbout} className="section-rule">
           <ul className="grid max-w-[47rem] gap-8">
             {posts.map((p) => (
               <li key={p.slug}>
-                <Link href={`/blog/${p.slug}/`} prefetch={false} className="focus-ring group block">
+                <Link
+                  href={localePath(lang, `/blog/${p.slug}/`)}
+                  prefetch={false}
+                  className="focus-ring group block"
+                >
                   <p className="eyebrow">
-                    <time dateTime={p.date}>{formatPostDate(p.date, "short")}</time> · {p.minutes} min
+                    <time dateTime={p.date}>{formatPostDate(p.date, "short", lang)}</time> · {p.minutes} min
                   </p>
-                  <h3 className="mt-2 text-h3 text-fg leading-tight transition-colors group-hover:text-copper">
+                  {/* Posts are English until they have a Norwegian version. */}
+                  <h3
+                    lang={lang === "no" ? "en" : undefined}
+                    className="mt-2 text-h3 text-fg leading-tight transition-colors group-hover:text-copper"
+                  >
                     {p.title}
                   </h3>
-                  <p className="mt-2 text-sm text-fg-2 leading-relaxed">{p.description}</p>
+                  <p lang={lang === "no" ? "en" : undefined} className="mt-2 text-sm text-fg-2 leading-relaxed">
+                    {p.description}
+                  </p>
                 </Link>
               </li>
             ))}
