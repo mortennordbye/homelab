@@ -22,4 +22,16 @@ featured: false
 order: 9
 ---
 
-{/* Norwegian body: step 2 */}
+## Utgangspunktet
+
+Dette kom ut av Azure-migreringen for bettingplattformen (se betting-platform-cloud-migration). En .NET-applikasjon viste et gjentakende feilmønster i produksjon i tre måneder etter migreringen. Liveness- og readiness-probene slo til, og applikasjonen klarte ikke å skalere gjennom lasttopper. Observability viste symptomet (metning og omstart av containere i Log Analytics), men ikke årsaken. Utviklerne hos kunden hadde ikke klart å finne den.
+
+## Det jeg gjorde
+
+Jeg bygde et lite testoppsett av kundens egne komponenter, med deres biblioteker, samme form på tjenesten og samme kobling mellom delene, slik at feilen kunne gjenskapes utenfor produksjon. Da feilen var gjenskapt, ble mønsteret synlig. Det var for mange synkrone kall i forespørselsløpet, thread-poolen i .NET klarte ikke å holde følge, og Hill Climbing-algoritmen for skalering fikk ikke signalet den trengte for å utvide poolen raskt nok.
+
+To tiltak fulgte. Hill Climbing-flagget ble satt i .NET-runtimen, slik at algoritmen kunne skalere poolen raskt ved lasttopper. I tillegg ledet utviklerne hos kunden en async-refaktorering, og jeg gikk gjennom endringene.
+
+## Hvorfor det var viktig
+
+Tre måneder med gjentakende hendelser i produksjon tok slutt. Utviklerne hos kunden fikk både svaret og mønsteret, så de kjenner det igjen neste gang. Den røde tråden er rotårsaksanalyse drevet av observability på plattformer jeg drifter, med et testoppsett som verktøyet som kobler symptom og årsak.

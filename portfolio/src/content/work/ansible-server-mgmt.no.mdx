@@ -21,4 +21,16 @@ featured: false
 order: 12
 ---
 
-{/* Norwegian body: step 2 */}
+## Utgangspunktet
+
+Homelaben vokste forbi det jeg ville vedlikeholde for hånd. Hver nyinstallasjon betydde de samme tolv kommandoene, kjørt litt annerledes hver gang. Løsningen var å slutte med det.
+
+## Det jeg bygde
+
+- En rolle for oppsett av nye verter, som tar en nyinstallert Linux-vert til en kjent og god baseline med brukere, herding, pakker og overvåkingsagenter.
+- En rolle for BIND DNS til de interne autoritative navneserverne.
+- GitLab CI kjører hver endring gjennom pipelines som kjører lint, deretter dry-run og til slutt apply.
+
+## Hvorfor det var viktig
+
+Disiplinen i å skrive idempotente roller som gir en kjent og god tilstand hver gang, uansett hva som lå på verten fra før, er den samme disiplinen som teller når man styrer konfigurasjon med Ansible i et PCI-miljø med en aktiv revisjonssyklus. Homelaben er der jeg øvde det inn før feil fikk konsekvenser.

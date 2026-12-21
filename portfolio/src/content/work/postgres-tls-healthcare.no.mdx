@@ -26,4 +26,24 @@ featured: true
 order: 6
 ---
 
-{/* Norwegian body: step 2 */}
+## Utgangspunktet
+
+To kunder i helsesektoren kjørte de pasientrettede applikasjonene sine på Kubernetes, med Postgres-verter ved siden av. Begge kundene hadde samme type arbeid foran seg. RHEL7 nærmet seg slutten av levetiden, databasen sendte pasientdata over ukrypterte tilkoblinger, og kundene ville ha begge deler løst uten å stanse kliniske tjenester.
+
+Begge kundene var koblet til Norsk Helsenett (NHN), det regulerte helsenettet med strenge krav til peering og etterlevelse, der pasientdata utveksles fortløpende med sykehus. Den koblingen måtte være oppe gjennom hele migreringen.
+
+Orange var infrastrukturteamet for begge kundene, ikke en leverandør som kom inn for én leveranse. Det betydde at vi hadde ansvaret for clusteret og Postgres-vertene på deres vegne over tid, ikke bare for flyttingen.
+
+## Det jeg gjorde
+
+Migreringen av vertene kom først. Postgres-vertene ble flyttet fra RHEL7 til RHEL9. Applikasjonsteamene jobbet videre som vanlig underveis.
+
+TLS kom deretter. Da de nye RHEL9-vertene var på plass, la jeg om tilkoblingsstrengene til TLS med ordentlige sertifikater. Klient og server forhandler nå fram krypterte tilkoblinger der sertifikatet blir validert.
+
+I tillegg kom driften av clusterne. Utover databasearbeidet driftet vi Kubernetes-clusterne fra ende til ende, med Traefik som ingress, Fluent Bit for logger og jevnlige oppgraderinger av kjernetjenester (Kubernetes, OS, ingress og loggstack) i miljøene til kundene. Den ene kunden kjørte test, stage og prod. Den andre kjørte stage og prod.
+
+Det vanskelige med NHN var å holde koblingen for kliniske data stabil mens OS- og databaselagene ble flyttet under den. En feilkonfigurasjon i nettverksstacken eller sertifikatkjeden ville ha brutt integrasjonen med sykehusene, og den typen feil blir ikke oversett. Hver overgang ble lagt opp slik at NHN-koblingen var verifisert før den gamle verten ble tatt ut av drift.
+
+## Hvorfor det var viktig
+
+To helsemiljøer med pasientrettede tjenester ble flyttet fra et operativsystem som hadde nådd end-of-life, og over på en kryptert databasetilkobling med validerte sertifikater, uten avbrudd i tjenesten. Dette er arbeid som ikke dukker opp i en backlog for nye funksjoner, men som alt som står der, hviler på.

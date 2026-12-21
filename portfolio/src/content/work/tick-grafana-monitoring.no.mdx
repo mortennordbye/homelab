@@ -22,4 +22,18 @@ featured: false
 order: 13
 ---
 
-{/* Norwegian body: step 2 */}
+## Utgangspunktet
+
+Jeg ville at homelaben skulle si fra når noe gikk i stykker, i stedet for at jeg fant det ut på den trege måten. Svaret var TICK-stacken og Grafana, med varsler til Discord fordi det er der jeg allerede er.
+
+## Det jeg bygde
+
+- Telegraf-agenter på hver vert som sender metrikker til InfluxDB.
+- Chronograf for rask utforsking av data. Kapacitor for varslingslogikk.
+- Grafana for dashboardene jeg faktisk går tilbake til.
+- Discord-webhooks som tar imot varsler i en egen kanal.
+- Ansible og GitLab CI for utrulling og for å fange avvik i konfigurasjonen.
+
+## Hvorfor det var viktig
+
+TICK-stacken er et ekte produksjonsverktøy. Det er den samme stacken Orange bruker som sentral observability-plattform for driftskundene sine. Fordi jeg bygde og driftet den hjemme, forsto jeg hvordan agentkonfigurasjonen i Telegraf, retention-policyen i InfluxDB og varslingslogikken i Kapacitor henger sammen før jeg tunet dem i kundemiljøer. TICK-perioden er siden erstattet av Prometheus, Loki og OpenTelemetry, men forståelsen av hvordan metrikker går fra vert til varsel, fulgte med over til de nye verktøyene.

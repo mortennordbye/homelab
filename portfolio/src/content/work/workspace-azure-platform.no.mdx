@@ -25,4 +25,20 @@ featured: false
 order: 7
 ---
 
-{/* Norwegian body: step 2 */}
+## Utgangspunktet
+
+En annen avdeling i Orange hadde bygget automatiseringen sin for Entra ID og Microsoft 365 uten en utvikler i teamet, og den måtte kjøre i Azure. Produktene styrer konfigurasjon som kode på tvers av 15 av Oranges kundetenants og brukes av 10 til 15 interne brukere, så en feil i plattformen treffer flere kunder samtidig. Det de trengte, var et ordentlig hjem i Azure, med oppsett av abonnementer, hosting av containere, støttetjenestene og pipelines for å drifte det over tid. De skrev applikasjonskoden, og jeg bygde plattformen under den.
+
+## Det jeg gjorde
+
+Jeg bygde en landing zone etter mønsteret WAF Application Landing Zone fra Microsoft, med struktur for abonnement og management groups, nettverksoppsett og policyer som setter grenser. Containerne kjører i Azure Container Apps, med images fra Azure Container Registry. I tillegg kom Azure DNS og delene rundt for sertifikater og identitet.
+
+Alt er Terraform. GitHub-repoet med pipelines for utrulling er en del av leveransen, slik at teamet som tok over, drifter plattformen uten at jeg er et enkelt feilpunkt. Utrullingen av images går også gjennom Terraform. Applikasjonsrepoet publiserer et image som ikke kan endres, tagget med digest. Plattformrepoet oppdaterer variabelfilen og kjører apply, og ingenting oppdaterer en kjørende container utenom den veien.
+
+Applikasjonssiden trengte like mye styring som hosting. Teamet hadde lagt opp til et sett med Azure-tjenester som var tyngre enn arbeidslasten tilsa, blant annet SQL, og jeg flyttet dem over til tabeller og blobs i en storage account i stedet. Den vanskeligste halvdelen av oppdraget var å lese ut hva de faktisk trengte, fra kode skrevet av folk som ikke er utviklere.
+
+Deretter kom et tredje produkt på samme plattform. Det er en selvbetjeningsportal for feilretting i førstelinjen, og der sto jeg for både infrastrukturen og applikasjonsutviklingen.
+
+## Hvorfor det var viktig
+
+En avdeling som hadde kjørt sin egen automatisering uten et ordentlig hjem i Azure, drifter nå en plattform som følger kravene til en landing zone, gjennom Terraform og uten å trenge meg. To avdelinger deler den framover, og strukturen tar imot en ny applikasjon som en ny mappe og en ny pipeline, ikke som en ombygging.

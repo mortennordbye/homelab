@@ -29,4 +29,24 @@ featured: true
 order: 4
 ---
 
-{/* Norwegian body: step 2 */}
+## Utgangspunktet
+
+Kunden kjørte en .NET-portefølje på 30 tjenester på Windows Server driftet av Orange, bak F5, med topper i produksjon på over 33 millioner forespørsler i døgnet på kampdager. Kunden ville over til Azure med AKS, i en arkitektur med mikrotjenester som de selv kunne drifte over tid. De skrev om applikasjonskoden som en del av flyttingen. Oranges jobb var plattformen. Vi skulle få den nye arkitekturen på plass i Azure, flytte trafikken uten å forstyrre produksjonen på den skalaen og deretter overlevere alt ryddig til Managed Services. En samlet overgang på én gang var aldri et alternativ med denne lastprofilen. Derfor migrerte vi tjeneste for tjeneste, og hver forgjenger sto til etterfølgeren var verifisert i produksjon.
+
+## Det jeg gjorde
+
+Jeg kom inn som Cloud Engineer i et team på tre på Orange-siden. Den forrige arkitekten satte retningen, og jeg eide det meste av koden som ble endret. Da arkitekten gikk ut av oppdraget i april 2026, tok jeg over arkitektansvaret på Orange-siden, og fra da av gikk alle tekniske beslutninger i oppdraget gjennom meg.
+
+Plattformen kjører på AKS med et bibliotek av Terraform-moduler som dekker alt fra vWAN-spokes til private endpoints. Argo CD synkroniserer arbeidslastene gjennom ApplicationSets og blander Helm, Kustomize og rene manifester der hver av dem passer. Kjernetjenestene er External Secrets Operator, cert-manager, OpenTelemetry Collector og Traefik. Jeg skrev om store deler av modulbiblioteket etter hvert som arkitekturen endret seg (AKS, vWAN, Front Door, ACR, Log Analytics, Managed Grafana, kjernetjenester i Argo CD), og jeg bygde observability-stacken fra bunnen av.
+
+Trafikken kommer inn gjennom Front Door med WAF foran, går til en intern lastbalanserer og deretter til Traefik som ingress på AKS. Tilkoblingen til backend går over vWAN med en administrert brannmur og ExpressRoute tilbake til datasenteret til Orange. I tillegg finnes en point-to-site-VPN for tilgang for driftspersonell. Kunden gikk fra NGINX Ingress Controller til Traefik med Gateway API som en del av migreringen.
+
+Overvåkingsstacken er min fra ende til ende. Den består av Azure Monitor Workspace og Log Analytics, i tillegg til Azure Managed Grafana. Alle produksjonsvarsler er Terraform-kode etter AMBA-baselinen, ikke klikk i portalen. Alarmene går gjennom Operations Centre hos Orange og eskaleres til kundens team når førstelinjen ikke kommer videre.
+
+Etter at jeg tok over, drev jeg arkitekturarbeidet etter migreringen. Det omfattet migreringen av ServiceBus til kundens nye abonnement, flyttingen av kundens hoveddomene til Azure DNS og en plan for katastrofegjenoppretting ved bortfall av en Azure-region, der alt rulles ut på nytt fra kode, med runbooks for førstelinjen. Policy-as-code med EPAC kom ikke på plass innenfor oppdraget. Jeg skrev det i stedet ned som en arkitekturbeslutning (ADR) til kundens CISO, slik at teamet som tar over, har beslutningen og ikke en halvferdig implementering som er lagt bort. Jeg jobbet også sammen med kundens team for å stabilisere produksjonen etter migreringen. Et gjentakende mønster med .NET thread-pool starvation ble avdekket gjennom observability, gjenskapt i et testoppsett bygget av kundens komponenter og løst med en async-refaktorering som kundens utviklere ledet.
+
+To sideprosjekter med åpen kildekode kom ut av oppdraget, og de er beskrevet som egne prosjekter. Det ene er en patch upstream til Traefik som lærte Gateway API å støtte flere TLS-sertifikater på én listener. Den ble merget og kom med i v3.7.0 (se traefik-gateway-api-pr). Det andre er rotårsaksanalysen av thread-pool-problemet i .NET (se dotnet-thread-pool-rca).
+
+## Hvorfor det var viktig
+
+Kunden kom seg helt bort fra Windows og .NET driftet av Orange og over på en Azure-arkitektur bygget for skyen, som kunden kan vokse videre i. Oppdraget ble avsluttet i august 2026, og plattformen ble overlevert til Managed Services og kundens technical account manager, som drifter den uten meg.

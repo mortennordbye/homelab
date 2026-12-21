@@ -32,4 +32,26 @@ featured: true
 order: 5
 ---
 
-{/* Norwegian body: step 2 */}
+## Utgangspunktet
+
+ClamAV hadde nådd end-of-life på RHEL7. Applikasjonen til kunden kunne ikke rulles ut på nytt på ny infrastruktur innenfor tidsvinduet som fantes, så en in-place-oppgradering var eneste vei. Kunden hadde et PCI-DSS-miljø med rundt 40 Linux-verter, en aktiv revisjonssyklus og ingen parallell infrastruktur å falle tilbake på. Å stå stille var ikke et alternativ, fordi revisjonsdokumentasjonen ville ha fått brudd uten en støttet løsning for antivirus.
+
+Jeg hadde ansvaret for dette på Orange-siden som TAM i praksis. De andre i Orange-teamet på fem jobbet med Windows og var ikke involvert i RHEL-arbeidet.
+
+## Det jeg gjorde
+
+Hovedgrepet var en in-place-oppgradering av PCI-miljøet fra RHEL7 til RHEL8. In place betyr at verten blir stående mens operativsystemet oppgraderes under de samme applikasjonene. Risikoflaten er stor, med små avvik i konfigurasjonen, tilbakefall i baselinen og pakker som var gyldige på 7, men ugyldige på 8.
+
+Oppgraderingen førte med seg tre andre arbeidsoppgaver.
+
+Den første var CIS-herding som en Ansible-rolle. In-place-oppgraderingen nullstilte deler av CIS-baselinen til standardverdiene i RHEL8. Løsningen var en ny Ansible-rolle som legger tilbake den kundespesifikke baselinen på en forutsigbar måte og gir dokumentasjon til revisjonen.
+
+Den andre var autentiseringslaget i IPA. IPA støtter ikke in-place-oppgradering, så IPA-nodene måtte bygges på nytt på nye VM-er. Jeg brukte anledningen til å løfte dem helt til RHEL9 og til å bytte autentiseringsmodell fra passordsynkronisering mot PCI-domenet i Windows AD til en ordentlig AD-trust. Den nye modellen er integrert med tofaktor fra RSA på jumphosten, og det var et eget integrasjonsproblem som det var verdt å løse én gang.
+
+Den tredje var utrullingen av OpenTelemetry. Parallelt med oppgraderingen rullet jeg ut OpenTelemetry-agenten fra Sumologic til alle de 150 RHEL-vertene hos kunden (PCI og ikke-PCI) over rundt to måneder. Agenten dekker metrikker for vertene og for Java-applikasjonene til kunden, og den ga kunden én felles vei for observability på tvers av alle vertene.
+
+Gjennom hele oppdraget var PCI-DSS-dokumentasjonen i orden. Årlig revisjon, segmenteringstester og vanlig penetrasjonstest ble bestått. Tenable-skanningene gikk etter planen, Wazuh holdt overvåkingen av filintegritet i gang, og Splunk tok seg av søkene etter kortdata og autentiseringsforsøk som PCI krever.
+
+## Hvorfor det var viktig
+
+Kunden beholdt revisjonssyklusen og fulgte kravene gjennom en tvungen oppgradering av operativsystemet. Gjort feil kunne den ha ødelagt dokumentasjonen og brutt autentiseringen på samme tid. To sikkerhetskritiske migreringer ble levert sammen, med den driftsdisiplinen en PCI-revisjon krever.
