@@ -4,6 +4,9 @@ import { ResumeObject } from "@/components/resume/ResumeObject";
 import { certs, education, experience } from "@/content/resume";
 import { skills } from "@/content/skills";
 import { getAllWork } from "@/lib/work";
+import type { Dict, Lang } from "@/lib/i18n";
+
+const heading: Dict<string> = { en: "Resume.", no: "CV." };
 
 /**
  * The resume, in the two states docs/apps/portfolio/brand/decisions.md §4 separates: the
@@ -14,11 +17,12 @@ import { getAllWork } from "@/lib/work";
  * only honest if its page length comes from the same content the LaTeX build
  * sets.
  */
-export function ResumeSection() {
+export function ResumeSection({ lang = "en" }: { lang?: Lang }) {
   const work = getAllWork();
   return (
-    <Section id="resume" heading="Resume." className="section-rule bg-bg-2/40">
+    <Section id="resume" heading={heading[lang]} className="section-rule bg-bg-2/40">
       <ResumeObject
+        lang={lang}
         counts={{
           skills: skills.length,
           experience: experience.length,
@@ -29,7 +33,7 @@ export function ResumeSection() {
         }}
       />
       <div className="mt-20">
-        <ResumeBody />
+        <ResumeBody lang={lang} />
       </div>
     </Section>
   );

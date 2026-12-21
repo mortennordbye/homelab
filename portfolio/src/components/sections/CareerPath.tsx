@@ -1,6 +1,12 @@
-import { careerPath, type CareerStop } from "@/content/resume";
+import { careerPath as enCareerPath, type CareerStop } from "@/content/resume";
+import { careerPath as noCareerPath } from "@/content/no/resume";
+import type { Dict, Lang } from "@/lib/i18n";
 
-export function CareerPath() {
+const stops: Dict<CareerStop[]> = { en: enCareerPath, no: noCareerPath };
+const nowLabel: Dict<string> = { en: "now", no: "nå" };
+
+export function CareerPath({ lang = "en" }: { lang?: Lang }) {
+  const careerPath = stops[lang];
   return (
     <div>
       {/* No label of its own. The block above already carries the "career"
@@ -19,7 +25,7 @@ export function CareerPath() {
                   : "border-brass bg-brass")
               }
             />
-            <StopLabel stop={stop} />
+            <StopLabel stop={stop} now={nowLabel[lang]} />
           </li>
         ))}
       </ol>
@@ -47,7 +53,7 @@ export function CareerPath() {
                 }
               />
               <div className="mt-4">
-                <StopLabel stop={stop} />
+                <StopLabel stop={stop} now={nowLabel[lang]} />
               </div>
             </li>
           ))}
@@ -57,14 +63,14 @@ export function CareerPath() {
   );
 }
 
-function StopLabel({ stop }: { stop: CareerStop }) {
+function StopLabel({ stop, now }: { stop: CareerStop; now: string }) {
   return (
     <div>
       <p className="flex items-baseline gap-2 font-mono text-[11px] uppercase tracking-[0.18em] text-fg-3">
         {stop.year}
         {/* Green survives here as ink, not as a second lit point: the copper
             stop marker already says which one is current. */}
-        {stop.current && <span className="text-accent">now</span>}
+        {stop.current && <span className="text-accent">{now}</span>}
       </p>
       <p className={"mt-1.5 text-sm " + (stop.current ? "text-fg font-medium" : "text-fg-2")}>
         {stop.role}

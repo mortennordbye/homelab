@@ -3,28 +3,73 @@ import { Reveal } from "@/components/primitives/Reveal";
 import { Section } from "@/components/primitives/Section";
 import { CareerPath } from "@/components/sections/CareerPath";
 import { site } from "@/content/site";
-import { skills } from "@/content/skills";
-import { interests } from "@/content/interests";
+import { skills as enSkills } from "@/content/skills";
+import { interests as enInterests } from "@/content/interests";
+import { about as noAbout } from "@/content/no/about";
+import { skills as noSkills } from "@/content/no/skills";
+import { interests as noInterests } from "@/content/no/interests";
 import type { Skill } from "@/content/schemas";
+import type { Dict, Lang } from "@/lib/i18n";
 
-const skillGroups: { id: Skill["group"]; label: string }[] = [
-  { id: "platform", label: "Platform & infrastructure" },
-  { id: "delivery", label: "Delivery & automation" },
-  { id: "ops", label: "Operations" },
-  { id: "soft", label: "Leadership" },
-];
+const content = {
+  en: { about: site.about, skills: enSkills, interests: enInterests },
+  no: { about: noAbout, skills: noSkills, interests: noInterests },
+};
 
-export function AboutSection() {
+const text: Dict<{
+  heading: string;
+  stack: string;
+  career: string;
+  route: string;
+  offClock: string;
+  outside: string;
+  groups: Record<Skill["group"], string>;
+}> = {
+  en: {
+    heading: "About me.",
+    stack: "the stack",
+    career: "career",
+    route: "The route here.",
+    offClock: "off the clock",
+    outside: "Outside work.",
+    groups: {
+      platform: "Platform & infrastructure",
+      delivery: "Delivery & automation",
+      ops: "Operations",
+      soft: "Leadership",
+    },
+  },
+  no: {
+    heading: "Om meg.",
+    stack: "verktøyene",
+    career: "karriere",
+    route: "Veien hit.",
+    offClock: "fritid",
+    outside: "Utenom jobb.",
+    groups: {
+      platform: "Plattform og infrastruktur",
+      delivery: "Utrulling og automatisering",
+      ops: "Drift",
+      soft: "Faglig ledelse",
+    },
+  },
+};
+
+const skillGroups: Skill["group"][] = ["platform", "delivery", "ops", "soft"];
+
+export function AboutSection({ lang = "en" }: { lang?: Lang }) {
+  const t = text[lang];
+  const { about, skills, interests } = content[lang];
   return (
     <Section
       id="about"
-      heading="About me."
+      heading={t.heading}
       className="section-rule"
     >
       <div className="grid gap-8 md:grid-cols-[300px_1fr] md:items-start md:gap-12">
         <PortraitCard />
         <div className="flex flex-col gap-6">
-          {site.about.map((p) => (
+          {about.map((p) => (
             <p key={p} className="text-fg-2 leading-relaxed">
               {p}
             </p>
@@ -33,15 +78,15 @@ export function AboutSection() {
       </div>
 
       <div className="mt-20">
-        <p><span className="section-label">the stack</span></p>
+        <p><span className="section-label">{t.stack}</span></p>
         <div className="mt-8 grid gap-x-8 gap-y-10 md:grid-cols-2 lg:grid-cols-4">
           {skillGroups.map((g, gi) => {
-            const items = skills.filter((s) => s.group === g.id);
+            const items = skills.filter((s) => s.group === g);
             if (!items.length) return null;
             return (
-              <Reveal key={g.id} delay={gi * 0.05}>
+              <Reveal key={g} delay={gi * 0.05}>
                 <h3 className="border-l-2 border-brass pl-3 eyebrow !text-fg-2">
-                  {g.label}
+                  {t.groups[g]}
                 </h3>
                 <ul className="mt-5 flex flex-wrap gap-2">
                   {items.map((s) => (
@@ -61,16 +106,16 @@ export function AboutSection() {
       </div>
 
       <div className="mt-24">
-        <p><span className="section-label">career</span></p>
-        <h3 className="mt-3 text-h2 text-fg">The route here.</h3>
+        <p><span className="section-label">{t.career}</span></p>
+        <h3 className="mt-3 text-h2 text-fg">{t.route}</h3>
         <div className="mt-10">
-          <CareerPath />
+          <CareerPath lang={lang} />
         </div>
       </div>
 
       <div className="mt-24">
-        <p><span className="section-label">off the clock</span></p>
-        <h3 className="mt-3 text-h2 text-fg">Outside work.</h3>
+        <p><span className="section-label">{t.offClock}</span></p>
+        <h3 className="mt-3 text-h2 text-fg">{t.outside}</h3>
         <div className="mt-10 grid gap-6 md:grid-cols-2">
           {interests.map((it, i) => (
             <Reveal key={it.title} delay={i * 0.08}>
