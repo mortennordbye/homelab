@@ -3,69 +3,42 @@ import { site } from "@/content/site";
 import { getAllWork } from "@/lib/work";
 import { getAllPosts } from "@/lib/posts";
 import { services } from "@/content/services";
-import { localePath } from "@/lib/i18n";
+import { hasNorwegian, localePath } from "@/lib/i18n";
 
 export const dynamic = "force-static";
 
-// trailingSlash is on, so every entry needs the slash the site actually
+type Freq = "weekly" | "monthly" | "yearly";
+
+// trailingSlash is on, so every path needs the slash the site actually
 // serves or the sitemap points at a redirect.
 const STATIC_PATHS = ["/fun/", "/api/", "/infrastructure/", "/brand/"] as const;
 
-export default function sitemap(): MetadataRoute.Sitemap {
-  const lastModified = new Date();
-  const languages = { en: `${site.url}/`, nb: `${site.url}/no/` };
+/** A page, plus its Norwegian version and the hreflang pair when it has one. */
+function entries(path: string, changeFrequency: Freq, priority: number, lastModified: Date) {
+  if (!hasNorwegian(path)) {
+    return [{ url: `${site.url}${path}`, lastModified, changeFrequency, priority }];
+  }
+  const no = localePath("no", path);
+  const alternates = { languages: { en: `${site.url}${path}`, nb: `${site.url}${no}` } };
+  return [path, no].map((p) => ({
+    url: `${site.url}${p}`,
+    lastModified,
+    changeFrequency,
+    priority: p === path ? priority : Math.round(priority * 90) / 100,
+    alternates,
+  }));
+}
 
+export default function sitemap(): MetadataRoute.Sitemap {
+  const now = new Date();
   return [
-    {
-      url: `${site.url}/`,
-      lastModified,
-      changeFrequency: "monthly" as const,
-      priority: 1,
-      alternates: { languages },
-    },
-    {
-      url: `${site.url}/no/`,
-      lastModified,
-      changeFrequency: "monthly" as const,
-      priority: 0.9,
-      alternates: { languages },
-    },
-    ...services.flatMap((s) => {
-      const path = `/services/${s.slug}/`;
-      const alternates = {
-        languages: { en: `${site.url}${path}`, nb: `${site.url}${localePath("no", path)}` },
-      };
-      return [path, localePath("no", path)].map((p) => ({
-        url: `${site.url}${p}`,
-        lastModified,
-        changeFrequency: "yearly" as const,
-        priority: 0.8,
-        alternates,
-      }));
-    }),
-    ...getAllWork().map((w) => ({
-      url: `${site.url}/work/${w.slug}/`,
-      lastModified,
-      changeFrequency: "yearly" as const,
-      priority: 0.8,
-    })),
-    {
-      url: `${site.url}/blog/`,
-      lastModified,
-      changeFrequency: "weekly" as const,
-      priority: 0.8,
-    },
-    ...getAllPosts().map((p) => ({
-      url: `${site.url}/blog/${p.slug}/`,
-      lastModified: new Date(`${p.date}T00:00:00Z`),
-      changeFrequency: "yearly" as const,
-      priority: 0.7,
-    })),
-    ...STATIC_PATHS.map((p) => ({
-      url: `${site.url}${p}`,
-      lastModified,
-      changeFrequency: "monthly" as const,
-      priority: 0.5,
-    })),
+    ...entries("/", "monthly", 1, now),
+    ...services.flatMap((s) => entries(`/services/${s.slug}/`, "yearly", 0.8, now)),
+    ...getAllWork().flatMap((w) => entries(`/work/${w.slug}/`, "yearly", 0.8, now)),
+    ...entries("/blog/", "weekly", 0.8, now),
+    ...getAllPosts().flatMap((p) =>
+      entries(`/blog/${p.slug}/`, "yearly", 0.7, new Date(`${p.date}T00:00:00Z`)),
+    ),
+    ...STATIC_PATHS.flatMap((p) => entries(p, "monthly", 0.5, now)),
   ];
 }

@@ -60,16 +60,18 @@ export function Gallery({
 export function CoverImage({
   src,
   title,
+  alt = `${title} — cover`,
 }: {
   src: string;
   title: string;
+  alt?: string;
 }) {
   return (
     <figure className="relative mt-12 overflow-hidden rounded-lg border border-line bg-surface/40">
       <div className="relative aspect-[2/1] w-full">
         <Image
           src={src}
-          alt={`${title} — cover`}
+          alt={alt}
           fill
           priority
           sizes="(max-width: 1024px) 100vw, 1024px"
