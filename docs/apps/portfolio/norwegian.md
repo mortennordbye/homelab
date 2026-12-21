@@ -19,6 +19,11 @@ prefix. The two versions share the layout and differ only in text.
   key fails the typecheck.
 - Prose content has a Norwegian twin in `src/content/no/` with the same exports and types.
   Case studies are `<slug>.no.mdx` next to `<slug>.mdx`.
+- A case-study diagram keeps its layout in `<slug>.arch.ts`. Its Norwegian text sits in
+  `<slug>.arch.no.ts`, keyed by node, group and edge id. `localizeArch()` in
+  `src/lib/arch-text.ts` fails the build when a node or label has no Norwegian text.
+- `src/app/sitemap.ts` lists both versions with an hreflang pair for each page in
+  `NORWEGIAN_PAGES`.
 - `/brand`, `/api`, the Markdown copies, `llms.txt`, the MCP server and the CV PDFs stay English.
 
 ## Writing rules
