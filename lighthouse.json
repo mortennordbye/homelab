@@ -1,0 +1,19 @@
+{
+  "generatedAt": "2026-12-21T13:48:03Z",
+  "sites": [
+    {
+      "url": "https://nordbye.it/",
+      "performance": 97,
+      "accessibility": 96,
+      "bestPractices": 100,
+      "seo": 100
+    },
+    {
+      "url": "https://nordbye.it/blog/",
+      "performance": 100,
+      "accessibility": 100,
+      "bestPractices": 100,
+      "seo": 100
+    }
+  ]
+}
