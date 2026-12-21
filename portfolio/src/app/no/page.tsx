@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { Section } from "@/components/primitives/Section";
 import { Button } from "@/components/primitives/Button";
 import { Tag } from "@/components/primitives/Tag";
+import { InlineGlobe } from "@/components/InlineGlobe";
 import { ArrowRight } from "@/components/icons";
 import { getWorkBySlug } from "@/lib/work";
 import { site } from "@/content/site";
@@ -47,9 +48,18 @@ export default function NorwegianPage() {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(pageJsonLd) }}
       />
 
-      <section className="relative isolate overflow-hidden px-6 pt-32 pb-20 md:px-8 md:pt-40 md:pb-28">
-        <div className="mx-auto max-w-[var(--container-wide)]">
-          <div className="md:max-w-[66%]">
+      {/* The same room as the front-page hero: globe, grain and the lit line.
+          Phones put the globe in the bottom half of the section, so the extra
+          bottom padding keeps it clear of the text. */}
+      <section className="relative isolate overflow-hidden pt-32 md:pt-40">
+        <InlineGlobe />
+        <div className="pointer-events-none absolute inset-0 -z-10 bg-grain opacity-[0.18] mix-blend-overlay" />
+        <div
+          aria-hidden
+          className="absolute -z-10 left-0 right-0 top-0 h-px aurora-line opacity-60"
+        />
+        <div className="mx-auto grid max-w-[var(--container-wide)] grid-cols-12 gap-y-8 md:gap-x-8 px-6 pb-72 md:px-8 md:pb-28">
+          <div className="col-span-12 md:col-span-8">
             <p className="eyebrow flex items-center gap-2">
               <span className="inline-block h-1.5 w-1.5 rounded-full bg-accent" />
               {no.eyebrow}

@@ -68,7 +68,7 @@ export function Hero({ posts, postCount }: { posts: HeroPost[]; postCount: numbe
         className="absolute -z-10 left-0 right-0 top-0 h-px aurora-line opacity-60"
       />
 
-      <div className="mx-auto grid max-w-[var(--container-wide)] grid-cols-12 gap-8 px-6 pb-20 md:px-8 md:pb-28">
+      <div className="mx-auto grid max-w-[var(--container-wide)] grid-cols-12 gap-y-8 md:gap-x-8 px-6 pb-20 md:px-8 md:pb-28">
         <div className="col-span-12 md:col-span-8">
           <p className="eyebrow flex items-center gap-2">
             <span className="inline-block h-1.5 w-1.5 rounded-full bg-accent" />
