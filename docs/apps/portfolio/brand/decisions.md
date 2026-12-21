@@ -640,6 +640,13 @@ the one action that matters on a screen. The toggles are brass.
 
 ## Logbook
 
+**2026-12-21, /blog ground.** The `/blog` index sits on the warm near-black of §2
+(`#0d0a08`) and not the site's green-black, which read as flat green behind the
+prints. The study lamp lights it: a warm pool at the upper left, a soft glow down the
+timeline, and dark edges. The light that follows the pointer and the tint of a filtered
+tool sit on the same layer. The study is `blog-background-study.html` in
+`.inspiration/`, option 1.
+
 **2026-12-21, hero.** The blog sits in the hero, beside the room. This replaces the
 rejection of a hero link to the newest post in the 2026-12-20 entry: with the blog only
 lower on the page, a first-screen visitor did not find it. The three newest covers lie
