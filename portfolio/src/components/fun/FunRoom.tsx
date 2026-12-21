@@ -282,9 +282,9 @@ const text: Dict<{
     snakePlay: "spill Snake",
     clickLock: "klikk for å låse musen",
     clickLook: "klikk for å se deg rundt",
-    clickRest: " · WASD for å gå · messingmerkene viser hva du kan åpne",
+    clickRest: " · WASD for å gå · messingnålene viser hva du kan åpne",
     touchDrag: "dra for å se deg rundt",
-    touchMarkers: "messingmerkene viser hva du kan åpne",
+    touchMarkers: "messingnålene viser hva du kan åpne",
     touchTap: "trykk på en ting for å åpne den",
   },
 };
@@ -1893,7 +1893,8 @@ export default function FunRoom({
       {/* CC0 asset attribution. Poly Haven does not require it, but shipping
           other people's work with no credit is not something to be casual
           about. */}
-      <p className="pointer-events-none absolute bottom-6 right-6 z-20 font-mono text-[10px] text-snow/25">
+      {/* Narrow and wrapped, so it never runs into the centred hint on a laptop screen. */}
+      <p className="pointer-events-none absolute bottom-6 right-6 z-20 max-w-[14rem] text-right font-mono text-[10px] text-snow/25">
         {t.credits}
       </p>
 

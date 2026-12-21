@@ -30,6 +30,9 @@ prefix. The two versions share the layout and differ only in text.
   `src/app/no/`, a static folder that holds only this route.
 - Both versions of a post share one giscus discussion: `Comments` maps by the term
   `blog/<slug>/`, which is what the English page had with the "pathname" mapping.
+- The room (`/fun`) reads its language from `RoomLangContext` (`src/components/fun/lang.tsx`).
+  React Three Fiber does not carry React context into `<Canvas>`, and drei `<Html>` renders in
+  its own React root. Both provide the context again inside, or the text falls back to English.
 - `src/app/sitemap.ts` lists both versions with an hreflang pair for each page in
   `NORWEGIAN_PAGES`.
 - `/brand`, `/api`, the Markdown copies, `llms.txt`, the MCP server and the CV PDFs stay English.
