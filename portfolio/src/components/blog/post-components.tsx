@@ -1,9 +1,24 @@
 import type { MDXComponents } from "mdx/types";
-import type { ReactNode } from "react";
-import { mdxComponents } from "@/components/work/mdx-components";
+import type { ComponentProps, ReactNode } from "react";
+import { Callout } from "@/components/primitives/Callout";
+import { CopyButton } from "@/components/blog/CopyButton";
 
-/* The pieces a post prints on its sheet. Ink and brass only: these sit on
-   paper, where green fails contrast. Hugo shortcodes map onto them one to one. */
+/* The pieces a post prints in its reading column. Plain elements: `.post-prose`
+   in app/blog/post.css styles them for both reading modes. Hugo shortcodes map
+   onto the capitalised ones one to one. */
+
+function Heading({ as: Tag, id, children }: { as: "h2" | "h3" | "h4"; id?: string; children?: ReactNode }) {
+  return (
+    <Tag id={id}>
+      {id && (
+        <a className="post-anchor" href={`#${id}`} aria-label="Link to this section">
+          #
+        </a>
+      )}
+      {children}
+    </Tag>
+  );
+}
 
 function Img({ src, alt, title, width = "100%" }: { src: string; alt: string; title?: string; width?: string }) {
   const full = width === "100%";
@@ -33,7 +48,7 @@ function Gallery({ children }: { children: ReactNode }) {
 function Note({ tone, children }: { tone?: "warn"; children: ReactNode }) {
   return (
     <aside className="post-note">
-      <p className="paper-label">{tone === "warn" ? "Watch" : "Note"}</p>
+      <p className="post-label">{tone === "warn" ? "Watch" : "Note"}</p>
       <div>{children}</div>
     </aside>
   );
@@ -58,9 +73,9 @@ function TimelineItem({
     <li>
       <p className="post-timeline__head">
         <span>{header}</span>
-        {badge && <span className="paper-label">{badge}</span>}
+        {badge && <span className="post-label">{badge}</span>}
       </p>
-      {subheader && <p className="paper-label">{subheader}</p>}
+      {subheader && <p className="post-label">{subheader}</p>}
       <div>{children}</div>
     </li>
   );
@@ -76,14 +91,33 @@ function GitHubRepo({ repo }: { repo: string }) {
   );
 }
 
+function Code({ children, ...rest }: ComponentProps<"pre"> & { "data-language"?: string }) {
+  const lang = rest["data-language"];
+  return (
+    <div className="post-code">
+      <div className="post-code__head">
+        <span>{lang && lang !== "text" ? lang : "code"}</span>
+        <CopyButton what="code" />
+      </div>
+      <pre {...rest}>{children}</pre>
+    </div>
+  );
+}
+
 export const postComponents: MDXComponents = {
-  ...mdxComponents,
-  // Shiki has already inked the block; the inline-code pill must not wrap it.
-  pre: ({ children, ...rest }) => (
-    <pre {...rest} className="post-code">
-      {children}
-    </pre>
-  ),
+  h2: (p) => <Heading as="h2" {...p} />,
+  h3: (p) => <Heading as="h3" {...p} />,
+  h4: (p) => <Heading as="h4" {...p} />,
+  a: ({ href, children }) => {
+    const external = href?.startsWith("http");
+    return (
+      <a href={href} target={external ? "_blank" : undefined} rel={external ? "noopener noreferrer" : undefined}>
+        {children}
+      </a>
+    );
+  },
+  pre: Code,
+  Callout,
   Img,
   Figure,
   Gallery,

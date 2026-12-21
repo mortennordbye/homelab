@@ -1,7 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
 
-// The Cloudflare analytics beacon cannot load outside nordbye.it.
-const ALLOWED = [/cloudflareinsights\.com/];
+// Third-party scripts are blocked below, so their load errors are expected:
+// the Cloudflare analytics beacon and the giscus comments on a post.
+const ALLOWED = [/cloudflareinsights\.com/, /giscus\.app/];
 
 function collectErrors(page: Page) {
   const errors: string[] = [];
@@ -93,8 +94,9 @@ test("/mcp lists the tools and answers a call", async ({ request }) => {
   expect(call.result.content[0].text).toContain("# Kubernetes Home Lab");
 });
 
-// Every post page renders, and every image it prints is served. A converted
-// shortcode or a moved image fails here instead of on the live site.
+// Every post page renders, every image it prints is served, and every table of
+// contents link finds its heading. A converted shortcode, a moved image or a
+// broken heading id fails here.
 test("every post and its images load", async ({ page, request }) => {
   const index = await request.get("/blog/");
   expect(index.status()).toBe(200);
@@ -108,6 +110,10 @@ test("every post and its images load", async ({ page, request }) => {
       if (!src?.startsWith("/")) continue;
       expect((await request.get(src)).status(), `${slug}: ${src}`).toBe(200);
     }
+    const missing = await page
+      .locator(".post-toc-folded a")
+      .evaluateAll((links) => links.map((a) => a.getAttribute("href")!.slice(1)).filter((id) => !document.getElementById(id)));
+    expect(missing, `${slug}: table of contents links with no heading`).toEqual([]);
   }
 });
 

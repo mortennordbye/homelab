@@ -640,6 +640,21 @@ the one action that matters on a screen. The toggles are brass.
 
 ## Logbook
 
+**2026-12-21, post page.** A blog post is no longer a sheet. The cream sheet with
+brown ink was hard to read over a 20-minute post: the case for paper in §12 was made
+for case studies of 136 to 510 words, and a post is up to ten times that. A post is
+now one centred column of 44rem on the dark ground, with 20px text at 11.6:1. This
+replaces "a post page is a sheet and follows §2" in the two entries below. Case
+studies stay on paper. Readability wins over the theme on a post page, so two
+exceptions are agreed. First, a Light button in the header switches the post, and
+only the post, to a warm light page (`#f4eee3`, text at 12.9:1); the header and the
+related prints stay dark, and the choice is kept in localStorage. Second, giscus
+comments load a third-party script and iframe on every post. The post page also has
+everything the Hugo blog had: a reading progress line on the header, a sticky table
+of contents, heading links, a copy button on code, image zoom, breadcrumbs, the
+cover, tags, an author box, share links and previous and next. The study is
+`post-reading-full-study.html` in `.inspiration/`.
+
 **2026-12-21.** The nav has two groups. About, Resume, Work and Infrastructure scroll
 the front page and come first. A short rule follows, then Blog and Room, which open
 another page and carry a small out arrow. The arrow is `fg-3` at rest and copper on
