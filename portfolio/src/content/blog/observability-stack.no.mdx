@@ -1,0 +1,300 @@
+---
+title: "Innsyn i et Talos-cluster med observability-stacken jeg faktisk kjører"
+slug: "observability-stack"
+description: "Metrikker, logger, traces og runtime-sikkerhet i et Kubernetes-cluster på Talos med Prometheus, Loki, Tempo, Grafana og Falco, samlet i ett dashboard."
+date: "2026-06-15"
+tags: ["kubernetes","observability","prometheus","grafana","loki","tempo","falco","intermediate"]
+cover: "/blog/observability-stack/featured.png"
+tools: [grafana, kubernetes]
+---
+
+`kubectl logs` er ikke observability. Det er en lommelykt du peker på én pod etter at du allerede vet hvilken pod som gikk i stykker.
+
+Som standard forteller et Kubernetes-cluster deg nesten ingenting. En pod går ned og kommer seg igjen før du rekker å åpne en terminal. Et sertifikat går ut, og det første tegnet er en advarsel i nettleseren. Noe starter et shell inne i en container klokka tre om natta, og ingen får høre om det. Du finner det ut når en bruker gjør det.
+
+De to vanlige feilene er å kjøre ingenting, eller å skru på hele enterprise-pakken og drukne i dashboards ingen åpner. Dette er middelveien. Tre søyler (metrikker, logger og traces) pluss runtime-sikkerhet, der hver komponent fortjener plassen sin ved å svare på ett spørsmål, og alt sammen ender på én skjerm.
+
+_Synes du dette er nyttig, eller setter du bare pris på over-engineeringen, så gi gjerne [Homelab-repoet](https://github.com/mortennordbye/Homelab) en ⭐._
+
+## Én skjerm først
+
+Dette er skjermen jeg sjekker først når noe virker galt. Ett dashboard med den globale oppsummeringen øverst, og hvert område i clusteret som en rad under, som jeg folder ut når jeg trenger å gå i dybden.
+
+<Img src="/blog/images/homelab-spog-dashboard.webp" alt="Toppen av Homelab-SPOG-dashboardet i Grafana med global forespørselsrate per statuskode, andel 5xx-feil, P95- og P99-latens i rutingen, tjenestene med mest trafikk og et panel med nylige feil fra Loki" title="Homelab-SPOG-dashboardet" width="100%" />
+
+Det er mitt eget Homelab-SPOG, for single pane of glass. Oppsummeringsraden øverst viser forespørselsrate, latens og andelen 5xx. Under den ligger sammenleggbare seksjoner for hver del av clusteret, med Traefik, cert-manager, Cilium, CoreDNS, de offentlige sidene, Argo CD, Falco, helse per node og lagring. [JSON-en ligger i repoet](https://github.com/mortennordbye/Homelab/blob/main/grafana/homelab-spog.json) hvis du vil kopiere det du liker.
+
+Hvert panel på den skjermen er den synlige enden av en beslutning jeg måtte ta og ville måttet forsvare i en design review. Hvor dataene skal ligge og hvor lenge, hva som skal scrapes og hva som skal ignoreres, hva som skal varsle og hva som bare skal stå på dashboardet. Resten av innlegget går baklengs fra panelene til de beslutningene, én søyle om gangen. Enten clusteret ditt kjører fire podder eller fire hundre, er spørsmålene de samme. Det er bare skadeomfanget som endrer seg.
+
+Slik kommer dataene fram til den skjermen.
+
+<Img src="/blog/images/observability-architecture.svg" alt="Dataflytdiagram der arbeidslaster, noder, Traefik og kjernen mater Alloy, node-exporter, OTLP og Falco, som skriver til Loki, Prometheus, Tempo og Falcosidekick. Prometheus, Loki og Tempo møtes i Grafana, mens varsler fra Prometheus og meldinger fra Falco går videre til Discord" title="Slik ender de fire søylene i ett dashboard" width="90%" />
+
+Fire kilder til venstre, fire lagre i midten, én Grafana til høyre, og én vei som ikke stopper ved et dashboard. Varsler går til Discord. Ingenting i clusteret får særbehandling. Hver arbeidslast blir scrapet, får loggene sine lest og blir overvåket på samme måte.
+
+## Metrikker viser hva clusteret gjør
+
+Panelene for forespørselsrate, latens og 5xx øverst på dashboardet kommer alle herfra. Dette er grunnmuren. [kube-prometheus-stack](https://github.com/prometheus-community/helm-charts/tree/main/charts/kube-prometheus-stack) gir deg Prometheus, Grafana, Alertmanager, node-exporter og kube-state-metrics i én Helm-release som kobler seg sammen selv.
+
+Standardoppsettet scraper hele det administrerte kontrollplanet. De fleste av de målene slår jeg av.
+
+**Hele filen** ligger i [`kube-prometheus-stack/values.yaml`](https://github.com/mortennordbye/Homelab/blob/main/k8s/talos/infra/kube-prometheus-stack/values.yaml).
+
+```yaml
+prometheus:
+  prometheusSpec:
+    retention: 7d
+    scrapeInterval: 30s          # not chasing sub-minute resolution on a homelab
+
+## Minimal monitoring of k8s components
+kubeApiServer:
+  enabled: false
+kubeControllerManager:
+  enabled: false
+kubeEtcd:
+  enabled: false
+kubeScheduler:
+  enabled: false
+kubeProxy:
+  enabled: false                 # Cilium replaced kube-proxy; there is nothing to scrape
+```
+
+På Talos står kontrollplanet bak låste endepunkter, og å scrape etcd eller scheduleren krever ekstra oppsett for metrikker jeg nesten aldri ville gjort noe med. Derfor overvåker jeg det som ødelegger arbeidslaster, ikke det administrerte kontrollplanet. I et regulert produksjonscluster ville du scrapet kontrollplanet for kapasitetsplanlegging og revisjonsspor. Her koster det mer enn det gir, og det er en avveining som bør tas med vilje, ikke arves fra en standardverdi i charten.
+
+Linjen for kube-proxy er verdt å stoppe ved. Jeg kjører Cilium med kube-proxy-erstatning, og Talos starter ingen kube-proxy i det hele tatt, så det scrape-målet peker på en prosess som ikke finnes. Lar du det stå på, feiler målet ved hver scrape og kommer seg aldri. Det er verdt å sjekke din egen scrape-konfigurasjon mot det som faktisk kjører. Innsyn i nettverks-drops får du uansett fra Cilium, i Cilium-seksjonen på det samme dashboardet.
+
+node-exporter og kube-state-metrics gjør det tunge arbeidet. Seksjonen per node på dashboardet er det du får igjen for det.
+
+<Img src="/blog/images/homelab-spog-node.webp" alt="Paneler for CPU, minne, disk og nettverk per node på seks Talos-noder, med minnemåleren for én kontrollplan-node i rødt på 90 prosent" title="Metrikker per node fra node-exporter" width="100%" />
+
+Dette er seksjonen jeg faktisk ser på. Ett blikk, og jeg vet hvilken node som er under press og hvilken som har luft. Når en kontrollplan-node går så varmt, er det det nærmeste jeg kommer en forsvarlig grunn til mer maskinvare. For en gangs skyld løser en ny Proxmox-node et problem i stedet for å mate hobbyen.
+
+Én avveining bør du kopiere med åpne øyne. Lagringstiden er 7 dager, og Prometheus skriver til Synology NFS i stedet for lokal disk. Det er et valg for holdbarhet. Dataene overlever at en node starter på nytt, og spørringer mot metrikkene skjer sjelden nok til at turen over nettverket ikke merkes.
+
+## Logger viser hva den sa før den døde
+
+Metrikker forteller deg at en pod startet på nytt. De forteller deg ikke hvorfor. Til det trenger du linjene den skrev ut på vei ned, og det er panelet "Recent errors" på dashboardet.
+
+[Loki](https://grafana.com/docs/loki/latest/) lagrer loggene. [Alloy](https://grafana.com/docs/alloy/latest/) samler dem inn, som et DaemonSet på hver node som finner podder gjennom Kubernetes-API-et og sender loggene deres til Loki. Husker du Promtail, er Alloy etterfølgeren som har support. Promtail har nådd end of life, så nye clustere bør starte på Alloy.
+
+Det som krever disiplin, er å holde labelene ryddige. Hver label du legger på, blir en del av indeksen i Loki, og en feit indeks er det som gjør Loki treg og dyr.
+
+**Hele filen** ligger i [`loki/alloy-values.yaml`](https://github.com/mortennordbye/Homelab/blob/main/k8s/talos/infra/loki/alloy-values.yaml).
+
+```alloy
+// Map k8s discovery metadata to stream labels.
+// Keep this list short. Every label here becomes part of Loki's index.
+discovery.relabel "pod_logs" {
+  rule {
+    source_labels = ["__meta_kubernetes_namespace"]
+    target_label  = "namespace"
+  }
+  rule {
+    source_labels = ["__meta_kubernetes_pod_name"]
+    target_label  = "pod"
+  }
+  // ...container, app, k8s_app
+}
+```
+
+Fem labeler, ikke flere. namespace, pod, container, app, k8s_app. Alt annet holdes utenfor indeksen og ligger i selve logglinjen, der et fritekstsøk fortsatt finner det uten å blåse opp det Loki må holde i minnet.
+
+To Helm-mounts i den samme filen avgjør om noe av dette virker.
+
+```yaml
+mounts:
+  varlog: true            # /var/log
+  dockercontainers: true  # Talos uses containerd; reaches the symlinked log files
+```
+
+Linjen `dockercontainers: true` er Talos-fellen. Navnet er en historisk rest. Talos kjører containerd, ikke Docker, men loggfilene til containerne ligger fortsatt bak stien som den mounten eksponerer. Lar du den være av, kommer Alloy opp frisk, finner hver eneste pod og sender ingenting. Ingen feilmelding, bare en tom Loki. Er Loki tom mens Alloy ser frisk ut, er denne mounten det første du skal sjekke.
+
+Gevinsten er panelet "Recent errors (Loki)" øverst. Linjene med `GET /log/error.log` og `/errors/50x.html` som returnerer 404, er bots som prøver den offentlige ingressen etter filer som ikke finnes, ikke appene mine som oppfører seg rart. Metrikker ville vist deg en liten økning i 404-raten. Loggene viser hvem, fra hvor og på jakt etter hva. Der har du forskjellen mellom de to søylene, samlet i ett panel.
+
+Podlogger beholdes i 24 timer, på lokal blokklagring i stedet for NFS. Kubernetes-hendelser får sin egen strøm og lever i 7 dager, fordi det er brødsmulene du vil ha når du skal finne ut hva som skjedde, dager etter at det skjedde.
+
+**Hele filen** ligger i [`loki/values.yaml`](https://github.com/mortennordbye/Homelab/blob/main/k8s/talos/infra/loki/values.yaml).
+
+```yaml
+deploymentMode: SingleBinary   # one process; no microservices sprawl for a homelab
+limits_config:
+  retention_period: 24h        # pod logs: a day is plenty
+  reject_old_samples_max_age: 24h
+  retention_stream:
+    - selector: '{job="kubernetes-events"}'   # events outlive the logs: 7 days
+      period: 168h
+persistence:
+  size: 20Gi
+  storageClass: "proxmox-local"  # Proxmox CSI on the host's local SSD, not NFS
+```
+
+Logger skrives hele tiden og leses sjelden etter en dag. Lokal disk gir skrivekapasiteten, og hvis disken dør, mister jeg en dag med logger jeg nesten helt sikkert aldri kom til å åpne. Det er et tap jeg kan leve med. Metrikker får NFS for holdbarhet, logger får lokal disk for gjennomstrømning.
+
+## Traces viser hvor forespørselen egentlig gikk
+
+En forespørsel kommer inn gjennom Traefik og treffer en tjeneste, som kaller en annen tjeneste, som spør noe annet. Når det går tregt, hvilket ledd spiste tiden? Metrikker gir deg et samlet tall. En trace gir deg den ene forespørselen, ledd for ledd.
+
+[Tempo](https://grafana.com/docs/tempo/latest/) lagrer traces. Traefik sender dem. Siden Traefik allerede snakker OTLP (wire-protokollen til OpenTelemetry), trenger Tempo bare OTLP-mottakeren og ingen av de gamle.
+
+**Hele filen** ligger i [`tempo/values.yaml`](https://github.com/mortennordbye/Homelab/blob/main/k8s/talos/infra/tempo/values.yaml).
+
+```yaml
+tempo:
+  retention: 24h
+  # OTLP-only: Traefik pushes OTLP. Drop the jaeger/zipkin/opencensus receivers.
+  receivers:
+    otlp:
+      protocols:
+        grpc:
+        http:
+```
+
+Å fjerne de gamle mottakerne gir mer enn orden. Hver mottaker du slår på, er en port som lytter og en parser du ikke bruker. Det er samme instinkt som bak de avslåtte scrapene av kontrollplanet. Færre åpne porter og færre parsere betyr mindre å tenke på når noe oppfører seg rart.
+
+Traefik-siden er én blokk, og det er tallet i den jeg har en mening om.
+
+**Hele filen** ligger i [`traefik/values.yaml`](https://github.com/mortennordbye/Homelab/blob/main/k8s/talos/infra/traefik/values.yaml).
+
+```yaml
+# Emit OTLP traces for every ingress request to Tempo (blog.nordbye.it included).
+tracing:
+  serviceName: traefik
+  sampleRate: 1.0                # 100%. Every request gets a trace.
+  otlp:
+    enabled: true
+    grpc:
+      enabled: true
+      endpoint: tempo.monitoring:4317
+      insecure: true
+```
+
+`sampleRate: 1.0` betyr at hver eneste forespørsel gjennom ingressen får en trace. Last inn dette innlegget på nytt, og forespørselen din dukker opp i Tempo. I produksjon ville du aldri gjort dette. Med noen få forespørsler i sekundet koster det ingenting, og full sampling betyr at når noe er tregt, har jeg tracen, ikke en sjanse på én av tusen for at den ble tatt vare på. Det som får dette til å bryte sammen, er trafikk. Send ekte volum gjennom 100 % sampling, og du drukner Tempo i spans og betaler for lagring du aldri kommer til å spørre mot. Bestem deg for hvilken forespørselsrate som får deg til å skru den ned, og skru den ned før du når den. Svaret i produksjon er tail-basert sampling, som beholder de trege tracene og dem som feilet, og kaster de kjedelige.
+
+## Runtime-sikkerhet viser hvem som gjør noe de ikke skal
+
+De tre første søylene forteller deg hva applikasjonene dine gjorde. [Falco](https://falco.org/) forteller deg hva de gjorde som de aldri skulle ha gjort, og fyller panelet for runtime-sikkerhet på dashboardet. Den følger med på systemkall og flagger de mistenkelige. Et shell startet inne i en container, en prosess som leser `/etc/shadow`, en utgående forbindelse fra en pod som ikke har noe med å åpne en.
+
+På Talos finnes det nøyaktig én måte å kjøre den på.
+
+**Hele filen** ligger i [`falco/values.yaml`](https://github.com/mortennordbye/Homelab/blob/main/k8s/talos/infra/falco/values.yaml).
+
+```yaml
+# modern eBPF: the only driver that works on Talos (no kernel headers).
+driver:
+  kind: modern_ebpf
+```
+
+Talos er uforanderlig og kommer uten kjerne-headere, så den klassiske driveren som kjernemodul er uaktuell. Den moderne eBPF-proben trenger ingen av delene. Det er denne linjen som får Falco til å kjøre på Talos i det hele tatt.
+
+Rett ut av boksen bråker Falco mye. Den slår ut på ting som er helt normale i clusteret ditt, og et sikkerhetsverktøy som roper ulv, blir dempet innen en uke. Feil løsning er å slette reglene som bråker. Riktig løsning er å fortelle de eksisterende reglene hvilken oppførsel som er kjent og forventet, gjennom template-makroene som upstream-reglene allerede leser.
+
+```yaml
+customRules:
+  tuning.yaml: |-
+    # Cilium CNI plugin execs from /opt/cni/bin on every node. Not a workload.
+    - macro: known_drop_and_execute_activities
+      condition: (proc.name=cilium-cni and proc.exepath startswith /opt/cni/bin/)
+      override:
+        condition: replace
+
+    # kubelet and Authentik wire stdio to sockets legitimately. Scoped to those
+    # binaries so a real interactive shell still alerts.
+    - macro: user_known_stand_streams_redirect_activities
+      condition: (proc.name=kubelet) or (container.image.repository=ghcr.io/goauthentik/server and proc.name=authentik)
+      override:
+        condition: replace
+```
+
+`override: condition: replace` er delen som er verdt å stjele. Den utvider makroen som regelen allerede slår opp i for oppførsel som er kjent og grei, i stedet for å slå av regelen eller heve en terskel. Når upstream-charten kommer med nye regler, gjelder unntakene mine fortsatt, fordi de henger på makroen og ikke på en bestemt regel jeg har forket. Det er forskjellen mellom tuning som overlever neste chart-oppgradering, og tuning du må ta hele diskusjonen om igjen for hver gang.
+
+Legg merke til avgrensningen. Kubelet-unntaket navngir kubelet-binæren. Et tilfeldig shell som sender strømmene sine til en socket, utløser fortsatt varselet, fordi det ikke er kubelet. Du skjærer ut det kjente, ufarlige tilfellet smalt, og slipper ikke alt annet gjennom.
+
+Slik ser et slikt varsel ut når det kommer fram til Discord, og det er samtidig neste punkt på listen.
+
+<Img src="/blog/images/falco-discord-alert.webp" alt="Falco-varsel i Discord om Redirect STDOUT/STDIN to Network Connection in Container med prioritet Notice, der argocd-repo-server på genesis-worker-01 kobler seg til en udp-socket på port 53" title="En Falco-melding som er neste kandidat for tuning" width="100%" />
+
+Det er `argocd-repo-server` som kobler stdout til en `udp`-socket på port 53, altså repo-serveren som slår opp DNS. Ufarlig, og samme stdio-til-socket-mønster som kubelet- og Authentik-tilfellene over. Den slår fortsatt ut fordi jeg ikke har lagt den til i makroen ennå. Den blir neste linje i den tuning-blokken, avgrenset til prosessen `argocd-repo-ser` (Linux kutter prosessnavnet etter femten tegn), så et ekte shell i den poden fortsatt utløser varselet. Tuning blir aldri ferdig. Det er en liste du jobber deg nedover etter hvert som clusteret viser deg hva som er normalt.
+
+## Varsling som fortjener plassen sin
+
+Et dashboard venter på at du åpner det. Et varsel avbryter deg enten du ser etter eller ikke. Feilen er å varsle på alt, for da lærer du deg selv å overse kanalen. Derfor kommer nesten ingenting fram til meg.
+
+**Hele filen** ligger i [`kube-prometheus-stack/values.yaml`](https://github.com/mortennordbye/Homelab/blob/main/k8s/talos/infra/kube-prometheus-stack/values.yaml).
+
+```yaml
+route:
+  receiver: "null"             # default: drop it
+  routes:
+    - matchers:
+        - severity = "critical"
+      receiver: discord        # only critical climbs out to Discord
+```
+
+Alt som ikke er critical, går til en null-mottaker og forsvinner. Bare critical når meg. Er et varsel ikke verdt et pling i Discord, er det ikke verdt å sende, og slår det ut for ofte, blir det nedgradert eller fikset.
+
+Det var ikke alltid så stille. Her er Discord 23. mai, da ruten fortsatt sendte alt til kanalen.
+
+<Img src="/blog/images/alertmanager-discord-alert.webp" alt="Melding fra Alertmanager i Discord med FIRING:2 ContainerRestartingFrequently, severity warning, to stage-portfolio-podder som starter på nytt, hver med en kubectl-kommando for å sjekke" title="En warning som plinger i Discord, før rutingen bare slapp gjennom critical" width="100%" />
+
+To stage-portfolio-podder som startet på nytt mer enn tre ganger på femten minutter. Severity warning. Nyttig første gang jeg så det, støy tiende gang. 31. mai satte jeg standardmottakeren til null og lot bare critical gå til Discord. Warnings ligger nå på dashboardet, der jeg ser på dem når jeg vil, og ikke i en kanal som plinger folk. Én ting er likevel verdt å ta med fra den meldingen. Beskrivelsen inneholder den eksakte `kubectl`-kommandoen du skal kjøre som neste steg, så meldingen gir deg første del av løsningen.
+
+Det er en Discord-felle her som kostet meg en forvirret halvtime. Alertmanager har ingen innebygd Discord-mottaker. Trikset er å peke en `slack_config` mot endepunktet Discord har for Slack-kompatibilitet, og webhook-URL-en må slutte på `/slack`, ellers avviser Discord den Slack-formede payloaden med HTTP 400. Selve URL-en ligger i Bitwarden og mountes som en fil. Den blir aldri committet.
+
+```yaml
+receivers:
+  - name: "null"
+  - name: discord
+    slack_configs:
+      - api_url_file: /etc/alertmanager/secrets/alertmanager-discord-webhook/url
+        send_resolved: true
+```
+
+Reglene bak de meldingene krever mer omtanke enn rutingen. Her er to eksempler fra [`homelab-alerts.yaml`](https://github.com/mortennordbye/Homelab/blob/main/k8s/talos/infra/kube-prometheus-stack/homelab-alerts.yaml) som jeg gjorde feil før jeg fikk dem riktig.
+
+```yaml
+# Catches early flapping before CrashLoopBackOff. The upstream KubePodCrashLooping
+# only fires after 15 min sustained; this catches the restart storm earlier.
+- alert: ContainerRestartingFrequently
+  # increase() is the raw restart count over the window; rate() would give per-second and bury the storm.
+  expr: increase(kube_pod_container_status_restarts_total[15m]) > 3
+  for: 2m
+
+# last_terminated_reason stays 1 forever after an OOM, so AND it with a recency
+# check on the timestamp. Otherwise the alert never clears once it has fired once.
+- alert: ContainerOOMKilled
+  expr: |
+    kube_pod_container_status_last_terminated_reason{reason="OOMKilled"} == 1
+    and on(namespace, pod, container)
+    (time() - kube_pod_container_status_last_terminated_timestamp) < 600
+  for: 1m
+```
+
+OOM-regelen er den typen ting du bare lærer ved å gjøre det feil. Metrikken er en gauge som henger fast. Når en container først er blitt OOMKilled, står den på 1 resten av podens levetid. Varsler du på råverdien, får du et varsel som aldri løser seg, og det er bare støy du har lært deg selv å overse. Når du AND-er den mot tidspunktet containeren ble avsluttet, rydder varselet seg selv så snart OOM-ene faktisk stopper.
+
+> **Tommelfingerregelen.** Hvis et varsel slår ut og du ikke gjør noe med det, er det varselet som er feil, ikke oppmerksomheten din. Juster terskelen eller slett regelen.
+
+## Vanlige feil å unngå
+
+Jeg har gjort hver eneste en av disse.
+
+**Å kopiere tallene mine for lagringstid uten å tenke.** 24 timer med logger og traces passer meg fordi jeg feilsøker nesten i sanntid og ingenting her er under revisjon. Med krav til compliance, eller når du jakter på en hendelse dager senere, er 24 timer for kort, og linjen du trenger er allerede borte. Der vinduet må være langt, kan du heller flytte lesingen til et billig sted. Det er argumentet bak [å spørre mot arkiverte WAF-logger rett fra en storage account](/no/blog/lawless-waf/).
+
+**Å legge data med mye skriving på nettverkslagring.** Logger og traces skrives hele tiden, så peker du dem mot NFS, vil du merke det. Søylene med mye skriving hører hjemme på lokal blokklagring, og metrikkene du vil beholde, på holdbar nettverkslagring.
+
+**Å committe et panel før metrikken finnes.** Dashboards som kode lar deg legge til et panel for en metrikk du ikke scraper ennå. Ærlig, og litt flaut.
+
+<Img src="/blog/images/homelab-spog-cilium.webp" alt="Cilium-seksjonen på dashboardet med tre paneler som viser No data ved siden av en graf for nettverks-drops som virker" title="Paneler committet før metrikkene deres var koblet opp" width="100%" />
+
+Tre "No data"-paneler ved siden av ett som virker. Løsningen er å koble opp Hubble-metrikkene de forventer, de samme som jeg slår på i [utrullingen av Cilium-nettverkspolicyer](/no/blog/cilium-network-policy-rollout/). Panelet er en huskeliste i git, og jeg ser heller hullet enn å late som det ikke er der.
+
+**Å varsle på alt.** Instinktet er å varsle på hver regel internett gir deg. Ikke gjør det. En kanal du har lært deg å overse, er verre enn ingen, fordi den føles som dekning mens den ikke gir deg noe.
+
+## Alt sammen ligger i git
+
+Du har nå sett et dusin utdrag fra like mange filer. Det som gjør dem til et system og ikke en haug, er at de deler én sannhetskilde.
+
+Dashboardet øverst er en JSON-fil, [`homelab-spog.json`](https://github.com/mortennordbye/Homelab/blob/main/grafana/homelab-spog.json), som Git Sync i Grafana henter fra `main`. En endring i Grafana-UI-et blir en pull request mot den filen, ikke en endring som bare lever i Grafana. Hver Helm-verdi, hver varslingsregel og hvert Falco-unntak i dette innlegget ligger i det samme repoet, og Argo CD synkroniserer alt sammen fra `main`. Sletter jeg Grafana-poden, kommer dashboardet tilbake akkurat som det var.
+
+Det er det som gjør dette mulig å vedlikeholde, og ikke et kjæledyr. Clusteret er blindt som standard. Det du har lest, er koblingene som gir det syn, og alt sammen er tekst i et repo du kan lese.
+
+Klon dashboard-JSON-en, stjel Falco-makroene og slå av et varsel som aldri en eneste gang har fortalt deg noe.
