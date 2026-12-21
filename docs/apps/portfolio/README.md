@@ -32,7 +32,7 @@ there and a `registerTool` call in the route. The path sits behind the same Trae
 the rest of the site.
 
 The hero shows stills before or instead of WebGL: `public/images/globe-poster.webp`,
-`globe-poster-mobile.jpg` and `room-poster.jpg`. They are frames of the live scenes. After a
+`globe-poster-mobile.webp` and `room-poster.webp`. They are frames of the live scenes. After a
 change to the globe or the room, run `make hero-posters` in `portfolio/` to capture them again.
 The target builds the prod image and screenshots both scenes with headless Chromium on
 SwiftShader (`scripts/hero-posters.mts`).
@@ -52,20 +52,24 @@ is the slug, and the build fails when they differ. The frontmatter schema is
 
 Covers live in `public/blog/<slug>/`: `cover.svg` is the source, and `featured.png` is that
 SVG rendered with librsvg at 2400x1260 (the command is in `blog/IMAGE-STYLE.md`). `/blog`
-fetches `cover.svg` and animates it, so the two must match. Post images are in
-`public/blog/images/`.
+fetches `cover.svg` and animates it, so the two must match. The post page shows
+`featured.webp`, and `featured.png` stays the share image. Run `make covers` in `portfolio/`
+after you add or change a cover. Post images are in `public/blog/images/`, and `Img` and
+`Figure` read each file's size so the page keeps its space while it loads.
 
 A post page is one reading column (`src/app/blog/[slug]/page.tsx`, styles in
 `src/app/blog/post.css`). The Light button in the header switches only `.post-page` to a light
 page (`src/lib/post-appearance.ts`). Comments are giscus on GitHub Discussions in
 mortennordbye/homelab, one discussion for each page path (`src/components/blog/Comments.tsx`).
-Two traps:
+Three traps:
 
 - One rehype pass (`rehypeHeadingIds` in `src/lib/post-mdx.ts`) sets the heading ids and
   collects the table of contents, so the page uses `compileMDX`, not `<MDXRemote>`. The smoke
   test fails when a link finds no heading.
 - next-mdx-remote removes JavaScript expressions from MDX, so `style={{...}}` in a post does
   nothing. Use a `className` and a rule in `post.css`.
+- A link into a post has `prefetch={false}`. A prefetched post preloads its cover and images
+  on the page that holds the link, about 300 KB on the front page.
 
 The index, the feed at `/blog/index.xml`, the sitemap, the front page section, `/api/v1/blog`,
 the room in `/fun` and MCP `search_blog` all read the posts through `src/lib/posts.ts`. A

@@ -5,7 +5,8 @@ import { BLOG_TOOLS, type BlogTool } from "@/content/blog-tools";
 import { formatPostDate, type Post } from "@/lib/posts";
 import "@/app/blog/blog-index.css";
 
-/** A post as a lit print: the cover, the tool's light and die, and the caption. */
+/** A post as a lit print: the cover, the tool's light and die, and the caption.
+ *  Links into posts never prefetch: a post prefetch preloads the post's images. */
 export function PostPrint({
   post: p,
   order,
@@ -26,7 +27,7 @@ export function PostPrint({
   const [day, month] = formatPostDate(p.date, "short").split(" ");
   return (
     <article className="bi-ti" style={{ ...toolColour(tool), "--i": order } as CSSProperties} data-tools={p.tools.join(" ")}>
-      <Link href={`/blog/${p.slug}/`} className="bi-piece">
+      <Link href={`/blog/${p.slug}/`} prefetch={false} className="bi-piece">
         <div className="bi-stage">
           <div className="bi-print" data-cover={`/blog/${p.slug}/cover.svg`}>
             {/* eslint-disable-next-line @next/next/no-img-element */}

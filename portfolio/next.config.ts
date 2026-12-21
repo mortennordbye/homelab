@@ -29,10 +29,10 @@ const nextConfig: NextConfig = {
     return [
       { source: "/:path*", headers: security },
       {
-        // Long-cache immutable build assets. gltf/bin must stay in the list
+        // Long-cache immutable build assets. gltf/glb/bin must stay in the list
         // or the fun room's models fall back to the edge's short default.
         source:
-          "/:path*.:ext(png|jpg|jpeg|gif|webp|avif|svg|ico|woff|woff2|ttf|pdf|gltf|bin)",
+          "/:path*.:ext(png|jpg|jpeg|gif|webp|avif|svg|ico|woff|woff2|ttf|pdf|gltf|glb|bin)",
         headers: [{ key: "Cache-Control", value: "public, max-age=2592000" }],
       },
       {

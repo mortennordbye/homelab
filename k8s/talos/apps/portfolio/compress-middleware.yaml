@@ -28,3 +28,4 @@ spec:
       - application/xml
       - application/manifest+json
       - image/svg+xml
+      - model/gltf-binary

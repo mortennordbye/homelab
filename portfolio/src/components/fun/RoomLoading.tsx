@@ -9,7 +9,7 @@ export function RoomBackdrop() {
   return (
     <>
       <Image
-        src="/images/room-poster.jpg"
+        src="/images/room-poster.webp"
         alt=""
         aria-hidden
         fill
@@ -103,7 +103,7 @@ export type LoadStage = "code" | "assets" | "building";
 
 const STAGES: LoadStage[] = ["code", "assets", "building"];
 
-/** Pixel positions in room-poster.jpg. The phone crop shows the stove whole
+/** Pixel positions in room-poster.webp. The phone crop shows the stove whole
  *  and catches the lantern and desk lamp spilling in from the edges. */
 const LIGHTS: { stage: LoadStage; x: number; y: number; r: number; fire?: boolean }[] = [
   { stage: "code", x: 446, y: 272, r: 82 },

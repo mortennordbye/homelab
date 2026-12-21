@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { pageTitle } from "@/lib/page-title";
 import { Fragment } from "react";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
@@ -45,7 +46,7 @@ export async function generateMetadata({
   if (!p) return {};
   const url = `/blog/${p.slug}/`;
   return {
-    title: p.title,
+    title: pageTitle(p.title),
     description: p.description,
     alternates: { canonical: url },
     openGraph: {
@@ -158,8 +159,9 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
             )}
             {headings.length > 0 && <PostTocFolded headings={headings} />}
             <div className="post-cover">
+              {/* `make covers` writes the WebP; the PNG stays the share image. */}
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={p.cover} alt="" width={1200} height={630} decoding="async" />
+              <img src={p.cover.replace(/\.png$/, ".webp")} alt="" width={1200} height={630} decoding="async" />
             </div>
           </header>
 
@@ -254,7 +256,7 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
               </h2>
               <div className="post-pager">
                 {older ? (
-                  <Link href={`/blog/${older.slug}/`} rel="prev">
+                  <Link href={`/blog/${older.slug}/`} prefetch={false} rel="prev">
                     <span className="post-pager__dir">← Previous</span>
                     <span className="post-pager__title">{older.title}</span>
                   </Link>
@@ -265,7 +267,7 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
                   </div>
                 )}
                 {newer ? (
-                  <Link href={`/blog/${newer.slug}/`} rel="next" className="is-next">
+                  <Link href={`/blog/${newer.slug}/`} prefetch={false} rel="next" className="is-next">
                     <span className="post-pager__dir">Next →</span>
                     <span className="post-pager__title">{newer.title}</span>
                   </Link>
