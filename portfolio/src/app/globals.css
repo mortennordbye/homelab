@@ -624,7 +624,7 @@ body.fun-immersive > main {
 }
 
 /* The room's own fittings coming on over the poster, one per real load stage.
-   --x, --y and --r are pixels in room-poster.jpg (640x450), mapped through the
+   --x, --y and --r are pixels in room-poster.webp (640x450), mapped through the
    same object-cover fit and 50% 58% position the poster is drawn with, so a
    glow stays on its lamp at any viewport. The layer carries .room-enter__poster
    too, or the dolly would slide the poster out from under the lights. */

@@ -2,6 +2,7 @@ import type { MDXComponents } from "mdx/types";
 import type { ComponentProps, ReactNode } from "react";
 import { Callout } from "@/components/primitives/Callout";
 import { CopyButton } from "@/components/blog/CopyButton";
+import { imageSize } from "@/lib/image-size";
 
 /* The pieces a post prints in its reading column. Plain elements: `.post-prose`
    in app/blog/post.css styles them for both reading modes. Hugo shortcodes map
@@ -25,7 +26,7 @@ function Img({ src, alt, title, width = "100%" }: { src: string; alt: string; ti
   return (
     <figure className={full ? "post-figure" : "post-figure post-figure--mark"} style={full ? undefined : { width }}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={src} alt={alt} title={title} loading="lazy" decoding="async" />
+      <img src={src} alt={alt} title={title} {...imageSize(src)} loading="lazy" decoding="async" />
       {full && title && <figcaption>{title}</figcaption>}
     </figure>
   );
@@ -35,7 +36,7 @@ function Figure({ src, alt, caption }: { src: string; alt: string; caption?: str
   return (
     <figure className="post-figure">
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={src} alt={alt} loading="lazy" decoding="async" />
+      <img src={src} alt={alt} {...imageSize(src)} loading="lazy" decoding="async" />
       {caption && <figcaption>{caption}</figcaption>}
     </figure>
   );

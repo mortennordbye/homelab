@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { pageTitle } from "@/lib/page-title";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { MDXRemote } from "next-mdx-remote/rsc";
@@ -27,7 +28,7 @@ export async function generateMetadata({
   if (!w) return {};
   const url = `/work/${w.slug}/`;
   return {
-    title: w.title,
+    title: pageTitle(w.title),
     description: w.summary,
     alternates: { canonical: url, types: { "text/markdown": `/work/${w.slug}.md` } },
     openGraph: {
@@ -229,7 +230,7 @@ export default async function WorkDetailPage({
           <ul className="grid max-w-[47rem] gap-8">
             {posts.map((p) => (
               <li key={p.slug}>
-                <Link href={`/blog/${p.slug}/`} className="focus-ring group block">
+                <Link href={`/blog/${p.slug}/`} prefetch={false} className="focus-ring group block">
                   <p className="eyebrow">
                     <time dateTime={p.date}>{formatPostDate(p.date, "short")}</time> · {p.minutes} min
                   </p>

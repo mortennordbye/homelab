@@ -39,7 +39,7 @@ export function HeroBlogStack({ posts, count }: { posts: HeroPost[]; count: numb
           The blog · {count} posts
         </span>
       </Link>
-      <Link href={`/blog/${newest.slug}/`} className="focus-ring mt-1.5 block">
+      <Link href={`/blog/${newest.slug}/`} prefetch={false} className="focus-ring mt-1.5 block">
         <span className="block text-sm font-semibold text-fg transition-colors hover:text-copper">Newest: {newest.short}</span>
         <span className="mt-1 block text-[13px] text-fg-3">
           {newest.date} · {newest.minutes} min
