@@ -6,6 +6,8 @@ type Props = {
   description?: React.ReactNode;
   align?: "left" | "between";
   cta?: React.ReactNode;
+  /** 1 for the first section of a page that has no other h1. */
+  level?: 1 | 2;
 };
 
 export function SectionHeading({
@@ -14,7 +16,9 @@ export function SectionHeading({
   description,
   align = "left",
   cta,
+  level = 2,
 }: Props) {
+  const H = level === 1 ? "h1" : "h2";
   return (
     <div
       className={cn(
@@ -26,7 +30,7 @@ export function SectionHeading({
         {/* The label carries a brass rule, so a flat section is drawn with the
             same material as the hardware on the rendered shelf. */}
         {eyebrow && <p><span className="section-label">{eyebrow}</span></p>}
-        <h2 className={cn("text-h1 text-fg", eyebrow ? "mt-4" : "")}>{title}</h2>
+        <H className={cn("text-h1 text-fg", eyebrow ? "mt-4" : "")}>{title}</H>
         {description && (
           <p className="mt-4 max-w-xl text-fg-2">{description}</p>
         )}

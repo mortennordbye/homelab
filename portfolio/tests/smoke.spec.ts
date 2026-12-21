@@ -24,6 +24,7 @@ test.beforeEach(async ({ page, baseURL }) => {
 const pages = [
   { path: "/", heading: /Morten/ },
   { path: "/infrastructure/", heading: /The machinery behind the page/ },
+  { path: "/api/", heading: /This site has a public API/ },
   { path: "/brand/", heading: /One place for every colour, face and rule/ },
   { path: "/work/k8s-homelab/", heading: /Kubernetes Home Lab/ },
   { path: "/services/platform-engineering/", heading: /Platform Engineering/ },
@@ -43,6 +44,8 @@ for (const { path, heading } of pages) {
     const res = await page.goto(path);
     expect(res?.status()).toBe(200);
     await expect(page.getByRole("heading", { name: heading }).first()).toBeVisible();
+    // Search engines read the one h1 as the page's topic.
+    await expect(page.locator("h1")).toHaveCount(1);
     await page.waitForLoadState("load");
     expect(errors).toEqual([]);
   });

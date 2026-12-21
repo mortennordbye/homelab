@@ -357,6 +357,8 @@
   font-family: var(--font-mono), ui-monospace, monospace;
   font-size: 0.8em;
   color: var(--pp-inline-fg);
+  /* A long URL or path in a sentence would push the page wider than a phone. */
+  overflow-wrap: anywhere;
 }
 .post-prose blockquote {
   margin: 1.6em 0;
