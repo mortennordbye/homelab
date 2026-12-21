@@ -205,6 +205,7 @@ export default async function InfrastructurePage({ params }: LangParams) {
       <Section
         eyebrow={t.eyebrow}
         heading={t.heading}
+        headingLevel={1}
         description={t.intro}
       >
         <LiveStatus lang={lang} />

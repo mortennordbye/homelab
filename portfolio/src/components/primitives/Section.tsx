@@ -14,6 +14,7 @@ export function Section({
   id,
   eyebrow,
   heading,
+  headingLevel,
   description,
   cta,
   align = "left",
@@ -26,6 +27,7 @@ export function Section({
   id?: string;
   eyebrow?: string;
   heading?: ReactNode;
+  headingLevel?: 1 | 2;
   description?: ReactNode;
   cta?: ReactNode;
   align?: "left" | "between";
@@ -55,6 +57,7 @@ export function Section({
             description={description}
             align={align}
             cta={cta}
+            level={headingLevel}
           />
         )}
         {children && <div className={cn(heading ? "mt-14 md:mt-16" : "")}>{children}</div>}

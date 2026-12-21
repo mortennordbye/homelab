@@ -84,6 +84,7 @@ export default async function ApiPage({ params }: LangParams) {
       <Section
         eyebrow="api"
         heading="This site has a public API."
+        headingLevel={1}
         description={apiIntro.blurb}
       >
         <div className="grid gap-8 md:grid-cols-2 md:gap-12">
