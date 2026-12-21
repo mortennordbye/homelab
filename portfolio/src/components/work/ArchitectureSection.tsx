@@ -2,10 +2,11 @@
 
 import { useMemo, useState } from "react";
 import type { Architecture } from "@/content/schemas";
+import type { Lang } from "@/lib/i18n";
 import { ArchitectureDiagram } from "./ArchitectureDiagram";
 import { ArchitectureDrawer } from "./ArchitectureDrawer";
 
-export function ArchitectureSection({ arch }: { arch: Architecture }) {
+export function ArchitectureSection({ arch, lang = "en" }: { arch: Architecture; lang?: Lang }) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [hoveredId, setHoveredId] = useState<string | null>(null);
 
@@ -20,6 +21,7 @@ export function ArchitectureSection({ arch }: { arch: Architecture }) {
         <div className="min-w-[720px]">
           <ArchitectureDiagram
             arch={arch}
+            lang={lang}
             selectedId={selectedId}
             hoveredId={hoveredId}
             onHover={setHoveredId}
@@ -30,6 +32,7 @@ export function ArchitectureSection({ arch }: { arch: Architecture }) {
 
       <ArchitectureDrawer
         node={selectedNode}
+        lang={lang}
         onClose={() => setSelectedId(null)}
       />
     </>
