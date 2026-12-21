@@ -317,7 +317,8 @@ const SPOTS: Record<string, [number, number]> = {
   ha: [28.9, 79.3],
   nas: [43.2, 74.9],
   hue: [56.4, 74.9],
-  switch: [60.4, 84.8],
+  // Below the device centre, to keep 24px from the Hue marker on phones.
+  switch: [60.4, 86.5],
   hyper1: [73.4, 76.1],
   hyper2: [81.3, 76.8],
   hyper3: [89.3, 77.4],
@@ -344,8 +345,18 @@ function PosterMap({ selected, onSelect }: { selected: string | null; onSelect: 
           {zoom ? "zoom out" : "zoom in"}
         </button>
       </div>
-      <div className="overflow-x-auto overscroll-x-contain">
-        <div className="relative" style={{ width: zoom ? "200%" : "100%", aspectRatio: "2590 / 1458" }}>
+      {/* Unzoomed on a phone, the picture runs edge to edge and crops the empty
+          wall at both sides, so neighbouring markers stay 24px apart (WCAG 2.5.8). */}
+      <div
+        className={cn(
+          "overscroll-x-contain",
+          zoom ? "overflow-x-auto" : "-mx-6 overflow-hidden sm:mx-0",
+        )}
+      >
+        <div
+          className={cn("relative", !zoom && "-ml-[8%] w-[115%] sm:ml-0 sm:w-full")}
+          style={{ width: zoom ? "200%" : undefined, aspectRatio: "2590 / 1458" }}
+        >
           {/* eslint-disable-next-line @next/next/no-img-element -- same pre-sized poster the desktop facade uses; next/image would serve a second copy */}
           <img src="/images/cabinet-poster.webp" alt="" loading="lazy" decoding="async" className="absolute inset-0 h-full w-full" />
           {devices.map((d, i) => {
@@ -355,7 +366,7 @@ function PosterMap({ selected, onSelect }: { selected: string | null; onSelect: 
               <button
                 key={d.id}
                 type="button"
-                aria-label={d.model}
+                aria-label={`${i + 1}. ${d.model}`}
                 aria-pressed={on}
                 onClick={() => onSelect(on ? null : d.id)}
                 className={cn(

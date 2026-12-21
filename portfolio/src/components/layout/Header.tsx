@@ -38,6 +38,9 @@ export function Header() {
   const [section, setSection] = useState<string | null>(null);
   const pathname = usePathname();
   const isPost = POST_PATH.test(pathname ?? "");
+  // /no/ is one landing page, not a translation of every route, so the switch
+  // goes between / and /no/ only, from wherever it is pressed.
+  const onNorwegian = pathname === "/no" || pathname === "/no/";
   const mode = usePostAppearance();
 
   const [lastPath, setLastPath] = useState(pathname);
@@ -105,13 +108,15 @@ export function Header() {
             is mapped to the body face, so the display face is set here and inherited. */}
         <Link
           href="/"
-          aria-label="Home"
           style={{ fontFamily: "var(--font-display-face), ui-serif, Georgia, serif" }}
           className="focus-ring flex items-center gap-3"
         >
           <span className="border-b-2 border-brass pb-[3px] text-[19px] leading-none text-fg">
             N
           </span>
+          {/* The link's name is its visible text (WCAG 2.5.3). Phones hide the
+              name line, so they get it as screen-reader text instead. */}
+          <span className="sr-only sm:hidden">Morten V. Nordbye</span>
           <span className="hidden sm:block">
             <span className="block text-[15px] leading-tight tracking-tight text-fg">
               Morten V. Nordbye
@@ -180,6 +185,15 @@ export function Header() {
               {mode === "light" ? "Dark" : "Light"}
             </button>
           )}
+          <Link
+            href={onNorwegian ? "/" : "/no/"}
+            hrefLang={onNorwegian ? "en" : "nb"}
+            lang={onNorwegian ? "en" : "nb"}
+            aria-label={onNorwegian ? "EN, English version" : "NO, norsk side"}
+            className="focus-ring inline-flex h-6 items-center rounded-[2px] border border-line-2 px-2 font-mono text-[11px] text-fg-3 transition-colors hover:border-copper hover:text-copper"
+          >
+            {onNorwegian ? "EN" : "NO"}
+          </Link>
           {/* Wrapped rather than toggled with a display utility: PaletteLauncher
               sets its own `inline-flex`, which wins over a `hidden` passed in. */}
           <span className="hidden lg:block">

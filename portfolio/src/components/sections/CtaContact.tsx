@@ -59,9 +59,11 @@ export function CtaContact() {
             everything on it is also in the mailto above and in the page's
             structured data, so a browser that refuses the download or a
             reader who never discovers the gesture loses nothing. */}
-        <aside className="md:col-span-6 md:justify-self-end">
+        {/* A div, not an aside: a complementary landmark inside <main> fails
+            the landmark audit. */}
+        <div className="md:col-span-6 md:justify-self-end">
           <ContactCard />
-        </aside>
+        </div>
       </div>
     </section>
   );

@@ -75,14 +75,17 @@ export function Hero({ posts, postCount }: { posts: HeroPost[]; postCount: numbe
             Available · Oslo &amp; remote
           </p>
 
-          <p className="mt-8 text-sm tracking-[0.01em] text-fg-3">
-            {site.firstName} {site.lastName}
-          </p>
-
-          {/* Drifts up and dims as the hero scrolls away: `hero-drift` in
-              globals.css, a scroll-driven animation with no script. */}
-          <h1 className="hero-drift mt-2 text-display-lg text-fg">
-            I am a <RotatingRole words={site.hero.rotating} reduce={reduce} />
+          {/* The name is part of the h1, the heading a name search weighs most.
+              The h1 itself carries no type class, so each line keeps its own. */}
+          <h1 className="mt-8">
+            <span className="block text-sm tracking-[0.01em] text-fg-3">
+              {site.firstName} {site.lastName}
+            </span>
+            {/* Drifts up and dims as the hero scrolls away: `hero-drift` in
+                globals.css, a scroll-driven animation with no script. */}
+            <span className="hero-drift mt-2 block text-display-lg text-fg">
+              I am a <RotatingRole words={site.hero.rotating} reduce={reduce} />
+            </span>
           </h1>
 
           <p className="mt-8 max-w-2xl text-lg text-fg-2 md:text-xl">

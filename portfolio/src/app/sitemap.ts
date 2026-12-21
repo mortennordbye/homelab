@@ -2,6 +2,7 @@ import type { MetadataRoute } from "next";
 import { site } from "@/content/site";
 import { getAllWork } from "@/lib/work";
 import { getAllPosts } from "@/lib/posts";
+import { services } from "@/content/services";
 
 export const dynamic = "force-static";
 
@@ -11,6 +12,7 @@ const STATIC_PATHS = ["/fun/", "/api/", "/infrastructure/", "/brand/"] as const;
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const lastModified = new Date();
+  const languages = { en: `${site.url}/`, nb: `${site.url}/no/` };
 
   return [
     {
@@ -18,7 +20,21 @@ export default function sitemap(): MetadataRoute.Sitemap {
       lastModified,
       changeFrequency: "monthly" as const,
       priority: 1,
+      alternates: { languages },
     },
+    {
+      url: `${site.url}/no/`,
+      lastModified,
+      changeFrequency: "monthly" as const,
+      priority: 0.9,
+      alternates: { languages },
+    },
+    ...services.map((s) => ({
+      url: `${site.url}/services/${s.slug}/`,
+      lastModified,
+      changeFrequency: "yearly" as const,
+      priority: 0.8,
+    })),
     ...getAllWork().map((w) => ({
       url: `${site.url}/work/${w.slug}/`,
       lastModified,

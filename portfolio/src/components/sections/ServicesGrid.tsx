@@ -24,6 +24,12 @@ export function ServicesGrid() {
 
               <h3 className="text-h3 text-fg">{s.title}</h3>
               <p className="mt-3 flex-1 text-sm text-fg-2 leading-relaxed">{s.blurb}</p>
+              <Link
+                href={`/services/${s.slug}/`}
+                className="focus-ring mt-4 inline-block text-xs text-fg-2 underline underline-offset-4 hover:text-fg"
+              >
+                Read more<span className="sr-only"> about {s.title}</span>
+              </Link>
 
               {s.proof && (
                 <div className="mt-8 border-t border-line pt-5">
@@ -45,8 +51,7 @@ export function ServicesGrid() {
       </div>
 
       <p className="mt-10 max-w-2xl text-sm text-fg-2 leading-relaxed">
-        Engagements run through Nimtech, where I work as a Senior Platform Engineer. To ask about
-        one,{" "}
+        Open to consulting and platform engagements. To ask about one,{" "}
         {/* Underlined, not colour alone: copper on this body text is 1.1:1, so
             a link inside a sentence needs a second cue (WCAG 1.4.1). */}
         <Link href="/#contact" className="focus-ring text-copper underline underline-offset-4">

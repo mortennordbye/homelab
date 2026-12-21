@@ -116,6 +116,11 @@ export function Footer() {
               </li>
             ))}
             <li>
+              <Link href="/no/" hrefLang="nb" lang="nb" className="focus-ring text-fg-2 hover:text-fg">
+                Norsk
+              </Link>
+            </li>
+            <li>
               <a
                 href={`mailto:${site.email}`}
                 className="focus-ring text-fg-2 hover:text-fg"

@@ -132,7 +132,6 @@ export function ContactCard() {
         onPointerUp={release}
         onPointerCancel={release}
         onClick={onClick}
-        aria-label={`Save the contact card for ${site.firstName} ${site.lastName} as a vCard. Drag it, or press to download.`}
         className="card-stock focus-ring block w-full max-w-[26rem] cursor-grab p-7 text-left active:cursor-grabbing"
         style={{
           // The pointer owns the gesture. Without this a touch drag scrolls
@@ -172,6 +171,9 @@ export function ContactCard() {
             CET / CEST
           </span>
         </div>
+        {/* Not an aria-label: the accessible name must contain the visible text
+            (WCAG 2.5.3), so the instruction is added after it. */}
+        <span className="sr-only">Save as a vCard. Drag it, or press to download.</span>
       </button>
 
       {/* Polite, because this narrates something the reader just did rather
