@@ -7,6 +7,7 @@ import { ServicesGrid } from "@/components/sections/ServicesGrid";
 import { LatestWriting } from "@/components/sections/LatestWriting";
 import { CtaContact } from "@/components/sections/CtaContact";
 import { getAllWork } from "@/lib/work";
+import { formatPostDate, getAllPosts } from "@/lib/posts";
 import type { Metadata } from "next";
 import { site } from "@/content/site";
 
@@ -36,13 +37,21 @@ const profileJsonLd = {
 
 export default function Home() {
   const work = getAllWork();
+  const posts = getAllPosts();
+  // The hero's blog stack: the three newest, with the part of each title before a colon.
+  const heroPosts = posts.slice(0, 3).map((p) => ({
+    slug: p.slug,
+    short: p.title.split(":")[0],
+    date: formatPostDate(p.date, "short").split(" ").slice(0, 2).join(" "),
+    minutes: p.minutes,
+  }));
   return (
     <>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(profileJsonLd) }}
       />
-      <Hero />
+      <Hero posts={heroPosts} postCount={posts.length} />
       <AboutSection />
       <ResumeSection />
       <FeaturedWork items={work} />

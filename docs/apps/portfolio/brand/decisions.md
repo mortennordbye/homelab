@@ -640,6 +640,16 @@ the one action that matters on a screen. The toggles are brass.
 
 ## Logbook
 
+**2026-12-21, hero.** The blog sits in the hero, beside the room. This replaces the
+rejection of a hero link to the newest post in the 2026-12-20 entry: with the blog only
+lower on the page, a first-screen visitor did not find it. The three newest covers lie
+as a small stack of prints, the newest on top, and hover fans them out. A copper line
+says "The blog" and the post count, and opens `/blog`; below it the short title, date
+and reading time of the newest post open that post. The room card stacks its caption
+under its screen so the two cards line up, and its side note "The same work, as a
+place you can move around in" goes. The prints are still, as on the rest of the
+front page. The study is `blog-findable-variants.html` in `.inspiration/`, variant 3.
+
 **2026-12-21, post page.** A blog post is no longer a sheet. The cream sheet with
 brown ink was hard to read over a 20-minute post: the case for paper in §12 was made
 for case studies of 136 to 510 words, and a post is up to ten times that. A post is
