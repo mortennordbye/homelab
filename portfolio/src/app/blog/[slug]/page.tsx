@@ -1,17 +1,33 @@
 import Link from "next/link";
+import { Fragment } from "react";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { MDXRemote } from "next-mdx-remote/rsc";
 import { Section } from "@/components/primitives/Section";
-import { Button } from "@/components/primitives/Button";
-import { StackTiles } from "@/components/work/StackTiles";
 import { postComponents } from "@/components/blog/post-components";
 import { postMdxOptions } from "@/lib/post-mdx";
-import { formatPostDate, getAllPosts, getPostBySlug, getRelatedPosts, topicTags } from "@/lib/posts";
-import { PostPrintGrid } from "@/components/blog/PostPrint";
+import {
+  formatPostDate,
+  getAdjacentPosts,
+  getAllPosts,
+  getNextDraft,
+  getPostBySlug,
+  getRelatedPosts,
+  topicTags,
+} from "@/lib/posts";
+import { getPostHeadings } from "@/lib/post-headings";
+import { postAppearanceBoot } from "@/lib/post-appearance";
+import { PostPrintGrid, ToolMark, toolColour } from "@/components/blog/PostPrint";
+import { PostToc, PostTocFolded } from "@/components/blog/PostToc";
+import { ReadingProgress } from "@/components/blog/ReadingProgress";
+import { PostZoom } from "@/components/blog/PostZoom";
+import { PostAppearanceSync } from "@/components/blog/PostAppearanceSync";
+import { CopyButton } from "@/components/blog/CopyButton";
+import { Comments } from "@/components/blog/Comments";
+import { BLOG_TOOLS, isBlogTool } from "@/content/blog-tools";
 import { getWorkBySlug } from "@/lib/work";
 import { site } from "@/content/site";
-import { ArrowLeft } from "@/components/icons";
+import "@/app/blog/post.css";
 
 export const dynamicParams = false;
 
@@ -50,6 +66,10 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
   if (!p) notFound();
   const related = getRelatedPosts(p.slug);
   const topics = topicTags(p.tags);
+  const headings = getPostHeadings(p.body);
+  const { older, newer } = getAdjacentPosts(p.slug);
+  const draft = newer ? undefined : getNextDraft();
+  const url = `${site.url}/blog/${p.slug}/`;
 
   const postJsonLd = {
     "@context": "https://schema.org",
@@ -83,74 +103,188 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
   };
 
   return (
-    <main className="pt-20 [--space-section-y:clamp(2.5rem,5vw,4.5rem)]">
+    <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(postJsonLd) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }} />
 
-      <Section width="wide">
-        <div className="grid gap-12 md:grid-cols-12 md:gap-16">
-          <div className="md:col-span-7">
-            <p>
-              <span className="section-label">blog{topics[0] ? ` · ${topics[0]}` : ""}</span>
-            </p>
-            <h1 className="mt-4 text-h1 text-fg">{p.title}</h1>
-            <p className="mt-5 max-w-xl text-fg-2">{p.description}</p>
-            <p className="eyebrow mt-5">
-              By{" "}
-              <Link href="/" rel="author" className="text-fg-2 hover:text-fg">
-                {site.firstName} {site.lastName}
-              </Link>
-            </p>
-            <div className="mt-8">
-              <Button href="/blog/" variant="ghost" size="sm" iconLeft={<ArrowLeft size={14} aria-hidden />}>
-                All posts
-              </Button>
-            </div>
-          </div>
-          <aside className="md:col-span-5">
-            <dl className="grid gap-5 sm:grid-cols-3 md:grid-cols-1 md:gap-4">
-              <Row label="Published">
-                <time dateTime={p.date}>{formatPostDate(p.date)}</time>
-              </Row>
-              <Row label="Reading time">{p.minutes} minutes</Row>
-              {p.draws_on && (
-                <Row label="Draws on">
-                  {p.draws_on.map((slug) => (
-                    <Link
-                      key={slug}
-                      href={`/work/${slug}/`}
-                      className="block underline decoration-copper underline-offset-4 hover:text-copper"
-                    >
-                      {getWorkBySlug(slug)?.title}
-                    </Link>
-                  ))}
-                </Row>
-              )}
-            </dl>
-            <div className="mt-6 border-t border-line pt-2">
-              <StackTiles stack={topics} />
-            </div>
-          </aside>
-        </div>
-      </Section>
+      {/* The boot script sets data-appearance before first paint; React keeps it. */}
+      <div className="post-page" suppressHydrationWarning>
+        <script dangerouslySetInnerHTML={{ __html: postAppearanceBoot }} />
+        <PostAppearanceSync />
+        <ReadingProgress targetId="post-body" />
+        <PostZoom />
 
-      <Section width="wide" className="section-rule">
-        <article className="sheet max-w-[47rem] px-8 py-10 md:px-16 md:py-14">
-          <p className="paper-head">{p.title} · blog</p>
-          <div className="paper-prose mt-7">
+        <div className="post-grid">
+          <header className="post-head">
+            <nav aria-label="Breadcrumb" className="post-crumbs">
+              <ol>
+                <li>
+                  <Link href="/">Home</Link>
+                </li>
+                <li>
+                  <Link href="/blog/">Blog</Link>
+                </li>
+                <li aria-current="page">{p.title}</li>
+              </ol>
+            </nav>
+            <h1>{p.title}</h1>
+            <p className="post-desc">{p.description}</p>
+            <p className="post-meta">
+              <time dateTime={p.date}>{formatPostDate(p.date)}</time>
+              <span>{p.minutes} min read</span>
+              <span>{p.words.toLocaleString("en-GB")} words</span>
+              <span>
+                By{" "}
+                <Link href="/" rel="author">
+                  {site.firstName} {site.lastName}
+                </Link>
+              </span>
+            </p>
+            {p.draws_on && (
+              <p className="post-draws">
+                Draws on{" "}
+                {p.draws_on.map((slug, i) => (
+                  <Fragment key={slug}>
+                    {i > 0 && ", "}
+                    <Link href={`/work/${slug}/`}>{getWorkBySlug(slug)?.title}</Link>
+                  </Fragment>
+                ))}
+              </p>
+            )}
+            {headings.length > 0 && <PostTocFolded headings={headings} />}
+            <div className="post-cover">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={p.cover} alt="" width={1200} height={630} decoding="async" />
+            </div>
+          </header>
+
+          {headings.length > 0 && (
+            <aside className="post-toc-col">
+              <PostToc headings={headings} />
+            </aside>
+          )}
+
+          <article id="post-body" className="post-prose">
             <MDXRemote source={p.body} components={postComponents} options={{ mdxOptions: postMdxOptions }} />
-          </div>
-        </article>
-        <p className="eyebrow mt-6">
-          {p.words.toLocaleString("en-GB")} words · {p.minutes} min ·{" "}
-          <a
-            href={`https://github.com/mortennordbye/Homelab/blob/main/portfolio/src/content/blog/${p.slug}.mdx`}
-            className="text-fg-2 underline decoration-copper underline-offset-4 hover:text-fg"
-          >
-            source
-          </a>
-        </p>
-      </Section>
+          </article>
+
+          <footer className="post-end">
+            <section className="post-end__block" aria-labelledby="post-tags">
+              <h2 className="post-end__label" id="post-tags">
+                Tags
+              </h2>
+              <div className="post-tags">
+                {p.tools.map((k) => (
+                  <Link key={k} href={`/blog/?tool=${k}`} className="bi-chip" style={toolColour(BLOG_TOOLS[k])}>
+                    <ToolMark tool={BLOG_TOOLS[k]} className="bi-chip-mark" />
+                    {BLOG_TOOLS[k].name}
+                  </Link>
+                ))}
+                {topics
+                  .filter((t) => !isBlogTool(t))
+                  .map((t) => (
+                    <span key={t} className="post-tag">
+                      {t}
+                    </span>
+                  ))}
+              </div>
+              <p className="post-source">
+                {p.words.toLocaleString("en-GB")} words · {p.minutes} min ·{" "}
+                <a href={`https://github.com/mortennordbye/Homelab/blob/main/portfolio/src/content/blog/${p.slug}.mdx`}>
+                  source on GitHub
+                </a>
+              </p>
+            </section>
+
+            <section className="post-end__block" aria-labelledby="post-author">
+              <h2 className="post-end__label" id="post-author">
+                Written by
+              </h2>
+              <div className="post-author">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src="/images/profile.webp" alt="" width={72} height={72} loading="lazy" decoding="async" />
+                <div>
+                  <p className="post-author__name">
+                    {site.firstName} {site.lastName}
+                  </p>
+                  <p className="post-author__role">{site.role}</p>
+                  <p className="post-author__bio">I write about Kubernetes, infrastructure, and making things work.</p>
+                  <p className="post-author__links">
+                    {site.socials
+                      .filter((l) => l.label !== "Blog")
+                      .map((l) => (
+                        <a key={l.label} href={l.href} rel="me noopener noreferrer" target="_blank">
+                          {l.label}
+                        </a>
+                      ))}
+                    <Link href="/">{site.homepage}</Link>
+                  </p>
+                </div>
+              </div>
+            </section>
+
+            <section className="post-end__block" aria-labelledby="post-share">
+              <h2 className="post-end__label" id="post-share">
+                Share
+              </h2>
+              <div className="post-share">
+                <a className="post-btn" href={`https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(url)}`} target="_blank" rel="noopener noreferrer">
+                  LinkedIn
+                </a>
+                <a
+                  className="post-btn"
+                  href={`https://www.reddit.com/submit?url=${encodeURIComponent(url)}&title=${encodeURIComponent(p.title)}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  Reddit
+                </a>
+                <CopyButton what="link" className="post-btn" />
+              </div>
+            </section>
+
+            <nav className="post-end__block" aria-labelledby="post-pager">
+              <h2 className="post-end__label" id="post-pager">
+                Keep reading
+              </h2>
+              <div className="post-pager">
+                {older ? (
+                  <Link href={`/blog/${older.slug}/`} rel="prev">
+                    <span className="post-pager__dir">← Previous</span>
+                    <span className="post-pager__title">{older.title}</span>
+                  </Link>
+                ) : (
+                  <div className="is-empty">
+                    <span className="post-pager__dir">← Previous</span>
+                    <span className="post-pager__title">The first post.</span>
+                  </div>
+                )}
+                {newer ? (
+                  <Link href={`/blog/${newer.slug}/`} rel="next" className="is-next">
+                    <span className="post-pager__dir">Next →</span>
+                    <span className="post-pager__title">{newer.title}</span>
+                  </Link>
+                ) : (
+                  <div className="is-next is-empty">
+                    <span className="post-pager__dir">Next →</span>
+                    <span className="post-pager__title">
+                      {draft ? `The newest post. ${draft.title} is out on ${formatPostDate(draft.date)}.` : "The newest post."}
+                    </span>
+                  </div>
+                )}
+              </div>
+            </nav>
+
+            <section className="post-end__block" aria-labelledby="post-comments">
+              <h2 className="post-end__label" id="post-comments">
+                Comments
+              </h2>
+              <Comments />
+            </section>
+          </footer>
+        </div>
+      </div>
+
       {related.length > 0 && (
         <Section
           heading="More from the blog."
@@ -169,15 +303,6 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
           <PostPrintGrid posts={related} all={getAllPosts()} />
         </Section>
       )}
-    </main>
-  );
-}
-
-function Row({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <div>
-      <dt className="eyebrow">{label}</dt>
-      <dd className="mt-1.5 text-fg">{children}</dd>
-    </div>
+    </>
   );
 }

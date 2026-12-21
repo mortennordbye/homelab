@@ -55,6 +55,18 @@ SVG rendered with librsvg at 2400x1260 (the command is in `blog/IMAGE-STYLE.md`)
 fetches `cover.svg` and animates it, so the two must match. Post images are in
 `public/blog/images/`.
 
+A post page is one reading column (`src/app/blog/[slug]/page.tsx`, styles in
+`src/app/blog/post.css`). The Light button in the header switches only `.post-page` to a light
+page (`src/lib/post-appearance.ts`). Comments are giscus on GitHub Discussions in
+mortennordbye/homelab, one discussion for each page path (`src/components/blog/Comments.tsx`).
+Two traps:
+
+- The table of contents reads the headings from the Markdown, and a rehype plugin sets the ids
+  on the page. Both use the slugger in `src/lib/post-headings.ts`. The smoke test fails when a
+  link finds no heading.
+- next-mdx-remote removes JavaScript expressions from MDX, so `style={{...}}` in a post does
+  nothing. Use a `className` and a rule in `post.css`.
+
 The index, the feed at `/blog/index.xml`, the sitemap, the front page section, `/api/v1/blog`,
 the room in `/fun` and MCP `search_blog` all read the posts through `src/lib/posts.ts`. A
 new post shows up in each of them after the next deploy.

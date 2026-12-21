@@ -7,6 +7,8 @@ import { Menu, Close, ArrowUpRight } from "@/components/icons";
 import { site } from "@/content/site";
 import { cn } from "@/lib/cn";
 import { PaletteLauncher } from "@/components/PaletteLauncher";
+import { setPostAppearance } from "@/lib/post-appearance";
+import { usePostAppearance } from "@/components/blog/PostAppearanceSync";
 
 // Contact is promoted to a button on the right, so it is not also a link in the
 // inline list. Computed once at module scope: the scroll-spy effect depends on
@@ -27,17 +29,25 @@ const SPY_IDS = ON_PAGE.map((i) => i.href.slice(2));
 // A section counts as current once its top passes under the header.
 const SPY_OFFSET = 140;
 
+// A post page, not the /blog index: the only place the reading mode applies.
+const POST_PATH = /^\/blog\/[^/]+\/?$/;
+
 export function Header() {
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
   const [section, setSection] = useState<string | null>(null);
   const pathname = usePathname();
+  const isPost = POST_PATH.test(pathname ?? "");
+  const mode = usePostAppearance();
 
   const [lastPath, setLastPath] = useState(pathname);
   if (lastPath !== pathname) {
     setLastPath(pathname);
     if (open) setOpen(false);
   }
+
+  // The button names the mode it switches to.
+  const toggleMode = () => setPostAppearance(mode === "light" ? "dark" : "light");
 
   // One listener drives both the sticky treatment and the scroll spy. Without
   // the spy the hash entries could never read as active: `pathname` is "/" and
@@ -158,6 +168,16 @@ export function Header() {
             >
               {BLOG.label}
             </Link>
+          )}
+          {isPost && (
+            <button
+              type="button"
+              onClick={toggleMode}
+              aria-label={mode === "light" ? "Show the post on a dark page" : "Show the post on a light page"}
+              className="focus-ring inline-flex h-6 items-center rounded-[2px] border border-line-2 px-2 font-mono text-[11px] text-fg-3 transition-colors hover:border-copper hover:text-copper"
+            >
+              {mode === "light" ? "Dark" : "Light"}
+            </button>
           )}
           {/* Wrapped rather than toggled with a display utility: PaletteLauncher
               sets its own `inline-flex`, which wins over a `hidden` passed in. */}

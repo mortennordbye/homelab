@@ -66,6 +66,14 @@ export function getRelatedPosts(slug: string, n = 3): Post[] {
     .slice(0, n);
 }
 
+/** The published posts just before and after this one by date. */
+export function getAdjacentPosts(slug: string): { older?: Post; newer?: Post } {
+  const all = getAllPosts();
+  const i = all.findIndex((p) => p.slug === slug);
+  if (i < 0) return {};
+  return { newer: all[i - 1], older: all[i + 1] };
+}
+
 export function getPostBySlug(slug: string): Post | undefined {
   return getAllPosts().find((p) => p.slug === slug);
 }

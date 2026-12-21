@@ -127,6 +127,9 @@ export function BlogIndexMotion() {
         { signal: ac.signal },
       );
     }
+    // A post's tag chips link here as /blog/?tool=<key>.
+    const wanted = new URLSearchParams(location.search).get("tool");
+    chips.find((c) => c.dataset.tool === wanted)?.click();
 
     /* the spine: starts under the next post, fills to mid-screen, lights the dots it passes */
     const fill = tl.querySelector<HTMLElement>(".bi-fill")!;

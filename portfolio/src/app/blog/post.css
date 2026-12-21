@@ -1,0 +1,761 @@
+/* A blog post: one reading column on the site's dark ground, or on a warm light
+   page when the reader picks it. The header and the related prints below stay
+   dark. docs/apps/portfolio/brand/decisions.md, logbook 2026-12-21.
+
+   Outside @layer, so these rules beat Tailwind's layered preflight and utilities
+   on cascade order. Code blocks are dark in both modes. */
+
+.post-page {
+  --pp-bg: var(--bg);
+  --pp-fg: var(--fg);
+  --pp-fg-2: var(--fg-2);
+  --pp-fg-3: var(--fg-3);
+  --pp-prose: #c6cec7; /* 11.6:1 on --bg */
+  --pp-line: var(--line);
+  --pp-line-2: var(--line-2);
+  --pp-mark: var(--copper);
+  --pp-inline-bg: var(--surface);
+  --pp-inline-fg: #dfe4df;
+  background: var(--pp-bg);
+  color: var(--pp-fg-2);
+  padding: 0 1.25rem 4rem;
+  transition: background-color 0.25s, color 0.25s;
+}
+.post-page[data-appearance="light"] {
+  --pp-bg: #f4eee3;
+  --pp-fg: #1f190f;
+  --pp-fg-2: #5b4c37; /* 7.2:1 on --pp-bg */
+  --pp-fg-3: #6b5b44; /* 5.9:1 */
+  --pp-prose: #2e2619; /* 12.9:1 */
+  --pp-line: rgba(58, 46, 29, 0.18);
+  --pp-line-2: rgba(58, 46, 29, 0.34);
+  --pp-mark: var(--brass-hi);
+  --pp-inline-bg: rgba(58, 46, 29, 0.08);
+  --pp-inline-fg: #2e2619;
+}
+
+/* ---- grid: one column; at 80rem a margin column for the table of contents ---- */
+.post-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 44rem);
+  justify-content: center;
+}
+.post-toc-col {
+  display: none;
+}
+@media (min-width: 80rem) {
+  .post-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 44rem) minmax(0, 1fr);
+    column-gap: 4rem;
+  }
+  .post-grid > * {
+    grid-column: 2;
+  }
+  .post-grid > .post-toc-col {
+    display: block;
+    grid-column: 3;
+    grid-row: 1 / span 2;
+  }
+  .post-toc-folded {
+    display: none;
+  }
+}
+
+/* ---- head ---- */
+.post-head {
+  padding-top: 7.5rem;
+}
+.post-crumbs ol {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.6rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+  color: var(--pp-fg-3);
+}
+.post-crumbs li + li::before {
+  content: "/";
+  margin-right: 0.6rem;
+}
+.post-crumbs a {
+  color: var(--pp-fg-2);
+  text-decoration: none;
+}
+.post-crumbs a:hover {
+  color: var(--pp-mark);
+}
+.post-head h1 {
+  margin: 1.4rem 0 0;
+  font-size: clamp(2.2rem, 4.4vw, 3.1rem);
+  line-height: 1.12;
+  font-weight: 400;
+  letter-spacing: -0.014em;
+  font-variation-settings: "opsz" 48;
+  color: var(--pp-fg);
+}
+.post-desc {
+  margin: 1.4rem 0 0;
+  font-size: 1.25rem;
+  line-height: 1.55;
+  color: var(--pp-fg-2);
+}
+.post-meta {
+  display: flex;
+  flex-wrap: wrap;
+  margin: 1.75rem 0 0;
+  padding: 0.9rem 0;
+  border-top: 1px solid var(--pp-line);
+  border-bottom: 1px solid var(--pp-line);
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--pp-fg-3);
+}
+.post-meta > * + *::before {
+  content: "·";
+  margin: 0 0.9rem;
+}
+/* Narrow: the items wrap, and a dot would start a line. */
+@media (max-width: 40rem) {
+  .post-meta {
+    gap: 0.3rem 1.1rem;
+  }
+  .post-meta > * + *::before {
+    content: none;
+  }
+}
+.post-meta a,
+.post-draws a {
+  color: var(--pp-fg-2);
+  text-decoration: none;
+}
+.post-meta a:hover,
+.post-draws a:hover {
+  color: var(--pp-mark);
+}
+.post-draws {
+  margin: 0.9rem 0 0;
+  font-size: 1rem;
+  color: var(--pp-fg-3);
+}
+.post-draws a {
+  text-decoration: underline;
+  text-decoration-color: var(--pp-mark);
+  text-underline-offset: 4px;
+}
+.post-cover {
+  margin: 2.5rem -1.25rem 0;
+}
+.post-cover img {
+  display: block;
+  width: 100%;
+  height: auto;
+  cursor: zoom-in;
+}
+@media (min-width: 56rem) {
+  .post-cover {
+    margin: 2.5rem -4rem 0;
+  }
+  .post-cover img {
+    border-radius: 3px;
+  }
+}
+
+/* ---- table of contents ---- */
+.post-toc {
+  position: sticky;
+  top: 6.5rem;
+  max-width: 15rem;
+  max-height: calc(100vh - 8rem);
+  overflow-y: auto;
+  margin-top: 7.5rem;
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+.post-toc__title,
+.post-end__label {
+  margin: 0 0 0.9rem;
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 0.6875rem;
+  font-weight: 400;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--pp-fg-3);
+}
+.post-toc ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.post-toc > ol {
+  border-left: 1px solid var(--pp-line);
+}
+.post-toc a {
+  display: block;
+  margin-left: -1px;
+  padding: 0.3rem 0 0.3rem 0.9rem;
+  border-left: 1px solid transparent;
+  color: var(--pp-fg-3);
+  text-decoration: none;
+  transition: color 0.15s;
+}
+.post-toc ol ol a {
+  padding-left: 1.75rem;
+  font-size: 0.8125rem;
+}
+.post-toc a:hover,
+.post-toc a.is-current {
+  color: var(--pp-fg);
+}
+.post-toc a.is-current {
+  border-left-color: var(--pp-mark);
+}
+.post-toc-folded {
+  margin-top: 1.75rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--pp-line);
+  border-radius: 3px;
+}
+.post-toc-folded summary {
+  cursor: pointer;
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 0.75rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--pp-fg-2);
+}
+.post-toc-folded ol {
+  margin: 0.75rem 0 0.25rem;
+  padding-left: 1.1rem;
+  font-size: 0.95rem;
+  line-height: 1.7;
+}
+.post-toc-folded ol ol {
+  margin: 0;
+}
+.post-toc-folded a {
+  color: var(--pp-fg-2);
+  text-decoration: none;
+}
+
+/* ---- prose ---- */
+.post-prose {
+  padding: 3rem 0 2rem;
+  font-size: 1.125rem;
+  line-height: 1.75;
+  font-variation-settings: "opsz" 18;
+  color: var(--pp-prose);
+}
+@media (min-width: 48rem) {
+  .post-prose {
+    font-size: 1.25rem;
+  }
+}
+.post-prose > :first-child {
+  margin-top: 0;
+}
+.post-prose p {
+  margin: 0 0 1.35em;
+}
+.post-prose h2,
+.post-prose h3,
+.post-prose h4 {
+  position: relative;
+  scroll-margin-top: 6rem;
+  color: var(--pp-fg);
+}
+.post-prose h2 {
+  margin: 3.2rem 0 1rem;
+  font-size: 1.85rem;
+  line-height: 1.2;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  font-variation-settings: "opsz" 32;
+}
+.post-prose h3 {
+  margin: 2.4rem 0 0.7rem;
+  font-size: 1.35rem;
+  line-height: 1.3;
+  font-weight: 600;
+}
+.post-prose h4 {
+  margin: 2rem 0 0.5rem;
+  font-size: 1.1rem;
+  line-height: 1.35;
+  font-weight: 600;
+}
+.post-anchor {
+  position: absolute;
+  top: 0;
+  left: -1.3em;
+  width: 1.1em;
+  text-align: center;
+  font-weight: 400;
+  color: var(--pp-fg-3);
+  text-decoration: none;
+  opacity: 0;
+  transition: opacity 0.15s, color 0.15s;
+}
+.post-prose :is(h2, h3, h4):hover .post-anchor,
+.post-anchor:focus-visible {
+  opacity: 1;
+}
+.post-anchor:hover {
+  color: var(--pp-mark);
+}
+@media (max-width: 56rem) {
+  .post-anchor {
+    display: none;
+  }
+}
+.post-prose strong {
+  font-weight: 600;
+  color: var(--pp-fg);
+}
+.post-prose em {
+  font-style: italic;
+}
+.post-prose a {
+  color: var(--pp-fg);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-decoration-color: var(--pp-mark);
+  text-underline-offset: 4px;
+}
+.post-prose a:hover {
+  color: var(--pp-mark);
+}
+.post-prose ul,
+.post-prose ol {
+  margin: 0 0 1.35em;
+  padding-left: 1.3rem;
+}
+.post-prose ul {
+  list-style: disc;
+}
+.post-prose ol {
+  list-style: decimal;
+}
+.post-prose li {
+  margin: 0.3em 0;
+}
+.post-prose li::marker {
+  color: var(--pp-fg-3);
+}
+.post-prose li > p {
+  margin: 0;
+}
+.post-prose :not(pre) > code {
+  padding: 0.1em 0.35em;
+  border-radius: 2px;
+  background: var(--pp-inline-bg);
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 0.8em;
+  color: var(--pp-inline-fg);
+}
+.post-prose blockquote {
+  margin: 1.6em 0;
+  padding: 0.1em 0 0.1em 1.25rem;
+  border-left: 2px solid var(--pp-mark);
+  color: var(--pp-fg);
+}
+.post-prose hr {
+  height: 1px;
+  margin: 2.5rem 0;
+  border: 0;
+  background: var(--pp-line-2);
+}
+.post-prose table {
+  display: block;
+  width: 100%;
+  overflow-x: auto;
+  margin: 1.6em 0;
+  border-collapse: collapse;
+  font-size: 0.95rem;
+  line-height: 1.5;
+}
+.post-prose th,
+.post-prose td {
+  padding: 0.55rem 1rem 0.55rem 0;
+  border-bottom: 1px solid var(--pp-line);
+  text-align: left;
+  vertical-align: top;
+}
+.post-prose th {
+  border-bottom-color: var(--pp-line-2);
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 0.72rem;
+  font-weight: 400;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--pp-fg-3);
+}
+
+/* ---- code: dark in both modes ---- */
+.post-code {
+  margin: 1.6em -1.25rem;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  background: var(--bg-2);
+}
+@media (min-width: 48rem) {
+  .post-code {
+    margin: 1.6em -1.5rem;
+    border-radius: 3px;
+  }
+}
+.post-page[data-appearance="light"] .post-code {
+  border-color: transparent;
+}
+.post-code__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.45rem 0.75rem 0.45rem 1.5rem;
+  border-bottom: 1px solid var(--line);
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 0.6875rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--fg-3);
+}
+.post-copy {
+  padding: 0.2rem 0.6rem;
+  border: 1px solid var(--line-2);
+  border-radius: 2px;
+  background: none;
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 0.6875rem;
+  letter-spacing: 0.08em;
+  color: var(--fg-2);
+  cursor: pointer;
+  transition: color 0.15s, border-color 0.15s;
+}
+.post-copy:hover,
+.post-copy[data-state="done"] {
+  border-color: var(--copper);
+  color: var(--copper);
+}
+.post-code pre {
+  margin: 0;
+  padding: 1.25rem 1.5rem;
+  overflow-x: auto;
+  background: transparent !important; /* beats Shiki's inline style */
+  font-size: 0.9rem;
+  line-height: 1.65;
+  color: #cfd6d0;
+}
+.post-code pre code {
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: inherit;
+}
+
+/* ---- figures and the MDX components ---- */
+.post-figure {
+  margin: 2rem -1.25rem;
+}
+@media (min-width: 48rem) {
+  .post-figure {
+    margin: 2rem -1.5rem;
+  }
+}
+.post-figure img {
+  display: block;
+  width: 100%;
+  height: auto;
+  cursor: zoom-in;
+}
+@media (min-width: 48rem) {
+  .post-figure img {
+    border-radius: 3px;
+  }
+}
+.post-figure--mark {
+  margin-right: auto;
+  margin-left: auto;
+}
+.post-figure--mark img {
+  cursor: default;
+}
+.post-figure figcaption {
+  margin-top: 0.6rem;
+  padding: 0 1.25rem;
+  font-size: 0.95rem;
+  line-height: 1.5;
+  color: var(--pp-fg-3);
+}
+@media (min-width: 48rem) {
+  .post-figure figcaption {
+    padding: 0 1.5rem;
+  }
+}
+.post-gallery {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+  gap: 1rem;
+  margin: 2rem 0;
+}
+.post-gallery .post-figure {
+  margin: 0;
+}
+.post-badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2.5rem;
+  margin: 1.6rem 0;
+}
+.post-badges img {
+  width: 140px;
+  height: 140px;
+  object-fit: contain;
+}
+.post-prose .post-badges a {
+  display: inline-flex;
+  color: var(--pp-fg);
+  text-decoration: none;
+}
+.post-badges svg {
+  width: auto;
+  height: 56px;
+}
+.post-label {
+  margin: 0;
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 0.6875rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--pp-fg-3);
+}
+.post-note {
+  margin: 2rem 0;
+  padding: 0.2rem 0 0.2rem 1.25rem;
+  border-left: 2px solid var(--pp-mark);
+  color: var(--pp-fg);
+}
+.post-note > div {
+  margin-top: 0.35rem;
+}
+.post-note > div > :last-child {
+  margin-bottom: 0;
+}
+.post-timeline {
+  margin: 2rem 0;
+  padding: 0;
+  list-style: none;
+}
+.post-prose .post-timeline > li {
+  margin: 0;
+  padding: 0.9rem 0;
+  border-top: 1px solid var(--pp-line);
+}
+.post-timeline > li p:last-child {
+  margin-bottom: 0;
+}
+.post-timeline__head {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  margin: 0;
+  font-weight: 600;
+  color: var(--pp-fg);
+}
+.post-repo {
+  display: inline-block;
+  padding: 0.6rem 0.9rem;
+  border: 1px solid var(--pp-line-2);
+  border-radius: 2px;
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 0.85rem;
+}
+
+/* ---- end of the post ---- */
+.post-end__block {
+  padding: 1.75rem 0;
+  border-top: 1px solid var(--pp-line);
+}
+.post-tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+.post-tags .bi-chip {
+  text-decoration: none;
+}
+.post-page[data-appearance="light"] .post-tags .bi-chip {
+  background: transparent;
+  color: var(--pp-fg-2);
+}
+.post-tag {
+  padding: 0.3rem 0.7rem;
+  border: 1px solid var(--pp-line);
+  border-radius: 999px;
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 0.75rem;
+  color: var(--pp-fg-3);
+}
+.post-source {
+  margin: 0.9rem 0 0;
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 0.75rem;
+  color: var(--pp-fg-3);
+}
+.post-source a,
+.post-author__links a {
+  color: var(--pp-fg-2);
+  text-decoration: underline;
+  text-decoration-color: var(--pp-mark);
+  text-underline-offset: 3px;
+}
+.post-source a:hover,
+.post-author__links a:hover {
+  color: var(--pp-mark);
+}
+.post-author {
+  display: grid;
+  grid-template-columns: 72px 1fr;
+  gap: 1.25rem;
+  align-items: center;
+}
+.post-author img {
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+.post-author p {
+  margin: 0;
+}
+.post-author__name {
+  font-size: 1.15rem;
+  color: var(--pp-fg);
+}
+.post-author__role {
+  margin-top: 0.15rem !important;
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 0.6875rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--pp-fg-3);
+}
+.post-author__bio {
+  margin-top: 0.5rem !important;
+  color: var(--pp-fg-2);
+}
+.post-author__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin-top: 0.5rem !important;
+  font-size: 0.9rem;
+}
+.post-share {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+.post-btn {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.5rem 0.9rem;
+  border: 1px solid var(--pp-line-2);
+  border-radius: 2px;
+  background: none;
+  font-family: var(--font-body), ui-serif, Georgia, serif;
+  font-size: 0.9rem;
+  color: var(--pp-fg);
+  text-decoration: none;
+  cursor: pointer;
+  transition: color 0.15s, border-color 0.15s;
+}
+.post-btn:hover,
+.post-btn[data-state="done"] {
+  border-color: var(--pp-mark);
+  color: var(--pp-mark);
+}
+.post-pager {
+  display: grid;
+  gap: 1rem;
+}
+@media (min-width: 40rem) {
+  .post-pager {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+.post-pager > * {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  padding: 1rem 1.1rem;
+  border: 1px solid var(--pp-line);
+  border-radius: 3px;
+  text-decoration: none;
+  transition: border-color 0.15s;
+}
+.post-pager > a:hover {
+  border-color: var(--pp-mark);
+}
+.post-pager .is-next {
+  text-align: right;
+}
+.post-pager__dir {
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 0.6875rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--pp-fg-3);
+}
+.post-pager__title {
+  line-height: 1.35;
+  color: var(--pp-fg);
+}
+.post-pager .is-empty .post-pager__title {
+  color: var(--pp-fg-3);
+}
+.post-comments {
+  min-height: 6rem;
+}
+
+/* ---- image zoom ---- */
+.post-zoom {
+  width: 100vw;
+  max-width: none;
+  height: 100vh;
+  max-height: none;
+  margin: 0;
+  padding: 2.5rem;
+  border: 0;
+  background: rgba(5, 7, 6, 0.94);
+  cursor: zoom-out;
+}
+.post-zoom[open] {
+  display: grid;
+  place-items: center;
+}
+.post-zoom::backdrop {
+  background: transparent;
+}
+.post-zoom img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+.post-zoom__close {
+  position: absolute;
+  top: 1rem;
+  right: 1rem;
+  padding: 0.4rem 0.8rem;
+  border: 1px solid var(--line-2);
+  border-radius: 2px;
+  background: var(--bg);
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 0.75rem;
+  color: var(--fg-2);
+  cursor: pointer;
+}
