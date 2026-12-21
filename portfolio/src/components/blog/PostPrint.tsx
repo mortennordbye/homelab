@@ -76,10 +76,11 @@ export function PostPrint({
             <span>{p.minutes} min</span>
             {english && <span>{t.inEnglish}</span>}
           </p>
-          <h3 className="bi-title" lang={english ? "en" : undefined}>
+          {/* Titles keep their own punctuation, so English ones stay marked on every page. */}
+          <h3 className="bi-title" lang={p.lang === "en" ? "en" : undefined}>
             {p.title}
           </h3>
-          <p className="bi-desc" lang={english ? "en" : undefined}>
+          <p className="bi-desc" lang={p.lang === "en" ? "en" : undefined}>
             {p.description}
           </p>
         </div>
