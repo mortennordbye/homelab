@@ -10,6 +10,7 @@ import {
   mcp,
   type Endpoint,
 } from "@/content/api";
+import { pageLang, type LangParams } from "@/lib/page-lang";
 
 export const metadata: Metadata = {
   // The layout's title template appends the name; repeating it here rendered
@@ -76,7 +77,8 @@ function EndpointEntry({ endpoint }: { endpoint: Endpoint }) {
   );
 }
 
-export default function ApiPage() {
+export default async function ApiPage({ params }: LangParams) {
+  await pageLang(params, ["en"]);
   return (
     <main className="pt-32">
       <Section

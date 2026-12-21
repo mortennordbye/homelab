@@ -3,6 +3,7 @@ import path from "node:path";
 import matter from "gray-matter";
 import { postFrontmatterSchema, type PostFrontmatter } from "@/content/schemas";
 import { isBlogTool, type BlogToolKey } from "@/content/blog-tools";
+import type { Lang } from "@/lib/i18n";
 import { getWorkBySlug } from "@/lib/work";
 
 const POSTS_DIR = path.join(process.cwd(), "src/content/blog");
@@ -79,8 +80,12 @@ export function getPostBySlug(slug: string): Post | undefined {
 }
 
 /** "2026-12-20" -> "20 December 2026", fixed to UTC so the build host's zone cannot shift it. */
-export function formatPostDate(date: string, month: "long" | "short" = "long"): string {
-  return new Date(`${date}T00:00:00Z`).toLocaleDateString("en-GB", {
+export function formatPostDate(
+  date: string,
+  month: "long" | "short" = "long",
+  lang: Lang = "en",
+): string {
+  return new Date(`${date}T00:00:00Z`).toLocaleDateString(lang === "no" ? "nb-NO" : "en-GB", {
     day: "numeric",
     month,
     year: "numeric",

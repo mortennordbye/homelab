@@ -13,6 +13,7 @@ import { getAllWork, getWorkBySlug } from "@/lib/work";
 import { formatPostDate, getPostsAbout } from "@/lib/posts";
 import { site } from "@/content/site";
 import { ArrowLeft } from "@/components/icons";
+import { pageLang } from "@/lib/page-lang";
 
 export function generateStaticParams() {
   return getAllWork().map((w) => ({ slug: w.slug }));
@@ -44,8 +45,9 @@ export async function generateMetadata({
 export default async function WorkDetailPage({
   params,
 }: {
-  params: Promise<{ slug: string }>;
+  params: Promise<{ lang: string; slug: string }>;
 }) {
+  await pageLang(params, ["en"]);
   const { slug } = await params;
   const w = getWorkBySlug(slug);
   if (!w) notFound();

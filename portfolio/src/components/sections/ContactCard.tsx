@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { site } from "@/content/site";
 import { VCARD_FILENAME, vcard } from "@/lib/vcard";
+import type { Dict, Lang } from "@/lib/i18n";
 
 /**
  * How far the card has to travel before it comes away in your hand.
@@ -29,7 +30,25 @@ const SAVED_MS = 2600;
 
 type Drag = { pointerId: number; startX: number; startY: number };
 
-export function ContactCard() {
+const text: Dict<{ save: string; saved: string; letGo: string; pull: string; location: string }> = {
+  en: {
+    save: "Save as a vCard. Drag it, or press to download.",
+    saved: "Saved · vCard downloaded",
+    letGo: "Let go",
+    pull: "Pull it off the page to save",
+    location: site.location,
+  },
+  no: {
+    save: "Lagre som vCard. Dra kortet, eller trykk for å laste ned.",
+    saved: "Lagret · vCard lastet ned",
+    letGo: "Slipp",
+    pull: "Dra det av siden for å lagre",
+    location: "Oslo, Norge",
+  },
+};
+
+export function ContactCard({ lang }: { lang: Lang }) {
+  const t = text[lang];
   const [offset, setOffset] = useState<{ x: number; y: number } | null>(null);
   const [saved, setSaved] = useState(false);
   const drag = useRef<Drag | null>(null);
@@ -166,21 +185,21 @@ export function ContactCard() {
         >
           <span>{site.email}</span>
           <span className="text-right">{site.homepage}</span>
-          <span style={{ color: "var(--paper-ink-3)" }}>{site.location}</span>
+          <span style={{ color: "var(--paper-ink-3)" }}>{t.location}</span>
           <span className="text-right" style={{ color: "var(--paper-ink-3)" }}>
             CET / CEST
           </span>
         </div>
         {/* Not an aria-label: the accessible name must contain the visible text
             (WCAG 2.5.3), so the instruction is added after it. */}
-        <span className="sr-only">Save as a vCard. Drag it, or press to download.</span>
+        <span className="sr-only">{t.save}</span>
       </button>
 
       {/* Polite, because this narrates something the reader just did rather
           than interrupting them, and assertive would talk over the download
           announcement the browser makes anyway. */}
       <p className="eyebrow" aria-live="polite" style={{ color: armed || saved ? "var(--accent)" : undefined }}>
-        {saved ? "Saved · vCard downloaded" : armed ? "Let go" : "Pull it off the page to save"}
+        {saved ? t.saved : armed ? t.letGo : t.pull}
       </p>
     </div>
   );

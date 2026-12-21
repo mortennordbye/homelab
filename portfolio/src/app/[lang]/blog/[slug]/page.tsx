@@ -28,7 +28,8 @@ import { Comments } from "@/components/blog/Comments";
 import { BLOG_TOOLS, isBlogTool } from "@/content/blog-tools";
 import { getWorkBySlug } from "@/lib/work";
 import { site } from "@/content/site";
-import "@/app/blog/post.css";
+import "@/app/[lang]/blog/post.css";
+import { pageLang } from "@/lib/page-lang";
 
 export const dynamicParams = false;
 
@@ -61,7 +62,8 @@ export async function generateMetadata({
   };
 }
 
-export default async function PostPage({ params }: { params: Promise<{ slug: string }> }) {
+export default async function PostPage({ params }: { params: Promise<{ lang: string; slug: string }> }) {
+  await pageLang(params, ["en"]);
   const { slug } = await params;
   const p = getPostBySlug(slug);
   if (!p) notFound();

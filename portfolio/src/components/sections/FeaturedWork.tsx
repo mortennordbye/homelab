@@ -5,15 +5,32 @@ import { WorkCardCover } from "@/components/work/WorkCardCover";
 import { WorkShelf } from "@/components/work/WorkShelf";
 import { ShelfStamp } from "@/components/work/ShelfStamp";
 import type { WorkMeta } from "@/lib/work";
+import { localePath, type Dict, type Lang } from "@/lib/i18n";
 
 // The measurement line carries this many stack entries; a spec line, not
 // chips, so the rest is simply not printed rather than counted.
 const STACK_LIMIT = 4;
 
-const SHELVES = [
-  { kind: "professional", label: "Client engagements" },
-  { kind: "homelab", label: "Homelab" },
-] as const;
+const SHELVES = ["professional", "homelab"] as const;
+
+const text: Dict<{
+  heading: string;
+  description: string;
+  shelves: Record<(typeof SHELVES)[number], string>;
+}> = {
+  en: {
+    heading: "Portfolio.",
+    description:
+      "Selected case studies from client engagements and the homelab. Each one carries the design rationale, the trade-offs, and what shipped. Pull a volume off the shelf to open it.",
+    shelves: { professional: "Client engagements", homelab: "Homelab" },
+  },
+  no: {
+    heading: "Prosjekter.",
+    description:
+      "Et utvalg fra kundeoppdrag og fra homelaben min. Hvert prosjekt viser hvorfor løsningen ble som den ble, hva som ble valgt bort og hva som ble levert. Ta et bind ut av hylla for å åpne det.",
+    shelves: { professional: "Kundeoppdrag", homelab: "Homelab" },
+  },
+};
 
 /**
  * The portfolio, as a bookcase; the client/homelab split is the two shelves.
@@ -21,27 +38,28 @@ const SHELVES = [
  * visitors get, and the only crawlable links to the case studies from this
  * page — a canvas has no anchors in it.
  */
-export function FeaturedWork({ items }: { items: WorkMeta[] }) {
+export function FeaturedWork({ items, lang }: { items: WorkMeta[]; lang: Lang }) {
+  const t = text[lang];
   return (
     <Section
       id="portfolio"
-      heading="Portfolio."
-      description="Selected case studies from client engagements and the homelab. Each one carries the design rationale, the trade-offs, and what shipped. Pull a volume off the shelf to open it."
+      heading={t.heading}
+      description={t.description}
       bleed={
         <>
           <div className="hidden lg:block motion-reduce:lg:hidden">
-            <WorkShelf items={items} />
+            <WorkShelf items={items} lang={lang} />
           </div>
           <div className="px-6 lg:mt-10 motion-reduce:lg:mt-0">
             <div className="mx-auto max-w-[var(--container-wide)]">
-              <ShelfStamp items={items} />
+              <ShelfStamp items={items} lang={lang} />
             </div>
           </div>
         </>
       }
     >
       <div className="lg:hidden motion-reduce:lg:block">
-        {SHELVES.map(({ kind, label }) => {
+        {SHELVES.map((kind) => {
           const shelf = items.filter((w) =>
             kind === "homelab" ? w.kind === "homelab" : w.kind !== "homelab",
           );
@@ -49,14 +67,14 @@ export function FeaturedWork({ items }: { items: WorkMeta[] }) {
           return (
             <section key={kind} className="mb-14 last:mb-0">
               <h3 className="mb-1 font-mono text-xs uppercase tracking-[0.18em] text-fg-3">
-                {label}
+                {t.shelves[kind]}
               </h3>
               <ul className="divide-y divide-line border-y border-line">
                 {shelf.map((w, i) => {
                   return (
                     <Reveal key={w.slug} delay={i * 0.06} as="li">
                       <Link
-                        href={`/work/${w.slug}`}
+                        href={localePath(lang, `/work/${w.slug}`)}
                         className="focus-ring group flex flex-col gap-5 py-8 md:flex-row md:items-center md:gap-8"
                       >
                         <span className="font-mono text-xs text-fg-3 md:w-8 md:shrink-0">

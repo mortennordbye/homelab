@@ -2,12 +2,22 @@
 
 import { useSyncExternalStore } from "react";
 import { Search } from "@/components/icons";
+import type { Lang } from "@/lib/i18n";
 import { Kbd } from "@/components/primitives/Kbd";
 import { cn } from "@/lib/cn";
 
 const noSubscribe = () => () => {};
 
-export function PaletteLauncher({ className, compact = false }: { className?: string; compact?: boolean }) {
+export function PaletteLauncher({
+  className,
+  compact = false,
+  lang = "en",
+}: {
+  className?: string;
+  compact?: boolean;
+  lang?: Lang;
+}) {
+  const name = lang === "no" ? "Åpne kommandopaletten" : "Open command palette";
   // "Ctrl K" is the default because most visitors are not on a Mac; the mark
   // swaps after mount, where the platform is knowable without a hydration
   // mismatch. The palette itself already listens for both modifiers.
@@ -29,7 +39,7 @@ export function PaletteLauncher({ className, compact = false }: { className?: st
     return (
       <button
         type="button"
-        aria-label={`Open command palette (${shortcut})`}
+        aria-label={`${name} (${shortcut})`}
         onClick={onClick}
         className={cn(
           "focus-ring inline-flex items-center justify-center rounded-[2px] border border-line-2 p-2 text-fg-2 transition-colors hover:border-copper hover:text-copper",
@@ -44,7 +54,7 @@ export function PaletteLauncher({ className, compact = false }: { className?: st
   return (
     <button
       type="button"
-      aria-label={`Open command palette (${shortcut})`}
+      aria-label={`${name} (${shortcut})`}
       onClick={onClick}
       className={cn(
         "focus-ring inline-flex items-center text-fg-3 transition-colors hover:text-fg",

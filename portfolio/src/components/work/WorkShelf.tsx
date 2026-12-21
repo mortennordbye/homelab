@@ -7,6 +7,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { WorkMeta } from "@/lib/work";
 import { warmImages, warmOnIdle } from "@/lib/warm";
 import type { Volume } from "./shelf-art";
+import { localePath, type Dict, type Lang } from "@/lib/i18n";
 
 const WorkShelfScene = dynamic(() => import("./WorkShelfScene"), { ssr: false });
 
@@ -54,7 +55,15 @@ const STUCK_MS = 8000;
  *   for a real user input before loading the scene, so three.js stays out of
  *   the initial measurement window entirely.
  */
-export function WorkShelf({ items }: { items: WorkMeta[] }) {
+const workHref = (lang: Lang, slug: string) => localePath(lang, `/work/${slug}`);
+
+const text: Dict<{ homelab: string; client: string; opening: string; open: string }> = {
+  en: { homelab: "Homelab", client: "Client engagement", opening: "Opening…", open: "Open the volume" },
+  no: { homelab: "Homelab", client: "Kundeoppdrag", opening: "Åpner…", open: "Åpne bindet" },
+};
+
+export function WorkShelf({ items, lang }: { items: WorkMeta[]; lang: Lang }) {
+  const t = text[lang];
   const router = useRouter();
   const hostRef = useRef<HTMLDivElement>(null);
   const [mode, setMode] = useState<Mode>("loading");
@@ -125,8 +134,8 @@ export function WorkShelf({ items }: { items: WorkMeta[] }) {
   useEffect(() => {
     if (!selected) return;
     const first = items.find((w) => w.slug === selected);
-    if (first) router.prefetch(`/work/${first.slug}`);
-  }, [selected, items, router]);
+    if (first) router.prefetch(workHref(lang, first.slug));
+  }, [selected, items, router, lang]);
 
   // Takes the slug explicitly so a double-click can open a volume in the same
   // gesture that selects it, without waiting a render for `selected` to catch up.
@@ -135,12 +144,12 @@ export function WorkShelf({ items }: { items: WorkMeta[] }) {
       const target = slug ?? selected;
       if (!target || opening) return;
       setOpening(true);
-      router.prefetch(`/work/${target}`);
-      window.setTimeout(() => router.push(`/work/${target}`), PUSH_MS);
+      router.prefetch(workHref(lang, target));
+      window.setTimeout(() => router.push(workHref(lang, target)), PUSH_MS);
       // Never leave the control reading "Opening…" for ever if the push is lost.
       window.setTimeout(() => setOpening(false), STUCK_MS);
     },
-    [selected, opening, router],
+    [selected, opening, router, lang],
   );
 
   // Must be memoised. A fresh array here changes identity on every render, and
@@ -180,7 +189,7 @@ export function WorkShelf({ items }: { items: WorkMeta[] }) {
               {/* No green in this section (10C): the shelf's foil carries the
                   warmth, and the volumes themselves are the live thing. */}
               <p className="mb-1 font-mono text-[0.6rem] uppercase tracking-[0.19em] text-fg-3">
-                {current.kind === "homelab" ? "Homelab" : "Client engagement"}
+                {current.kind === "homelab" ? t.homelab : t.client}
               </p>
               <h3 className="text-h3 leading-tight text-fg">{current.title}</h3>
               <p className="mt-1 font-mono text-[0.6rem] leading-relaxed tracking-[0.1em] text-fg-3">
@@ -205,7 +214,7 @@ export function WorkShelf({ items }: { items: WorkMeta[] }) {
             </div>
 
             <Link
-              href={`/work/${current.slug}`}
+              href={workHref(lang, current.slug)}
               onClick={(e) => {
                 // Let the volume open first; the route is pushed when the
                 // camera reaches the page. Keyboard and middle-click still get
@@ -216,7 +225,7 @@ export function WorkShelf({ items }: { items: WorkMeta[] }) {
               }}
               className="focus-ring shrink-0 self-center whitespace-nowrap rounded-[2px] border border-fg px-4 py-2 font-mono text-[0.6rem] uppercase tracking-[0.14em] text-fg transition-colors hover:border-copper hover:text-copper"
             >
-              {opening ? "Opening…" : "Open the volume"}
+              {opening ? t.opening : t.open}
             </Link>
           </div>
         ) : (

@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Fragment_Mono, Source_Serif_4 } from "next/font/google";
 import Script from "next/script";
-import "./globals.css";
+import "../globals.css";
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
 import { ScrollToTop } from "@/components/layout/ScrollToTop";
@@ -11,6 +11,10 @@ import { certs } from "@/content/resume";
 import { getAllWork } from "@/lib/work";
 import { getAllPosts } from "@/lib/posts";
 import { services } from "@/content/services";
+import { services as servicesNo } from "@/content/no/services";
+import { siteNo } from "@/content/no/site";
+import { HTML_LANG, LANGS, isLang, type Lang } from "@/lib/i18n";
+import { notFound } from "next/navigation";
 
 // Inline before-paint script: force the dark palette class on <html> before
 // first paint. The site is dark-only; the legacy localStorage 'theme' key
@@ -41,13 +45,35 @@ const mono = Fragment_Mono({
 // --font-body, so headings and prose share the family and differ only by the
 // optical size the display classes request.
 
-export const metadata: Metadata = {
+type Params = { params: Promise<{ lang: string }> };
+
+export function generateStaticParams() {
+  return LANGS.map((lang) => ({ lang }));
+}
+
+// Only the two languages: /xx/ is a 404, not a third copy of the site.
+export const dynamicParams = false;
+
+function text(lang: Lang) {
+  return lang === "no" ? siteNo : site;
+}
+
+export async function generateMetadata({ params }: Params): Promise<Metadata> {
+  const { lang } = await params;
+  if (!isLang(lang)) notFound();
+  return {
+    ...baseMetadata,
+    title: {
+      default: `${site.firstName} ${site.lastName} | ${text(lang).titleRole}`,
+      template: `%s | ${site.firstName} ${site.lastName}`,
+    },
+    description: text(lang).description,
+    openGraph: { ...baseMetadata.openGraph, locale: lang === "no" ? "nb_NO" : "en_GB" },
+  };
+}
+
+const baseMetadata: Metadata = {
   metadataBase: new URL(site.url),
-  title: {
-    default: `${site.firstName} ${site.lastName} | ${site.titleRole}`,
-    template: `%s | ${site.firstName} ${site.lastName}`,
-  },
-  description: site.description,
   applicationName: `${site.firstName} ${site.lastName}`,
   authors: [
     { name: `${site.firstName} ${site.lastName}`, url: site.url },
@@ -145,7 +171,7 @@ const jsonLd = {
   ],
 };
 
-const websiteJsonLd = {
+const websiteJsonLd = (lang: Lang) => ({
   "@context": "https://schema.org",
   "@type": "WebSite",
   "@id": `${site.url}/#website`,
@@ -156,19 +182,25 @@ const websiteJsonLd = {
   // go, and it is the only structured place the bare surname is declared.
   name: `${site.firstName} ${site.lastName}`,
   alternateName: [site.name, `${site.lastName}`, "Morten V. Nordbye"],
-  inLanguage: "en-GB",
+  inLanguage: lang === "no" ? ["nb-NO", "en-GB"] : ["en-GB", "nb-NO"],
   publisher: { "@id": `${site.url}/#person` },
-};
+});
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
-}: Readonly<{ children: React.ReactNode }>) {
-  const workLite = getAllWork().map((w) => ({ slug: w.slug, title: w.title }));
-  const servicesLite = services.map((s) => ({ slug: s.slug, title: s.title }));
+  params,
+}: Readonly<{ children: React.ReactNode } & Params>) {
+  const { lang } = await params;
+  if (!isLang(lang)) notFound();
+  const workLite = getAllWork(lang).map((w) => ({ slug: w.slug, title: w.title }));
+  const servicesLite = (lang === "no" ? servicesNo : services).map((s) => ({
+    slug: s.slug,
+    title: s.title,
+  }));
   const postsLite = getAllPosts().map((p) => ({ slug: p.slug, title: p.title }));
   return (
     <html
-      lang="en"
+      lang={HTML_LANG[lang]}
       suppressHydrationWarning
       className={`${body.variable} ${mono.variable} antialiased`}
     >
@@ -188,18 +220,18 @@ export default function RootLayout({
             globe is mobile-gated + idle-deferred. */}
       </head>
       <body className="bg-bg text-fg min-h-screen flex flex-col">
-        <Header />
+        <Header lang={lang} />
         <main className="relative flex-1">{children}</main>
-        <Footer />
+        <Footer lang={lang} />
         <ScrollToTop />
-        <CommandPalette work={workLite} services={servicesLite} posts={postsLite} />
+        <CommandPalette lang={lang} work={workLite} services={servicesLite} posts={postsLite} />
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+          dangerouslySetInnerHTML={{ __html: JSON.stringify({ ...jsonLd, description: text(lang).description }) }}
         />
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteJsonLd) }}
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteJsonLd(lang)) }}
         />
         {/* Cloudflare Web Analytics — token carried over from the previous
             portfolio so analytics continue on the same CF Analytics property. */}

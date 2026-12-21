@@ -17,6 +17,7 @@ import { projectRepos } from "@/content/repos";
 import type { CareerData, ShelfData } from "@/components/fun/shelf";
 import { sourceExcerpt } from "@/lib/source-excerpt";
 import FunRoomClient from "./FunRoomClient";
+import { pageLang, type LangParams } from "@/lib/page-lang";
 
 export const metadata: Metadata = {
   ...pageMeta.fun,
@@ -29,7 +30,8 @@ export const metadata: Metadata = {
   },
 };
 
-export default function FunPage() {
+export default async function FunPage({ params }: LangParams) {
+  await pageLang(params, ["en"]);
   const shelf: ShelfData = {
     books: getAllWork().map((w) => ({
       slug: w.slug,

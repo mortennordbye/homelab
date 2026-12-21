@@ -16,6 +16,7 @@ import {
   typeScale,
 } from "@/content/brand";
 import "./brand.css";
+import { pageLang, type LangParams } from "@/lib/page-lang";
 
 // Loaded on this route only, and self-hosted at build time by next/font, so
 // the specimens are the real faces rather than a fallback approximation and
@@ -40,7 +41,8 @@ export const metadata: Metadata = {
   alternates: { canonical: "/brand/", types: { "text/markdown": "/brand.md" } },
 };
 
-export default function BrandPage() {
+export default async function BrandPage({ params }: LangParams) {
+  await pageLang(params, ["en"]);
   return (
     // A div, not a main: the root layout already provides the page's <main>.
     <div className={`bsys ${specimenSerif.variable} ${specimenMono.variable}`}>

@@ -5,42 +5,89 @@ import { usePathname } from "next/navigation";
 import { Fragment, useEffect, useMemo, useState } from "react";
 import { Menu, Close, ArrowUpRight } from "@/components/icons";
 import { site } from "@/content/site";
+import { siteNo } from "@/content/no/site";
+import { localePath, switchPath, type Dict, type Lang } from "@/lib/i18n";
 import { cn } from "@/lib/cn";
 import { PaletteLauncher } from "@/components/PaletteLauncher";
 import { setPostAppearance } from "@/lib/post-appearance";
 import { usePostAppearance } from "@/components/blog/PostAppearanceSync";
 
+type NavItem = { href: string; label: string };
+
 // Contact is promoted to a button on the right, so it is not also a link in the
-// inline list. Computed once at module scope: the scroll-spy effect depends on
-// this array and re-running it every render would re-bind the listener.
-const NAV = site.nav.filter((item) => item.href !== site.headerCta.href);
+// inline list. Built once per language at module scope: the scroll-spy effect
+// depends on these arrays and re-running it every render would re-bind the listener.
+function navFor(lang: Lang) {
+  const t = lang === "no" ? siteNo : site;
+  const local = (i: NavItem) => ({ ...i, href: localePath(lang, i.href) });
+  const nav = t.nav.filter((i) => i.href !== t.headerCta.href);
+  // Front page anchors first, then the entries that open another page, split by a rule.
+  const anchors = nav.filter((i) => i.href.startsWith("/#"));
+  const onPage = anchors.map(local);
+  const away = nav.filter((i) => !i.href.startsWith("/#")).map(local);
+  return {
+    home: localePath(lang, "/"),
+    cta: local(t.headerCta),
+    away,
+    items: [...onPage, ...away],
+    // Below lg the nav sits in the menu; the blog keeps a visible link in the bar.
+    blog: away.find((i) => i.href.endsWith("/blog/")),
+    // The home page sections the hash entries point at, in document order.
+    spyIds: anchors.map((i) => i.href.slice(2)),
+  };
+}
 
-// Front page anchors first, then the entries that open another page, split by a rule.
-const ON_PAGE = NAV.filter((i) => i.href.startsWith("/#"));
-const AWAY = NAV.filter((i) => !i.href.startsWith("/#"));
-const ITEMS = [...ON_PAGE, ...AWAY];
+const NAVS: Dict<ReturnType<typeof navFor>> = { en: navFor("en"), no: navFor("no") };
 
-// Below lg the nav sits in the menu; the blog keeps a visible link in the bar.
-const BLOG = NAV.find((item) => item.href === "/blog/");
-
-// The home page sections the hash entries point at, in document order.
-const SPY_IDS = ON_PAGE.map((i) => i.href.slice(2));
+const text: Dict<{
+  openMenu: string;
+  closeMenu: string;
+  toDark: string;
+  toLight: string;
+  dark: string;
+  light: string;
+  switchLabel: string;
+  switchName: string;
+}> = {
+  en: {
+    openMenu: "Open menu",
+    closeMenu: "Close menu",
+    toDark: "Show the post on a dark page",
+    toLight: "Show the post on a light page",
+    dark: "Dark",
+    light: "Light",
+    switchLabel: "NO",
+    switchName: "NO, norsk side",
+  },
+  no: {
+    openMenu: "Åpne menyen",
+    closeMenu: "Lukk menyen",
+    toDark: "Vis innlegget på mørk bakgrunn",
+    toLight: "Vis innlegget på lys bakgrunn",
+    dark: "Mørk",
+    light: "Lys",
+    switchLabel: "EN",
+    switchName: "EN, English version",
+  },
+};
 
 // A section counts as current once its top passes under the header.
 const SPY_OFFSET = 140;
 
 // A post page, not the /blog index: the only place the reading mode applies.
-const POST_PATH = /^\/blog\/[^/]+\/?$/;
+const POST_PATH = /^(\/no)?\/blog\/[^/]+\/?$/;
 
-export function Header() {
+export function Header({ lang }: { lang: Lang }) {
+  const { home, cta, away: AWAY, items: ITEMS, blog: BLOG, spyIds } = NAVS[lang];
+  const t = text[lang];
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
   const [section, setSection] = useState<string | null>(null);
   const pathname = usePathname();
   const isPost = POST_PATH.test(pathname ?? "");
-  // /no/ is one landing page, not a translation of every route, so the switch
-  // goes between / and /no/ only, from wherever it is pressed.
-  const onNorwegian = pathname === "/no" || pathname === "/no/";
+  const atHome = pathname === home || `${pathname}/` === home;
+  // A page with no Norwegian version switches to the Norwegian front page.
+  const otherLang = switchPath(lang, pathname ?? "/") ?? "/no/";
   const mode = usePostAppearance();
 
   const [lastPath, setLastPath] = useState(pathname);
@@ -58,12 +105,12 @@ export function Header() {
   useEffect(() => {
     const onScroll = () => {
       setScrolled(window.scrollY > 24);
-      if (pathname !== "/") {
+      if (!atHome) {
         setSection(null);
         return;
       }
       let current: string | null = null;
-      for (const id of SPY_IDS) {
+      for (const id of spyIds) {
         const el = document.getElementById(id);
         if (el && el.getBoundingClientRect().top <= SPY_OFFSET) current = id;
       }
@@ -72,20 +119,20 @@ export function Header() {
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
-  }, [pathname]);
+  }, [atHome, spyIds]);
 
   const activeHref = useMemo(() => {
     const route = AWAY.find((i) => pathname === i.href || pathname?.startsWith(i.href + "/"));
     if (route) return route.href;
-    if (pathname === "/" && section) return `/#${section}`;
+    if (atHome && section) return `${home}#${section}`;
     return null;
-  }, [pathname, section]);
+  }, [AWAY, atHome, home, pathname, section]);
 
   // Smooth-scroll for in-page anchors when we're already on the home page.
   const onAnchorClick = (e: React.MouseEvent<HTMLAnchorElement>, href: string) => {
-    if (!href.startsWith("/#")) return;
-    if (pathname !== "/") return;
-    const id = href.slice(2);
+    if (!href.startsWith(`${home}#`)) return;
+    if (!atHome) return;
+    const id = href.slice(home.length + 1);
     const el = document.getElementById(id);
     if (!el) return;
     e.preventDefault();
@@ -107,7 +154,7 @@ export function Header() {
         {/* The wordmark is the only UI-sized use of the display face — `.font-display`
             is mapped to the body face, so the display face is set here and inherited. */}
         <Link
-          href="/"
+          href={home}
           style={{ fontFamily: "var(--font-display-face), ui-serif, Georgia, serif" }}
           className="focus-ring flex items-center gap-3"
         >
@@ -157,11 +204,11 @@ export function Header() {
 
         <div className="col-start-3 flex items-center justify-end gap-3">
           <Link
-            href={site.headerCta.href}
-            onClick={(e) => onAnchorClick(e, site.headerCta.href)}
+            href={cta.href}
+            onClick={(e) => onAnchorClick(e, cta.href)}
             className="focus-ring hidden rounded-[2px] border border-fg px-4 py-1.5 text-[13px] text-fg transition-colors hover:border-copper hover:text-copper sm:inline-flex"
           >
-            {site.headerCta.label}
+            {cta.label}
           </Link>
           {BLOG && (
             <Link
@@ -179,32 +226,32 @@ export function Header() {
             <button
               type="button"
               onClick={toggleMode}
-              aria-label={mode === "light" ? "Show the post on a dark page" : "Show the post on a light page"}
+              aria-label={mode === "light" ? t.toDark : t.toLight}
               className="focus-ring inline-flex h-6 items-center rounded-[2px] border border-line-2 px-2 font-mono text-[11px] text-fg-3 transition-colors hover:border-copper hover:text-copper"
             >
-              {mode === "light" ? "Dark" : "Light"}
+              {mode === "light" ? t.dark : t.light}
             </button>
           )}
           <Link
-            href={onNorwegian ? "/" : "/no/"}
-            hrefLang={onNorwegian ? "en" : "nb"}
-            lang={onNorwegian ? "en" : "nb"}
-            aria-label={onNorwegian ? "EN, English version" : "NO, norsk side"}
+            href={otherLang}
+            hrefLang={lang === "no" ? "en" : "nb"}
+            lang={lang === "no" ? "en" : "nb"}
+            aria-label={t.switchName}
             className="focus-ring inline-flex h-6 items-center rounded-[2px] border border-line-2 px-2 font-mono text-[11px] text-fg-3 transition-colors hover:border-copper hover:text-copper"
           >
-            {onNorwegian ? "EN" : "NO"}
+            {t.switchLabel}
           </Link>
           {/* Wrapped rather than toggled with a display utility: PaletteLauncher
               sets its own `inline-flex`, which wins over a `hidden` passed in. */}
           <span className="hidden lg:block">
-            <PaletteLauncher />
+            <PaletteLauncher lang={lang} />
           </span>
           <span className="lg:hidden">
-            <PaletteLauncher compact />
+            <PaletteLauncher lang={lang} compact />
           </span>
           <button
             type="button"
-            aria-label={open ? "Close menu" : "Open menu"}
+            aria-label={open ? t.closeMenu : t.openMenu}
             aria-expanded={open}
             className="focus-ring p-1 text-fg-2 hover:text-fg lg:hidden"
             onClick={() => setOpen((o) => !o)}
@@ -235,11 +282,11 @@ export function Header() {
               </Fragment>
             ))}
             <Link
-              href={site.headerCta.href}
-              onClick={(e) => onAnchorClick(e, site.headerCta.href)}
+              href={cta.href}
+              onClick={(e) => onAnchorClick(e, cta.href)}
               className="focus-ring mt-2 rounded-[2px] border border-fg px-3 py-3 text-center text-base text-fg hover:border-copper hover:text-copper"
             >
-              {site.headerCta.label}
+              {cta.label}
             </Link>
           </nav>
         </div>

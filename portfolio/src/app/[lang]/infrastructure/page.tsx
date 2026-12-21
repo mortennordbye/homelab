@@ -6,6 +6,7 @@ import { LiveStatus } from "@/components/infrastructure/LiveStatus";
 import { Pipeline } from "@/components/infrastructure/Pipeline";
 import { deployPath, platform, requestPath } from "@/content/infrastructure";
 import { readClusterStatus, type ClusterStatus } from "@/lib/cluster-status";
+import { pageLang, type LangParams } from "@/lib/page-lang";
 
 export const metadata: Metadata = {
   ...pageMeta.infrastructure,
@@ -80,7 +81,8 @@ function JsonCode({ code }: { code: string }) {
 // serves it from every cold pod. The route behind this block does the same.
 export const dynamic = "force-dynamic";
 
-export default async function InfrastructurePage() {
+export default async function InfrastructurePage({ params }: LangParams) {
+  await pageLang(params, ["en"]);
   const { live, data: status } = await readClusterStatus();
   const statusJson = renderStatusJson(status);
   return (

@@ -7,6 +7,7 @@ import { BLOG_TOOLS, BLOG_TOOL_KEYS } from "@/content/blog-tools";
 import { formatPostDate, getAllPosts, getNextDraft, type Post } from "@/lib/posts";
 import { site } from "@/content/site";
 import "./blog-index.css";
+import { pageLang, type LangParams } from "@/lib/page-lang";
 
 export const metadata: Metadata = {
   title: "Blog",
@@ -21,7 +22,8 @@ export const metadata: Metadata = {
  * adds the light, the tilt, the filter and the living covers on top.
  * Rules and history: docs/apps/portfolio/brand/decisions.md (logbook, /blog).
  */
-export default function BlogIndexPage() {
+export default async function BlogIndexPage({ params }: LangParams) {
+  await pageLang(params, ["en"]);
   const posts = getAllPosts();
   const next = getNextDraft();
   const words = posts.reduce((n, p) => n + p.words, 0);

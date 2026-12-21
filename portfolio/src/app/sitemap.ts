@@ -3,6 +3,7 @@ import { site } from "@/content/site";
 import { getAllWork } from "@/lib/work";
 import { getAllPosts } from "@/lib/posts";
 import { services } from "@/content/services";
+import { localePath } from "@/lib/i18n";
 
 export const dynamic = "force-static";
 
@@ -29,12 +30,19 @@ export default function sitemap(): MetadataRoute.Sitemap {
       priority: 0.9,
       alternates: { languages },
     },
-    ...services.map((s) => ({
-      url: `${site.url}/services/${s.slug}/`,
-      lastModified,
-      changeFrequency: "yearly" as const,
-      priority: 0.8,
-    })),
+    ...services.flatMap((s) => {
+      const path = `/services/${s.slug}/`;
+      const alternates = {
+        languages: { en: `${site.url}${path}`, nb: `${site.url}${localePath("no", path)}` },
+      };
+      return [path, localePath("no", path)].map((p) => ({
+        url: `${site.url}${p}`,
+        lastModified,
+        changeFrequency: "yearly" as const,
+        priority: 0.8,
+        alternates,
+      }));
+    }),
     ...getAllWork().map((w) => ({
       url: `${site.url}/work/${w.slug}/`,
       lastModified,
