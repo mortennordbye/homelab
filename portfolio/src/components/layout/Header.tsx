@@ -2,8 +2,8 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
-import { Menu, Close } from "@/components/icons";
+import { Fragment, useEffect, useMemo, useState } from "react";
+import { Menu, Close, ArrowUpRight } from "@/components/icons";
 import { site } from "@/content/site";
 import { cn } from "@/lib/cn";
 import { PaletteLauncher } from "@/components/PaletteLauncher";
@@ -13,11 +13,16 @@ import { PaletteLauncher } from "@/components/PaletteLauncher";
 // this array and re-running it every render would re-bind the listener.
 const NAV = site.nav.filter((item) => item.href !== site.headerCta.href);
 
+// Front page anchors first, then the entries that open another page, split by a rule.
+const ON_PAGE = NAV.filter((i) => i.href.startsWith("/#"));
+const AWAY = NAV.filter((i) => !i.href.startsWith("/#"));
+const ITEMS = [...ON_PAGE, ...AWAY];
+
 // Below lg the nav sits in the menu; the blog keeps a visible link in the bar.
 const BLOG = NAV.find((item) => item.href === "/blog/");
 
 // The home page sections the hash entries point at, in document order.
-const SPY_IDS = NAV.filter((i) => i.href.startsWith("/#")).map((i) => i.href.slice(2));
+const SPY_IDS = ON_PAGE.map((i) => i.href.slice(2));
 
 // A section counts as current once its top passes under the header.
 const SPY_OFFSET = 140;
@@ -57,9 +62,7 @@ export function Header() {
   }, [pathname]);
 
   const activeHref = useMemo(() => {
-    const route = NAV.find(
-      (i) => !i.href.startsWith("/#") && (pathname === i.href || pathname?.startsWith(i.href + "/")),
-    );
+    const route = AWAY.find((i) => pathname === i.href || pathname?.startsWith(i.href + "/"));
     if (route) return route.href;
     if (pathname === "/" && section) return `/#${section}`;
     return null;
@@ -109,25 +112,29 @@ export function Header() {
         </Link>
 
         <nav className="relative hidden justify-self-center lg:flex lg:items-center lg:gap-7">
-          {NAV.map((item) => {
+          {ITEMS.map((item) => {
             const active = activeHref === item.href;
+            const away = AWAY.includes(item);
             return (
-              <Link
-                key={item.href}
-                href={item.href}
-                aria-current={active ? "page" : undefined}
-                onClick={(e) => onAnchorClick(e, item.href)}
-                className={cn(
-                  "focus-ring relative py-1.5 text-[13.5px] font-medium transition-colors hover:text-fg",
-                  active ? "text-fg" : "text-fg-2",
-                  // The active mark is a short brass tick above the word — the
-                  // plate position from the shelf, not an underline.
-                  active &&
-                    "before:absolute before:top-0 before:left-0 before:h-px before:w-[18px] before:bg-brass-hi before:content-['']",
-                )}
-              >
-                {item.label}
-              </Link>
+              <Fragment key={item.href}>
+                {item === AWAY[0] && <span aria-hidden className="-mx-1.5 h-4 w-px bg-line-2" />}
+                <Link
+                  href={item.href}
+                  aria-current={active ? "page" : undefined}
+                  onClick={(e) => onAnchorClick(e, item.href)}
+                  className={cn(
+                    "group focus-ring relative inline-flex items-center gap-[5px] py-1.5 text-[13.5px] font-medium transition-colors hover:text-fg",
+                    active ? "text-fg" : "text-fg-2",
+                    // The active mark is a short brass tick above the word — the
+                    // plate position from the shelf, not an underline.
+                    active &&
+                      "before:absolute before:top-0 before:left-0 before:h-px before:w-[18px] before:bg-brass-hi before:content-['']",
+                  )}
+                >
+                  {item.label}
+                  {away && <AwayMark active={active} size={10} />}
+                </Link>
+              </Fragment>
             );
           })}
         </nav>
@@ -175,19 +182,22 @@ export function Header() {
       {open && (
         <div className="border-t border-line bg-bg lg:hidden">
           <nav className="mx-auto flex max-w-[var(--container-wide)] flex-col gap-1 px-5 py-6">
-            {NAV.map((item) => (
-              <Link
-                key={item.href}
-                href={item.href}
-                aria-current={activeHref === item.href ? "page" : undefined}
-                onClick={(e) => onAnchorClick(e, item.href)}
-                className={cn(
-                  "focus-ring px-3 py-3 text-base hover:text-fg",
-                  activeHref === item.href ? "text-fg" : "text-fg-2",
-                )}
-              >
-                {item.label}
-              </Link>
+            {ITEMS.map((item) => (
+              <Fragment key={item.href}>
+                {item === AWAY[0] && <span aria-hidden className="mx-3 my-2 h-px bg-line" />}
+                <Link
+                  href={item.href}
+                  aria-current={activeHref === item.href ? "page" : undefined}
+                  onClick={(e) => onAnchorClick(e, item.href)}
+                  className={cn(
+                    "group focus-ring flex items-center gap-2 px-3 py-3 text-base hover:text-fg",
+                    activeHref === item.href ? "text-fg" : "text-fg-2",
+                  )}
+                >
+                  {item.label}
+                  {AWAY.includes(item) && <AwayMark active={activeHref === item.href} size={11} />}
+                </Link>
+              </Fragment>
             ))}
             <Link
               href={site.headerCta.href}
@@ -200,5 +210,19 @@ export function Header() {
         </div>
       )}
     </header>
+  );
+}
+
+// Marks a nav entry that leaves the front page for another page.
+function AwayMark({ active, size }: { active: boolean; size: number }) {
+  return (
+    <ArrowUpRight
+      size={size}
+      strokeWidth={2}
+      className={cn(
+        "transition-colors group-hover:text-copper",
+        active ? "text-copper" : "text-fg-3",
+      )}
+    />
   );
 }
