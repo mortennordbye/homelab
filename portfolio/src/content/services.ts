@@ -16,7 +16,7 @@ const raw: Service[] = [
       "I design and build Azure environments that hold up in production and stay understandable for the team that runs them. That covers the architecture decisions, the Terraform that implements them, and the migration of existing workloads onto the result.",
     bullets: [
       "Design landing zones, networking and identity sized to the workload and its compliance needs.",
-      "Build the platform in Terraform: AKS, Front Door, vWAN, Key Vault, ACR and monitoring.",
+      "Build the platform in Terraform, with AKS, Front Door, vWAN, Key Vault, ACR and monitoring.",
       "Plan and run migrations onto Azure, service by service, with rollback at each step.",
       "Set up observability and alerting against the Azure Monitor baseline.",
       "Record architecture decisions so the reasoning outlives the engagement.",
@@ -34,7 +34,7 @@ const raw: Service[] = [
     blurb:
       "Kubernetes platforms, GitOps and CI/CD that let teams ship safely without thinking about the plumbing. Every change goes through a pull request and can be rolled back.",
     summary:
-      "I build the platform layer that application teams deploy onto: Kubernetes clusters, GitOps delivery and the pipelines around them. The goal is a platform that is stable, observable and reversible, where a change goes through a pull request like the rest of the code.",
+      "I build the platform layer that application teams deploy onto, with Kubernetes clusters, GitOps delivery and the pipelines around them. The goal is a platform that is stable, observable and reversible, where a change goes through a pull request like the rest of the code.",
     bullets: [
       "Design and run Kubernetes clusters, covering networking, storage, ingress and autoscaling.",
       "Set up GitOps with ArgoCD so every change is reviewed, versioned and reversible.",

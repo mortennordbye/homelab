@@ -55,7 +55,7 @@ export function HeroBlogStack({
         </span>
       </Link>
       <Link href={localePath(lang, `/blog/${newest.slug}/`)} prefetch={false} className="focus-ring mt-1.5 block">
-        <span className="block text-sm font-semibold text-fg transition-colors hover:text-copper">{t.newest}: {newest.short}</span>
+        <span className="block text-sm font-semibold text-fg transition-colors hover:text-copper">{t.newest} · {newest.short}</span>
         <span className="mt-1 block text-[13px] text-fg-3">
           {newest.date} · {newest.minutes} min
         </span>

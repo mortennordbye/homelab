@@ -74,7 +74,7 @@ const text: Dict<{
   en: {
     plate: "how this is made",
     heading: "Built and shipped from a six-node Talos cluster in Oslo.",
-    note: "The note a printer leaves at the back of a book: the type, the press, the paper. This one is for a site that deploys itself. If you would rather look around than read, the same work is",
+    note: "The note a printer leaves at the back of a book, naming the type, the press and the paper. This one is for a site that deploys itself. If you would rather look around than read, the same work is",
     room: "a room you can walk through",
     elsewhere: "elsewhere",
     other: { label: "Norsk", href: "/no/", lang: "nb" },
@@ -83,7 +83,7 @@ const text: Dict<{
   no: {
     plate: "slik er siden laget",
     heading: "Bygget og levert fra et Talos-cluster med seks noder i Oslo.",
-    note: "Kolofonen er notatet trykkeriet legger bakerst i en bok: skrift, presse og papir. Denne hører til en nettside som ruller seg selv ut. Vil du heller se deg om enn å lese, finnes det samme arbeidet som",
+    note: "Kolofonen er notatet trykkeriet legger bakerst i en bok. Det forteller om skrift, presse og papir. Denne hører til en nettside som ruller seg selv ut. Vil du heller se deg om enn å lese, finnes det samme arbeidet som",
     room: "et rom du kan gå rundt i",
     elsewhere: "andre steder",
     other: { label: "English", href: "/", lang: "en" },

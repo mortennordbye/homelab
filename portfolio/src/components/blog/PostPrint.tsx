@@ -83,7 +83,8 @@ export const toolColour = (tool: BlogTool) => ({ "--tc": tool.color }) as CSSPro
 /** Still prints in a row of up to three; `all` gives each its number on /blog. */
 export function PostPrintGrid({ posts, all }: { posts: Post[]; all: Post[] }) {
   return (
-    <ul className="bi-grid grid gap-12 md:grid-cols-3 md:gap-10">
+    // Posts are English on every page, the Norwegian one included.
+    <ul lang="en" className="bi-grid grid gap-12 md:grid-cols-3 md:gap-10">
       {posts.map((p, i) => (
         <Reveal key={p.slug} delay={i * 0.08} as="li">
           <PostPrint post={p} order={all.indexOf(p)} total={all.length} />

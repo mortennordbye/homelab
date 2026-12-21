@@ -58,6 +58,21 @@ for (const { path, lang, other } of [
   });
 }
 
+// Site copy joins clauses with a full stop or a linking word, never ":" or ";".
+// Code and names (certificates, post titles, marked lang="en") keep theirs.
+for (const path of ["/", "/services/platform-engineering/", "/no/", "/no/services/platform-engineering/"]) {
+  test(`${path} has no colons or semicolons in its text`, async ({ page }) => {
+    await page.goto(path);
+    const text = await page.evaluate(() => {
+      const body = document.body.cloneNode(true) as HTMLElement;
+      body.querySelectorAll("pre, code, script, style, [lang=en]").forEach((el) => el.remove());
+      return body.textContent ?? "";
+    });
+    const hits = text.match(/.{0,40}[:;](\s|$).{0,20}/gm) ?? [];
+    expect(hits, `found ":" or ";" in:\n${hits.join("\n")}`).toEqual([]);
+  });
+}
+
 test("/en/ is not a second copy of the site", async ({ request }) => {
   const res = await request.get("/en/services/platform-engineering/", { maxRedirects: 0 });
   expect(res.status()).toBe(308);
