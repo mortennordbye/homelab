@@ -223,7 +223,7 @@ export default async function RootLayout({
         <Header lang={lang} />
         <main className="relative flex-1">{children}</main>
         <Footer lang={lang} />
-        <ScrollToTop />
+        <ScrollToTop lang={lang} />
         <CommandPalette lang={lang} work={workLite} services={servicesLite} posts={postsLite} />
         <script
           type="application/ld+json"

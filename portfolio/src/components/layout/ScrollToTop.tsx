@@ -3,10 +3,16 @@
 import { useEffect, useState } from "react";
 import { useReducedMotion } from "@/lib/reduced-motion";
 import { cn } from "@/lib/cn";
+import type { Dict, Lang } from "@/lib/i18n";
+
+const text: Dict<{ aria: string; label: string }> = {
+  en: { aria: "Scroll to top", label: "↑ TOP" },
+  no: { aria: "Til toppen", label: "↑ TOPP" },
+};
 
 const SHOW_AFTER_PX = 600;
 
-export function ScrollToTop() {
+export function ScrollToTop({ lang = "en" }: { lang?: Lang }) {
   const [visible, setVisible] = useState(false);
   const reduce = useReducedMotion();
 
@@ -31,7 +37,7 @@ export function ScrollToTop() {
     // accessibility tree while it is out of view.
     <button
       type="button"
-      aria-label="Scroll to top"
+      aria-label={text[lang].aria}
       aria-hidden={!visible}
       tabIndex={visible ? 0 : -1}
       onClick={() =>
@@ -45,7 +51,7 @@ export function ScrollToTop() {
         visible ? "opacity-100" : "pointer-events-none translate-y-3 opacity-0",
       )}
     >
-      ↑ TOP
+      {text[lang].label}
     </button>
   );
 }
