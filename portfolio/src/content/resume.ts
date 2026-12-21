@@ -175,16 +175,26 @@ function startMonthsOf(period: string): number {
  * To opt an entry out, add `timeline: { hidden: true }` to it. To clean up
  * verbose résumé titles for the visual, use `timeline.role` / `timeline.company`.
  */
-export const careerPath: CareerStop[] = experience
-  .filter((e) => !e.timeline?.hidden)
-  .sort((a, b) => startMonthsOf(a.period) - startMonthsOf(b.period))
-  .map((e) => ({
-    year: startYearOf(e.period),
-    role: e.timeline?.role ?? e.role,
-    company: e.timeline?.company ?? e.company,
-    note: e.timeline?.note ?? "",
-    current: e.current ?? false,
-  }));
+export const careerPath: CareerStop[] = careerPathOf(experience);
+
+/**
+ * The timeline for a translation of `experience`. `list` must hold the same
+ * roles in the same order: order and years come from the English periods,
+ * because the month parser reads English month names only.
+ */
+export function careerPathOf(list: Experience[]): CareerStop[] {
+  return experience
+    .map((e, i) => ({ e, shown: list[i] }))
+    .filter(({ e }) => !e.timeline?.hidden)
+    .sort((a, b) => startMonthsOf(a.e.period) - startMonthsOf(b.e.period))
+    .map(({ e, shown }) => ({
+      year: startYearOf(e.period),
+      role: shown.timeline?.role ?? shown.role,
+      company: shown.timeline?.company ?? shown.company,
+      note: shown.timeline?.note ?? "",
+      current: e.current ?? false,
+    }));
+}
 
 /**
  * Résumé summary paragraph. Drives the LaTeX `resume/summary.tex` and is

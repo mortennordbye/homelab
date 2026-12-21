@@ -6,6 +6,7 @@ import {
   type Architecture,
   type WorkFrontmatter,
 } from "@/content/schemas";
+import type { Lang } from "@/lib/i18n";
 import sovereignArch from "@/content/work/sovereign-cloud-migration.arch";
 import healthcareArch from "@/content/work/healthcare-rhel-migration.arch";
 import puppetArch from "@/content/work/puppet-to-ansible.arch";
@@ -43,11 +44,17 @@ export type WorkMeta = WorkFrontmatter & {
   arch?: Architecture;
 };
 
-let cache: WorkMeta[] | null = null;
+const cache: Partial<Record<Lang, WorkMeta[]>> = {};
 
-export function getAllWork(): WorkMeta[] {
-  if (cache) return cache;
-  const files = fs.readdirSync(WORK_DIR).filter((f) => f.endsWith(".mdx"));
+// English is <slug>.mdx, Norwegian <slug>.no.mdx with the same slug.
+const fileLang = (file: string): Lang => (file.endsWith(".no.mdx") ? "no" : "en");
+
+export function getAllWork(lang: Lang = "en"): WorkMeta[] {
+  const hit = cache[lang];
+  if (hit) return hit;
+  const files = fs
+    .readdirSync(WORK_DIR)
+    .filter((f) => f.endsWith(".mdx") && fileLang(f) === lang);
   const items = files.map((file) => {
     const raw = fs.readFileSync(path.join(WORK_DIR, file), "utf8");
     const { data, content } = matter(raw);
@@ -55,10 +62,10 @@ export function getAllWork(): WorkMeta[] {
     return { ...fm, body: content, arch: archBySlug[fm.slug] };
   });
   items.sort((a, b) => (a.order ?? 99) - (b.order ?? 99));
-  cache = items;
+  cache[lang] = items;
   return items;
 }
 
-export function getWorkBySlug(slug: string): WorkMeta | undefined {
-  return getAllWork().find((w) => w.slug === slug);
+export function getWorkBySlug(slug: string, lang: Lang = "en"): WorkMeta | undefined {
+  return getAllWork(lang).find((w) => w.slug === slug);
 }

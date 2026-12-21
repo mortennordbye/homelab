@@ -6,6 +6,7 @@ import { DEFAULT_FLAGS, type ToggleFlags } from "@/content/cv-variants";
 import { pdfFilename } from "@/lib/download-name";
 import { warmImages, warmOnIdle } from "@/lib/warm";
 import { site } from "@/content/site";
+import type { Dict, Lang } from "@/lib/i18n";
 import type { SheetSpec } from "./sheet-art";
 
 const ResumeObjectScene = dynamic(() => import("./ResumeObjectScene"), { ssr: false });
@@ -28,12 +29,77 @@ export type SheetCounts = {
 
 type Mode = "loading" | "skip" | "static" | "webgl";
 
-const TOGGLES: ReadonlyArray<{ key: keyof ToggleFlags; label: string }> = [
-  { key: "skills", label: "Skills" },
-  { key: "clientProjects", label: "Client projects" },
-  { key: "homeLab", label: "Home lab" },
-  { key: "photo", label: "Photo" },
-];
+const TOGGLES: ReadonlyArray<keyof ToggleFlags> = ["skills", "clientProjects", "homeLab", "photo"];
+
+const text: Dict<{
+  toggles: Record<keyof ToggleFlags, string>;
+  takeCopy: string;
+  resume: string;
+  fullCv: string;
+  notBuilt: string;
+  take: string;
+  loading: string;
+  built: string;
+  dateLocale: string;
+  runs: Record<"summary" | "skills" | "experience" | "projects" | "homelab" | "education" | "certifications", string>;
+  footerResume: string;
+  footerCv: string;
+}> = {
+  en: {
+    toggles: {
+      skills: "Skills",
+      clientProjects: "Client projects",
+      homeLab: "Home lab",
+      photo: "Photo",
+    },
+    takeCopy: "Take a copy",
+    resume: "Résumé",
+    fullCv: "Full CV",
+    notBuilt: "Not built in dev",
+    take: "Take the sheet",
+    loading: "Loading…",
+    built: "built",
+    dateLocale: "en-GB",
+    runs: {
+      summary: "Summary",
+      skills: "Skills",
+      experience: "Experience",
+      projects: "Projects",
+      homelab: "Homelab",
+      education: "Education",
+      certifications: "Certifications",
+    },
+    footerResume: "Résumé",
+    footerCv: "CV",
+  },
+  no: {
+    toggles: {
+      skills: "Kompetanse",
+      clientProjects: "Kundeprosjekter",
+      homeLab: "Homelab",
+      photo: "Bilde",
+    },
+    takeCopy: "Ta en kopi",
+    resume: "Kort CV",
+    fullCv: "Full CV",
+    notBuilt: "Ikke bygget i dev",
+    take: "Last ned arket",
+    loading: "Laster…",
+    built: "bygget",
+    dateLocale: "nb-NO",
+    runs: {
+      summary: "Sammendrag",
+      skills: "Kompetanse",
+      experience: "Erfaring",
+      projects: "Prosjekter",
+      homelab: "Homelab",
+      education: "Utdanning",
+      certifications: "Sertifiseringer",
+    },
+    footerResume: "Kort CV",
+    footerCv: "CV",
+  },
+};
 
 /** The gesture is the acknowledgement, not the action, so it is short. */
 const TAKE_MS = 460;
@@ -49,7 +115,8 @@ const TAKE_MS = 460;
  * reachable by pointing at a canvas, and the resume itself is already open on
  * the sheet below regardless.
  */
-export function ResumeObject({ counts }: { counts: SheetCounts }) {
+export function ResumeObject({ counts, lang = "en" }: { counts: SheetCounts; lang?: Lang }) {
+  const t = text[lang];
   const hostRef = useRef<HTMLDivElement>(null);
   const [mode, setMode] = useState<Mode>("loading");
   const [near, setNear] = useState(false);
@@ -155,7 +222,7 @@ export function ResumeObject({ counts }: { counts: SheetCounts }) {
         const bytes = Number(r.headers.get("content-length"));
         const modified = r.headers.get("last-modified");
         if (!r.ok || !bytes || !modified) return;
-        const built = new Date(modified).toLocaleDateString("en-GB", {
+        const built = new Date(modified).toLocaleDateString(t.dateLocale, {
           day: "numeric",
           month: "short",
           year: "numeric",
@@ -164,36 +231,37 @@ export function ResumeObject({ counts }: { counts: SheetCounts }) {
         setFiles((p) => ({ ...p, [url]: { kb: Math.round(bytes / 1024), built } }));
       })
       .catch(() => {});
-  }, [url, files]);
+  }, [url, files, t.dateLocale]);
 
   const file = url ? files[url] : undefined;
 
   const spec: SheetSpec = useMemo(() => {
+    const l = t.runs;
     const runs = asResume
       ? [
-          { label: "Summary", entries: 3 },
-          { label: "Experience", entries: counts.experience },
-          { label: "Education", entries: counts.education },
-          { label: "Certifications", entries: counts.certifications },
+          { label: l.summary, entries: 3 },
+          { label: l.experience, entries: counts.experience },
+          { label: l.education, entries: counts.education },
+          { label: l.certifications, entries: counts.certifications },
         ]
       : [
-          { label: "Summary", entries: 3 },
-          ...(flags.skills ? [{ label: "Skills", entries: counts.skills }] : []),
-          { label: "Experience", entries: counts.experience },
+          { label: l.summary, entries: 3 },
+          ...(flags.skills ? [{ label: l.skills, entries: counts.skills }] : []),
+          { label: l.experience, entries: counts.experience },
           ...(flags.clientProjects
-            ? [{ label: "Projects", entries: counts.clientProjects }]
+            ? [{ label: l.projects, entries: counts.clientProjects }]
             : []),
-          ...(flags.homeLab ? [{ label: "Homelab", entries: counts.homelab }] : []),
-          { label: "Education", entries: counts.education },
-          { label: "Certifications", entries: counts.certifications },
+          ...(flags.homeLab ? [{ label: l.homelab, entries: counts.homelab }] : []),
+          { label: l.education, entries: counts.education },
+          { label: l.certifications, entries: counts.certifications },
         ];
     return {
       name: `${site.firstName} ${site.lastName}`,
       role: site.role,
-      footer: `Oslo  ·  ${asResume ? "Résumé" : "CV"}`,
+      footer: `Oslo  ·  ${asResume ? t.footerResume : t.footerCv}`,
       runs,
     };
-  }, [asResume, flags, counts]);
+  }, [asResume, flags, counts, t]);
 
   const take = useCallback(() => {
     if (taking) return;
@@ -211,25 +279,25 @@ export function ResumeObject({ counts }: { counts: SheetCounts }) {
   return (
     <div ref={hostRef} data-pdf-download>
       <div className="mx-auto flex max-w-[var(--container-wide)] flex-wrap items-center gap-x-3 gap-y-4">
-        <span className="section-label mr-2">Take a copy</span>
+        <span className="section-label mr-2">{t.takeCopy}</span>
 
         <Chip pressed={asResume} onClick={() => setAsResume(true)}>
-          Résumé
+          {t.resume}
         </Chip>
         <Chip pressed={!asResume} onClick={() => setAsResume(false)}>
-          Full CV
+          {t.fullCv}
         </Chip>
 
         {!asResume && (
           <>
             <span aria-hidden className="mx-1 h-5 w-px bg-line" />
-            {TOGGLES.map(({ key, label }) => (
+            {TOGGLES.map((key) => (
               <Chip
                 key={key}
                 pressed={flags[key]}
                 onClick={() => setFlags((p) => ({ ...p, [key]: !p[key] }))}
               >
-                {label}
+                {t.toggles[key]}
               </Chip>
             ))}
           </>
@@ -243,7 +311,7 @@ export function ResumeObject({ counts }: { counts: SheetCounts }) {
           disabled={!url}
           className="focus-ring ml-auto rounded-sm border border-accent px-4 py-2 font-mono text-[0.62rem] tracking-[0.16em] text-accent uppercase transition-colors hover:bg-accent hover:text-accent-ink disabled:cursor-not-allowed disabled:border-line-2 disabled:text-fg-3 disabled:hover:bg-transparent"
         >
-          {failed ? "Not built in dev" : url ? "Take the sheet" : "Loading…"}
+          {failed ? t.notBuilt : url ? t.take : t.loading}
         </button>
       </div>
 
@@ -256,7 +324,7 @@ export function ResumeObject({ counts }: { counts: SheetCounts }) {
               <span aria-hidden>· </span>
               <span className="text-fg-2">{file.kb} KB</span>
               <span aria-hidden> · </span>
-              built <span className="text-fg-2">{file.built}</span>
+              {t.built} <span className="text-fg-2">{file.built}</span>
             </span>
           </>
         )}

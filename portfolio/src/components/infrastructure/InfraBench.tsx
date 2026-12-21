@@ -7,7 +7,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { cn } from "@/lib/cn";
 import { warmImages, warmOnIdle } from "@/lib/warm";
 import { statusSnapshot } from "@/content/infrastructure";
-import { ALL_DEVICES, HOSTS, deviceById, type NodeState } from "@/content/hardware";
+import { ALL_DEVICES, HOSTS, deviceById, type Device, type NodeState } from "@/content/hardware";
+import { localDevice } from "@/content/no/hardware";
+import type { Dict, Lang } from "@/lib/i18n";
 
 const BenchScene = dynamic(() => import("./BenchScene"), { ssr: false });
 
@@ -28,6 +30,50 @@ type ClusterFeed = {
 };
 
 type Mode = "loading" | "skip" | "static" | "webgl";
+
+const text: Dict<{
+  notLive: string;
+  intro: string;
+  pathLink: string;
+  ready: string;
+  loading: string;
+  tapNumber: string;
+  zoomIn: string;
+  zoomOut: string;
+  tapHint: string;
+}> = {
+  en: {
+    notLive:
+      "Not covered by the status feed — the publisher reads the Kubernetes cluster only, so this box's lights are drawn lit and never change.",
+    intro:
+      "Three bays. The line in and the house automation at the left, storage and the switch in the middle, the three Proxmox hosts at the right — each running one Talos control-plane VM and one worker. Pick anything to see what it is.",
+    pathLink: "The request path and the deploy pipeline",
+    ready: "ready",
+    loading: "loading the 3D cabinet",
+    tapNumber: "tap a number",
+    zoomIn: "zoom in",
+    zoomOut: "zoom out",
+    tapHint: "Tap a number on the cabinet to see what that device is.",
+  },
+  no: {
+    notLive:
+      "Statusdataene dekker ikke denne enheten. De kommer bare fra Kubernetes-clusteret, så lysene på denne boksen er alltid tent og endrer seg aldri.",
+    intro:
+      "Tre seksjoner. Til venstre linjen inn og hjemmeautomasjonen, i midten lagring og switch, til høyre de tre Proxmox-vertene. Hver av dem kjører én Talos-VM som control plane og én som worker. Velg en enhet for å se hva den er.",
+    pathLink: "Forespørsler og utrulling",
+    ready: "klar",
+    loading: "laster 3D-skapet",
+    tapNumber: "trykk på et tall",
+    zoomIn: "zoom inn",
+    zoomOut: "zoom ut",
+    tapHint: "Trykk på et tall i skapet for å se hva enheten er.",
+  },
+};
+
+function localById(id: string | null, lang: Lang): Device | undefined {
+  const device = deviceById(id);
+  return device && localDevice(device, lang);
+}
 
 /** Publisher runs every 5 min; three missed runs means the feed can't be trusted. */
 const STALE_AFTER_MS = 15 * 60_000;
@@ -53,7 +99,8 @@ function isStale(feed: ClusterFeed): boolean {
  *   a real user input before loading the scene, so three.js stays out of the
  *   initial measurement window entirely.
  */
-export function InfraBench() {
+export function InfraBench({ lang = "en" }: { lang?: Lang }) {
+  const t = text[lang];
   const hostRef = useRef<HTMLDivElement>(null);
   const [mode, setMode] = useState<Mode>("loading");
   const [near, setNear] = useState(false);
@@ -138,7 +185,7 @@ export function InfraBench() {
     [status, stale],
   );
 
-  const device = deviceById(selected);
+  const device = localById(selected, lang);
   const showScene = mode === "webgl" || (mode === "static" && near && touched);
 
   if (showScene && mode === "static") setMode("webgl");
@@ -185,7 +232,7 @@ export function InfraBench() {
                       : "border-brass/55 text-fg-2 hover:border-copper hover:text-fg",
                   )}
                 >
-                  {d.label}
+                  {localDevice(d, lang).label}
                 </button>
               </li>
             );
@@ -207,9 +254,7 @@ export function InfraBench() {
                 <p className="text-sm leading-relaxed text-fg-2">{device.role}</p>
                 {!device.live && (
                   <p className="mt-2 font-mono text-xs leading-relaxed text-fg-3">
-                    Not covered by the status feed — the publisher reads the
-                    Kubernetes cluster only, so this box&apos;s lights are drawn
-                    lit and never change.
+                    {t.notLive}
                   </p>
                 )}
               </div>
@@ -217,16 +262,13 @@ export function InfraBench() {
           ) : (
             <div className="grid gap-x-8 gap-y-3 md:grid-cols-[minmax(0,1.6fr)_auto] md:items-center">
               <p className="text-sm leading-relaxed text-fg-2">
-                Three bays. The line in and the house automation at the left,
-                storage and the switch in the middle, the three Proxmox hosts at
-                the right — each running one Talos control-plane VM and one
-                worker. Pick anything to see what it is.
+                {t.intro}
               </p>
               <Link
                 href="/infrastructure"
                 className="focus-ring inline-flex items-center gap-2 whitespace-nowrap font-display text-sm text-accent hover:underline"
               >
-                The request path and the deploy pipeline
+                {t.pathLink}
                 <ArrowUpRight size={14} aria-hidden />
               </Link>
             </div>
@@ -255,7 +297,7 @@ export function InfraBench() {
           it takes not to look upscaled: shown at a third of that on a retina
           panel, the 1100 px JPEG they replaced was visibly soft. */}
       {mode === "skip" ? (
-        <PosterMap selected={selected} onSelect={setSelected} />
+        <PosterMap lang={lang} selected={selected} onSelect={setSelected} />
       ) : (
       <div className="scene-bleed relative mt-10 aspect-[5/6] max-h-[70vh] w-full overflow-hidden sm:aspect-[4/3] lg:aspect-[16/9]">
         <picture>
@@ -282,13 +324,14 @@ export function InfraBench() {
               <div className="room-enter__bar h-full w-1/3 rounded-full bg-accent" />
             </div>
             <p className="mt-2 text-center font-mono text-[11px] text-fg-2">
-              {painted ? "ready" : "loading the 3D cabinet"}
+              {painted ? t.ready : t.loading}
             </p>
           </div>
         )}
         {mode === "webgl" && (
           <div className="absolute inset-0">
             <BenchScene
+              lang={lang}
               feed={feed}
               selected={selected}
               onSelect={setSelected}
@@ -329,20 +372,21 @@ const SPOTS: Record<string, [number, number]> = {
  * load the 3D scene: numbered markers on each device open its details below
  * the picture, and zoom doubles the picture inside a sideways scroller.
  */
-function PosterMap({ selected, onSelect }: { selected: string | null; onSelect: (id: string | null) => void }) {
+function PosterMap({ lang, selected, onSelect }: { lang: Lang; selected: string | null; onSelect: (id: string | null) => void }) {
+  const t = text[lang];
   const [zoom, setZoom] = useState(false);
   const devices = ALL_DEVICES.filter((d) => SPOTS[d.id]);
-  const device = deviceById(selected);
+  const device = localById(selected, lang);
   return (
     <div className="mx-auto mt-8 max-w-[var(--container-wide)] px-6">
       <div className="mb-2 flex items-center justify-between font-mono text-[11px] text-fg-3">
-        <span>tap a number</span>
+        <span>{t.tapNumber}</span>
         <button
           type="button"
           onClick={() => setZoom((z) => !z)}
           className="focus-ring rounded-[2px] border border-line-2 px-2 py-1 text-fg-2"
         >
-          {zoom ? "zoom out" : "zoom in"}
+          {zoom ? t.zoomOut : t.zoomIn}
         </button>
       </div>
       {/* Unzoomed on a phone, the picture runs edge to edge and crops the empty
@@ -393,7 +437,7 @@ function PosterMap({ selected, onSelect }: { selected: string | null; onSelect: 
             <p className="mt-2 text-sm leading-relaxed text-fg-2">{device.role}</p>
           </>
         ) : (
-          <p className="text-sm text-fg-3">Tap a number on the cabinet to see what that device is.</p>
+          <p className="text-sm text-fg-3">{t.tapHint}</p>
         )}
       </div>
     </div>

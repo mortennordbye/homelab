@@ -8,6 +8,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createPortal } from "react-dom";
 import { site } from "@/content/site";
+import { siteNo } from "@/content/no/site";
+import { localePath, type Dict, type Lang } from "@/lib/i18n";
 import { InlineGlobe } from "@/components/InlineGlobe";
 import { Tag } from "@/components/primitives/Tag";
 import { HeroBlogStack, type HeroPost } from "@/components/sections/HeroBlogStack";
@@ -16,7 +18,49 @@ import { HeroBlogStack, type HeroPost } from "@/components/sections/HeroBlogStac
  *  Long enough to read as a move, short enough that it is not a wait. */
 const ENTER_MS = 620;
 
-export function Hero({ posts, postCount }: { posts: HeroPost[]; postCount: number }) {
+const text: Dict<{
+  eyebrow: string;
+  before: string;
+  after: string;
+  years: string;
+  scale: string;
+  room: string;
+  roomSub: string;
+  enter: string;
+}> = {
+  en: {
+    eyebrow: "Available · Oslo & remote",
+    before: "I am a ",
+    after: "",
+    years: "4+ yrs production cloud",
+    scale: "Public & private · enterprise scale",
+    room: "Walk through the room",
+    roomSub: "Genesis, in Oslo. Walk around it.",
+    enter: "enter",
+  },
+  no: {
+    eyebrow: "Ledig for oppdrag · Oslo og remote",
+    before: "",
+    after: " i Oslo",
+    years: "4+ år med drift i skyen",
+    scale: "Offentlig og privat sektor · store virksomheter",
+    room: "Ta en titt i rommet",
+    roomSub: "Genesis står i Oslo. Gå rundt og se deg om.",
+    enter: "gå inn",
+  },
+};
+
+export function Hero({
+  lang,
+  posts,
+  postCount,
+}: {
+  lang: Lang;
+  posts: HeroPost[];
+  postCount: number;
+}) {
+  const t = text[lang];
+  const { hero } = lang === "no" ? siteNo : site;
   const reduce = useReducedMotion();
   const router = useRouter();
   const screenRef = useRef<HTMLSpanElement>(null);
@@ -42,7 +86,7 @@ export function Hero({ posts, postCount }: { posts: HeroPost[]; postCount: numbe
     // Two frames: one to mount the clone at its start rect, one to let the
     // browser record that rect before the transform is applied to it.
     requestAnimationFrame(() => requestAnimationFrame(() => setEntering(true)));
-    window.setTimeout(() => router.push("/fun"), ENTER_MS);
+    window.setTimeout(() => router.push(localePath(lang, "/fun")), ENTER_MS);
   };
 
   /* Scale about the monitor's own centre and move that centre to the centre of
@@ -72,7 +116,7 @@ export function Hero({ posts, postCount }: { posts: HeroPost[]; postCount: numbe
         <div className="col-span-12 md:col-span-8">
           <p className="eyebrow flex items-center gap-2">
             <span className="inline-block h-1.5 w-1.5 rounded-full bg-accent" />
-            Available · Oslo &amp; remote
+            {t.eyebrow}
           </p>
 
           {/* The name is part of the h1, the heading a name search weighs most.
@@ -84,12 +128,14 @@ export function Hero({ posts, postCount }: { posts: HeroPost[]; postCount: numbe
             {/* Drifts up and dims as the hero scrolls away: `hero-drift` in
                 globals.css, a scroll-driven animation with no script. */}
             <span className="hero-drift mt-2 block text-display-lg text-fg">
-              I am a <RotatingRole words={site.hero.rotating} reduce={reduce} />
+              {t.before}
+              <RotatingRole words={hero.rotating} reduce={reduce} />
+              {t.after}
             </span>
           </h1>
 
           <p className="mt-8 max-w-2xl text-lg text-fg-2 md:text-xl">
-            {site.hero.sub}
+            {hero.sub}
           </p>
 
           {/* The certifications are card stock set down on the desk. The
@@ -101,10 +147,10 @@ export function Hero({ posts, postCount }: { posts: HeroPost[]; postCount: numbe
             <Tag variant="paper">AZ-305</Tag>
             <Tag variant="paper">AZ-400</Tag>
             <span className="font-mono text-xs tracking-wide text-fg-3">
-              4+ yrs production cloud
+              {t.years}
             </span>
             <span className="font-mono text-xs tracking-wide text-fg-3">
-              Public &amp; private · enterprise scale
+              {t.scale}
             </span>
           </div>
 
@@ -117,7 +163,7 @@ export function Hero({ posts, postCount }: { posts: HeroPost[]; postCount: numbe
               and should not claim to be a feed. */}
           <div className="mt-10 flex flex-wrap items-start gap-x-10 gap-y-8">
             <Link
-              href="/fun"
+              href={localePath(lang, "/fun")}
               onClick={enterRoom}
               className="room-feed focus-ring group inline-flex w-full max-w-[300px] flex-col items-start gap-3.5 sm:w-[268px]"
             >
@@ -155,19 +201,19 @@ export function Hero({ posts, postCount }: { posts: HeroPost[]; postCount: numbe
                   className="absolute inset-0 grid place-items-center bg-gradient-to-b from-bg-2/10 to-bg-2/70 opacity-0 transition-opacity duration-[400ms] group-hover:opacity-100 group-focus-visible:opacity-100"
                 >
                   <span className="translate-y-1.5 rounded-full border border-accent/70 bg-bg-2/50 px-4 py-1.5 font-mono text-xs tracking-[0.26em] text-fg uppercase transition-transform duration-[450ms] ease-[var(--ease-out)] group-hover:translate-y-0">
-                    enter
+                    {t.enter}
                   </span>
                 </span>
               </span>
               <span className="block">
-                <span className="block text-sm font-semibold text-fg">Walk through the room</span>
+                <span className="block text-sm font-semibold text-fg">{t.room}</span>
                 <span className="mt-1 block text-[13px] text-fg-3">
-                  Genesis, in Oslo. Walk around it.
+                  {t.roomSub}
                 </span>
               </span>
             </Link>
             {/* The blog sits beside the room so a first-screen visitor finds it. */}
-            <HeroBlogStack posts={posts} count={postCount} />
+            <HeroBlogStack lang={lang} posts={posts} count={postCount} />
           </div>
         </div>
 

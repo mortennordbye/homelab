@@ -1,8 +1,11 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { usePathname, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
+import { usePagePath } from "@/lib/use-page-path";
 import { site } from "@/content/site";
+import { siteNo } from "@/content/no/site";
+import { localePath, type Dict, type Lang } from "@/lib/i18n";
 import {
   PHOS_DIM,
   PHOS_LIT,
@@ -26,6 +29,7 @@ type Command = {
 };
 
 type Props = {
+  lang: Lang;
   work: WorkItem[];
   services: ServiceItem[];
   posts: PostItem[];
@@ -41,9 +45,74 @@ type Infra = {
 
 const noSubscribe = () => () => {};
 
-export function CommandPalette({ work, services, posts }: Props) {
+// The commands stay English, as in any shell; the hints and the chrome follow the page.
+const text: Dict<{
+  top: string;
+  goTo: string;
+  work: string;
+  posts: string;
+  services: string;
+  user: string;
+  bio: string;
+  live: string;
+  noFeed: string;
+  brand: string;
+  clear: string;
+  close: string;
+  location: string;
+  nodesReady: string;
+  reading: string;
+  name: string;
+  placeholder: string;
+  help: string;
+}> = {
+  en: {
+    top: "scroll to top",
+    goTo: "scroll to",
+    work: "list case studies",
+    posts: "list posts",
+    services: "list services",
+    user: "print user",
+    bio: "short bio",
+    live: "live from the cluster",
+    noFeed: "status feed not loaded — try again in a moment",
+    brand: "colour, type and the rules",
+    clear: "clear buffer",
+    close: "close palette",
+    location: site.location,
+    nodesReady: "nodes ready",
+    reading: "genesis · reading cluster status…",
+    name: "Command palette",
+    placeholder: "try cd work, whoami, kubectl get nodes…",
+    help: "↑↓ move · ↵ run · esc close",
+  },
+  no: {
+    top: "til toppen",
+    goTo: "gå til",
+    work: "vis prosjektene",
+    posts: "vis innleggene",
+    services: "vis tjenestene",
+    user: "vis brukeren",
+    bio: "kort om meg",
+    live: "direkte fra clusteret",
+    noFeed: "statusen er ikke lastet ennå, prøv igjen om litt",
+    brand: "farger, skrift og reglene",
+    clear: "tøm skjermen",
+    close: "lukk paletten",
+    location: "Oslo, Norge",
+    nodesReady: "noder klare",
+    reading: "genesis · leser status fra clusteret…",
+    name: "Kommandopalett",
+    placeholder: "prøv cd work, whoami, kubectl get nodes…",
+    help: "↑↓ flytt · ↵ kjør · esc lukk",
+  },
+};
+
+export function CommandPalette({ lang, work, services, posts }: Props) {
+  const t = text[lang];
+  const home = localePath(lang, "/");
   const router = useRouter();
-  const pathname = usePathname();
+  const pathname = usePagePath();
 
   // False while hydrating, so the server and first client render agree.
   const mounted = useSyncExternalStore(noSubscribe, () => true, () => false);
@@ -102,9 +171,11 @@ export function CommandPalette({ work, services, posts }: Props) {
     const print = (lines: string[]) => setOutput((o) => [...o, ...lines]);
 
     // Jump to a section: smooth-scroll if already on /, otherwise navigate.
-    const jump = (href: string) => {
-      if (href.startsWith("/#") && pathname === "/") {
-        const id = href.slice(2);
+    const atHome = pathname === home || `${pathname}/` === home;
+    const jump = (path: string) => {
+      const href = localePath(lang, path);
+      if (path.startsWith("/#") && atHome) {
+        const id = path.slice(2);
         document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
       } else {
         router.push(href);
@@ -115,31 +186,31 @@ export function CommandPalette({ work, services, posts }: Props) {
       {
         id: "cd /",
         label: "cd /",
-        hint: "scroll to top",
+        hint: t.top,
         run: () => {
-          if (pathname === "/") {
+          if (atHome) {
             window.scrollTo({ top: 0, behavior: "smooth" });
           } else {
-            router.push("/");
+            router.push(home);
           }
         },
       },
       ...site.nav.map((n) => ({
         id: `cd ${n.label.toLowerCase()}`,
         label: `cd ${n.label.toLowerCase()}`,
-        hint: n.href.startsWith("/#") ? `scroll to ${n.href.slice(1)}` : n.href,
+        hint: n.href.startsWith("/#") ? `${t.goTo} ${n.href.slice(1)}` : n.href,
         run: () => jump(n.href),
       })),
       {
         id: "ls work",
         label: "ls work",
-        hint: "list case studies",
+        hint: t.work,
         run: () => print(["work/", ...work.map((w) => `  ${w.slug.padEnd(36)} ${w.title}`)]),
       },
       {
         id: "ls blog",
         label: "ls blog",
-        hint: "list posts",
+        hint: t.posts,
         run: () => print(["blog/", ...posts.map((p) => `  ${p.slug.padEnd(36)} ${p.title}`)]),
       },
       // The hint carries the title, so typing a word from it finds the post.
@@ -152,36 +223,36 @@ export function CommandPalette({ work, services, posts }: Props) {
       {
         id: "ls services",
         label: "ls services",
-        hint: "list services",
+        hint: t.services,
         run: () =>
           print(["services/", ...services.map((s) => `  ${s.slug.padEnd(36)} ${s.title}`)]),
       },
       {
         id: "whoami",
         label: "whoami",
-        hint: "print user",
+        hint: t.user,
         run: () =>
           print([
-            `morten · ${site.role.toLowerCase()} · ${site.location.toLowerCase()}`,
+            `morten · ${site.role.toLowerCase()} · ${t.location.toLowerCase()}`,
             `uid=1000(morten) gid=1000(homelab) groups=docker,kvm,wheel`,
           ]),
       },
       {
         id: "cat about.md",
         label: "cat about.md",
-        hint: "short bio",
-        run: () => print([site.description]),
+        hint: t.bio,
+        run: () => print([(lang === "no" ? siteNo : site).description]),
       },
       // Replaced the invented htop table: this one prints the same feed the
       // /infrastructure page reads, so the screen never shows a made-up number.
       {
         id: "kubectl get nodes",
         label: "kubectl get nodes",
-        hint: "live from the cluster",
+        hint: t.live,
         run: () => {
           const nodes = infra?.nodes?.list;
           if (!nodes?.length) {
-            print(["status feed not loaded — try again in a moment"]);
+            print([t.noFeed]);
             return;
           }
           print([
@@ -208,19 +279,19 @@ export function CommandPalette({ work, services, posts }: Props) {
       {
         id: "cat brand.md",
         label: "cat brand.md",
-        hint: "colour, type and the rules",
+        hint: t.brand,
         run: () => jump("/brand"),
       },
       {
         id: "clear",
         label: "clear",
-        hint: "clear buffer",
+        hint: t.clear,
         run: () => setOutput([]),
       },
       {
         id: "exit",
         label: "exit",
-        hint: "close palette",
+        hint: t.close,
         run: () => close(),
       },
     ];
@@ -231,7 +302,7 @@ export function CommandPalette({ work, services, posts }: Props) {
     const seen = new Map<string, Command>();
     for (const cmd of list) seen.set(cmd.id, cmd);
     return [...seen.values()];
-  }, [router, pathname, work, services, posts, infra]);
+  }, [router, pathname, work, services, posts, infra, lang, t, home]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -298,13 +369,13 @@ export function CommandPalette({ work, services, posts }: Props) {
   const statusLine = infra
     ? [
         "genesis",
-        infra.nodes ? `${infra.nodes.ready}/${infra.nodes.total} nodes ready` : null,
+        infra.nodes ? `${infra.nodes.ready}/${infra.nodes.total} ${t.nodesReady}` : null,
         infra.argocd ? `argocd ${infra.argocd.sync.toLowerCase()}` : null,
         certDays !== null ? `cert ${certDays}d` : null,
       ]
         .filter(Boolean)
         .join(" · ")
-    : "genesis · reading cluster status…";
+    : t.reading;
 
   return (
     <>
@@ -312,7 +383,7 @@ export function CommandPalette({ work, services, posts }: Props) {
         <div
           role="dialog"
           aria-modal="true"
-          aria-label="Command palette"
+          aria-label={t.name}
           className="fixed inset-0 z-[100] flex items-start justify-center bg-black/60 px-4 pt-[10vh]"
           onClick={(e) => {
             if (e.target === e.currentTarget) close();
@@ -380,7 +451,7 @@ export function CommandPalette({ work, services, posts }: Props) {
                   aria-activedescendant={
                     filtered[selected] ? `palette-opt-${filtered[selected].id}` : undefined
                   }
-                  placeholder="try cd work, whoami, kubectl get nodes…"
+                  placeholder={t.placeholder}
                   className="w-full flex-1 caret-accent bg-transparent focus:outline-none"
                   style={{ color: PHOS_BRIGHT, textShadow: GLOW_BRIGHT }}
                   autoComplete="off"
@@ -445,7 +516,7 @@ export function CommandPalette({ work, services, posts }: Props) {
                 className="flex items-center justify-between px-5 py-2.5 text-[10px] uppercase tracking-[0.18em]"
                 style={{ color: PHOS_DIM, borderTop: "1px solid rgba(101,161,110,0.12)" }}
               >
-                <span>↑↓ move · ↵ run · esc close</span>
+                <span>{t.help}</span>
                 <span>
                   {filtered.length} / {commands.length}
                 </span>

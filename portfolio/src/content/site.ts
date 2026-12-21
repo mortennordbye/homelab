@@ -36,7 +36,7 @@ export const site = {
     "Oslo",
   ],
   hero: {
-    rotating: ["Platform Engineer", "Cloud Engineer", "IT Specialist", "Homelabber"],
+    rotating: ["Platform Engineer", "Cloud Engineer"],
     headline: "I am a Platform Engineer.",
     sub: "Based in Oslo. I build and run Azure infrastructure for customer environments. Azure networking, AKS with GitOps, observability, and the platform pieces that keep a cluster running properly. Open to consulting and platform engagements.",
   },

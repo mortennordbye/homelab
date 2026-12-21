@@ -27,7 +27,8 @@ const pages = [
   { path: "/brand/", heading: /One place for every colour, face and rule/ },
   { path: "/work/k8s-homelab/", heading: /Kubernetes Home Lab/ },
   { path: "/services/platform-engineering/", heading: /Platform Engineering/ },
-  { path: "/no/", heading: /konsulent innen Azure og Kubernetes/ },
+  { path: "/no/", heading: /i Oslo/ },
+  { path: "/no/services/platform-engineering/", heading: /Platform engineering/ },
   { path: "/blog/", heading: /Notes from the platform/ },
   { path: "/blog/cilium-network-policy-rollout/", heading: /Rolling Out Cilium Network Policies/ },
 ];
@@ -42,6 +43,32 @@ for (const { path, heading } of pages) {
     expect(errors).toEqual([]);
   });
 }
+
+// English is served without a prefix and Norwegian under /no/, each with its own
+// <html lang> and links to the other version.
+for (const { path, lang, other } of [
+  { path: "/", lang: "en", other: "/no/" },
+  { path: "/no/", lang: "nb", other: "/" },
+]) {
+  test(`${path} is marked ${lang} and links its other language`, async ({ request }) => {
+    const html = await (await request.get(path)).text();
+    expect(html).toContain(`<html lang="${lang}"`);
+    const otherLang = lang === "en" ? "nb" : "en";
+    expect(html).toMatch(new RegExp(`hreflang="${otherLang}" href="(https?://[^"/]+)?${other}"`, "i"));
+  });
+}
+
+test("/en/ is not a second copy of the site", async ({ request }) => {
+  const res = await request.get("/en/services/platform-engineering/", { maxRedirects: 0 });
+  expect(res.status()).toBe(308);
+  expect(res.headers().location).toMatch(/^(https?:\/\/[^/]+)?\/services\/platform-engineering\/$/);
+});
+
+test("unknown paths and English-only pages in Norwegian are 404", async ({ request }) => {
+  for (const path of ["/no-such-page/", "/no/brand/", "/xx/"]) {
+    expect((await request.get(path)).status(), path).toBe(404);
+  }
+});
 
 // WebGL is not guaranteed in CI, so only the page shell is checked.
 test("/fun/ shell loads without errors", async ({ page }) => {

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { cn } from "@/lib/cn";
+import { localePath, type Dict, type Lang } from "@/lib/i18n";
 
 export type HeroPost = { slug: string; short: string; date: string; minutes: number };
 
@@ -14,13 +15,27 @@ const LAYERS = [
  * The blog beside the room in the hero: the three newest covers as a stack of
  * prints. The stack and its label open /blog; the title opens the newest post.
  */
-export function HeroBlogStack({ posts, count }: { posts: HeroPost[]; count: number }) {
+const text: Dict<{ blog: string; posts: string; newest: string }> = {
+  en: { blog: "The blog", posts: "posts", newest: "Newest" },
+  no: { blog: "Bloggen", posts: "innlegg", newest: "Sist ut" },
+};
+
+export function HeroBlogStack({
+  lang,
+  posts,
+  count,
+}: {
+  lang: Lang;
+  posts: HeroPost[];
+  count: number;
+}) {
+  const t = text[lang];
   const newest = posts[0];
   if (!newest) return null;
   const back = posts.slice(0, 3).reverse();
   return (
     <div className="group flex w-full max-w-[300px] flex-col items-start sm:w-[268px]">
-      <Link href="/blog/" className="focus-ring block w-full">
+      <Link href={localePath(lang, "/blog/")} className="focus-ring block w-full">
         <span aria-hidden className="relative block aspect-video w-full">
           {back.map((p, i) => (
             <span
@@ -36,11 +51,11 @@ export function HeroBlogStack({ posts, count }: { posts: HeroPost[]; count: numb
           ))}
         </span>
         <span className="mt-3.5 block font-mono text-[10.5px] tracking-[0.16em] text-copper uppercase">
-          The blog · {count} posts
+          {t.blog} · {count} {t.posts}
         </span>
       </Link>
-      <Link href={`/blog/${newest.slug}/`} prefetch={false} className="focus-ring mt-1.5 block">
-        <span className="block text-sm font-semibold text-fg transition-colors hover:text-copper">Newest: {newest.short}</span>
+      <Link href={localePath(lang, `/blog/${newest.slug}/`)} prefetch={false} className="focus-ring mt-1.5 block">
+        <span className="block text-sm font-semibold text-fg transition-colors hover:text-copper">{t.newest}: {newest.short}</span>
         <span className="mt-1 block text-[13px] text-fg-3">
           {newest.date} · {newest.minutes} min
         </span>

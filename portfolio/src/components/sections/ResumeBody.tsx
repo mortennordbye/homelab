@@ -1,6 +1,60 @@
 import { Reveal } from "@/components/primitives/Reveal";
-import { certs, education, experience, summary } from "@/content/resume";
+import * as en from "@/content/resume";
+import * as no from "@/content/no/resume";
 import { site } from "@/content/site";
+import type { Dict, Lang } from "@/lib/i18n";
+
+const content = {
+  en: { certs: en.certs, education: en.education, experience: en.experience, summary: en.summary },
+  no: { certs: no.certs, education: no.education, experience: no.experience, summary: no.summary },
+};
+
+const text: Dict<{
+  certifications: string;
+  experience: string;
+  education: string;
+  readAll: string;
+  foldBack: string;
+  moreRoles: string;
+  roles: string;
+  certs: string;
+  certificate: string;
+  location: string;
+  where: string;
+  email: string;
+  site: string;
+}> = {
+  en: {
+    certifications: "Licenses and certifications",
+    experience: "Experience",
+    education: "Education",
+    readAll: "Read the full record",
+    foldBack: "Fold the record back",
+    moreRoles: " more roles · education",
+    roles: " roles · ",
+    certs: " certifications",
+    certificate: "Certificate",
+    location: site.location,
+    where: "Location",
+    email: "Email",
+    site: "Site",
+  },
+  no: {
+    certifications: "Lisenser og sertifiseringer",
+    experience: "Erfaring",
+    education: "Utdanning",
+    readAll: "Les hele CV-en",
+    foldBack: "Vis mindre",
+    moreRoles: " roller til · utdanning",
+    roles: " roller · ",
+    certs: " sertifiseringer",
+    certificate: "Sertifikat",
+    location: "Oslo, Norge",
+    where: "Sted",
+    email: "E-post",
+    site: "Nettsted",
+  },
+};
 
 /**
  * The resume, set as a sheet of paper (docs/apps/portfolio/brand/decisions.md §12: everything
@@ -16,8 +70,8 @@ import { site } from "@/content/site";
 const ABOVE_THE_FOLD = 2;
 
 /** One role, set the same way whichever side of the fold it falls on. */
-function roles(from: number, to?: number) {
-  return experience.slice(from, to).map((e, i) => {
+function roles(lang: Lang, from: number, to?: number) {
+  return content[lang].experience.slice(from, to).map((e, i) => {
     const paras = Array.isArray(e.description) ? e.description : [e.description];
     return (
       <Reveal
@@ -36,21 +90,23 @@ function roles(from: number, to?: number) {
   });
 }
 
-export function ResumeBody() {
+export function ResumeBody({ lang = "en" }: { lang?: Lang }) {
+  const t = text[lang];
+  const { certs, education, experience } = content[lang];
   return (
     <article className="sheet mx-auto max-w-[60rem] px-7 py-14 sm:px-10 sm:py-16 lg:px-14 lg:py-20">
-      <Masthead />
+      <Masthead lang={lang} />
 
       {/* Ahead of Experience, not between two of its roles: a run dropped into
           the middle of the list is what forces a "continued" label on the half
           below the fold. Here nothing is split and the fold stays the only
           break on the sheet. */}
-      <Run label="Licenses and certifications">
-        <Certifications />
+      <Run label={t.certifications}>
+        <Certifications lang={lang} />
       </Run>
 
-      <Run label="Experience">
-        {roles(0, ABOVE_THE_FOLD)}
+      <Run label={t.experience}>
+        {roles(lang, 0, ABOVE_THE_FOLD)}
 
         {/* The fold, inside the Experience run so the roles below it continue
             the same list.
@@ -72,8 +128,8 @@ export function ResumeBody() {
               only kind of button this sheet can carry. */}
           <summary className="focus-ring mt-14 flex cursor-pointer list-none flex-col items-center gap-3">
             <span className="inline-flex items-center gap-3 rounded-[2px] border border-[rgba(58,46,29,0.55)] bg-[rgba(58,46,29,0.05)] px-5 py-3.5 font-mono text-[0.68rem] tracking-[0.16em] whitespace-nowrap text-[color:var(--paper-ink)] uppercase transition-colors duration-200 hover:border-[rgba(58,46,29,0.9)] hover:bg-[rgba(58,46,29,0.11)] sm:gap-3.5 sm:px-7 sm:text-[0.72rem] sm:tracking-[0.18em]">
-              <span className="group-open:hidden">Read the full record</span>
-              <span className="hidden group-open:inline">Fold the record back</span>
+              <span className="group-open:hidden">{t.readAll}</span>
+              <span className="hidden group-open:inline">{t.foldBack}</span>
               {/* The nod lives on the wrapper so it does not fight the flip: the
                   arrow's rotation and its bob would otherwise be the same
                   property on the same element. */}
@@ -97,16 +153,16 @@ export function ResumeBody() {
               </span>
             </span>
             <span className="font-mono text-[0.62rem] tracking-[0.14em] text-[color:var(--paper-ink-3)] uppercase group-open:hidden">
-              {experience.length - ABOVE_THE_FOLD} more roles · education
+              {experience.length - ABOVE_THE_FOLD}{t.moreRoles}
             </span>
           </summary>
 
           {/* The remaining roles continue the run above without repeating its
               label, so the fold reads as a break in one list rather than as the
               start of a second one. */}
-          <div>{roles(ABOVE_THE_FOLD)}</div>
+          <div>{roles(lang, ABOVE_THE_FOLD)}</div>
 
-          <Run label="Education">
+          <Run label={t.education}>
             <Rows>
               {education.map((e, i) => (
                 <Cell key={e.title} index={i}>
@@ -123,10 +179,10 @@ export function ResumeBody() {
               the page. Every value here is measured rather than typed. */}
           <p className="mt-16 flex flex-wrap justify-between gap-x-8 gap-y-2 border-t border-[rgba(58,46,29,0.22)] pt-5 font-mono text-[0.64rem] tracking-[0.08em] text-[color:var(--paper-ink-3)]">
             <span>
-              {site.firstName} {site.lastName} · {site.location}
+              {site.firstName} {site.lastName} · {t.location}
             </span>
             <span>
-              {experience.length} roles · {certs.length} certifications
+              {experience.length}{t.roles}{certs.length}{t.certs}
             </span>
           </p>
         </details>
@@ -147,10 +203,10 @@ export function ResumeBody() {
  * paperwork are the strings the record already carries; only their
  * arrangement changed.
  */
-function Certifications() {
+function Certifications({ lang }: { lang: Lang }) {
   return (
     <div className="mt-6">
-      {certs.map((c) => (
+      {content[lang].certs.map((c) => (
         <div
           key={c.title}
           className="flex flex-wrap items-baseline border-b border-[rgba(58,46,29,0.18)] py-2.5 first:border-t first:border-t-[rgba(58,46,29,0.18)] sm:flex-nowrap sm:py-3"
@@ -183,7 +239,7 @@ function Certifications() {
                 rel="noopener noreferrer"
                 className="focus-ring uppercase underline underline-offset-4 hover:text-[color:var(--paper-ink)]"
               >
-                Certificate
+                {text[lang].certificate}
               </a>
             </p>
           )}
@@ -197,7 +253,8 @@ function Certifications() {
  * The masthead: name and role left, contact block right — the block that
  * belongs there on every CV, and what keeps the top from being empty paper.
  */
-function Masthead() {
+function Masthead({ lang }: { lang: Lang }) {
+  const t = text[lang];
   return (
     <header>
       <div className="flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
@@ -211,11 +268,11 @@ function Masthead() {
         </div>
         <dl className="font-mono text-[0.7rem] leading-[2] tracking-[0.04em] text-[color:var(--paper-ink-2)] sm:text-right">
           <div>
-            <dt className="sr-only">Location</dt>
-            <dd>{site.location}</dd>
+            <dt className="sr-only">{t.where}</dt>
+            <dd>{t.location}</dd>
           </div>
           <div>
-            <dt className="sr-only">Email</dt>
+            <dt className="sr-only">{t.email}</dt>
             <dd>
               <a
                 href={`mailto:${site.email}`}
@@ -226,7 +283,7 @@ function Masthead() {
             </dd>
           </div>
           <div>
-            <dt className="sr-only">Site</dt>
+            <dt className="sr-only">{t.site}</dt>
             <dd>{site.homepage}</dd>
           </div>
           <div>
@@ -248,7 +305,7 @@ function Masthead() {
       {/* The standfirst. Set larger than the body and held to one column at
           reading measure: it is the only paragraph read cold, and a standfirst
           set in columns reads as body copy rather than as an opening. */}
-      <p className="mt-8 max-w-[64ch] text-[1.12rem] leading-[1.62]">{summary}</p>
+      <p className="mt-8 max-w-[64ch] text-[1.12rem] leading-[1.62]">{content[lang].summary}</p>
     </header>
   );
 }

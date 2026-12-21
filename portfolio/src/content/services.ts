@@ -11,7 +11,7 @@ const raw: Service[] = [
       workSlug: "betting-platform-cloud-migration",
     },
     blurb:
-      "Azure platforms designed and built in Terraform, from landing zone and networking to AKS and observability.",
+      "Azure platforms designed and built in Terraform, from landing zone and networking to AKS and observability. I also move existing services to Azure, one at a time.",
     summary:
       "I design and build Azure environments that hold up in production and stay understandable for the team that runs them. That covers the architecture decisions, the Terraform that implements them, and the migration of existing workloads onto the result.",
     bullets: [
@@ -32,7 +32,7 @@ const raw: Service[] = [
       workSlug: "k8s-homelab",
     },
     blurb:
-      "Kubernetes platforms, GitOps and CI/CD that let teams ship safely without thinking about the plumbing.",
+      "Kubernetes platforms, GitOps and CI/CD that let teams ship safely without thinking about the plumbing. Every change goes through a pull request and can be rolled back.",
     summary:
       "I build the platform layer that application teams deploy onto: Kubernetes clusters, GitOps delivery and the pipelines around them. The goal is a platform that is stable, observable and reversible, where a change goes through a pull request like the rest of the code.",
     bullets: [

@@ -13,6 +13,84 @@ import {
   SCREEN_STYLE,
   SCANLINES_STYLE,
 } from "@/lib/phosphor";
+import type { Dict, Lang } from "@/lib/i18n";
+
+const text: Dict<{
+  justNow: string;
+  minAgo: (n: number) => string;
+  hAgo: (n: number) => string;
+  dAgo: (n: number) => string;
+  checking: string;
+  operational: string;
+  degraded: string;
+  updated: string;
+  stale: string;
+  lastUpdate: string;
+  snapshot: string;
+  build: string;
+  deployed: string;
+  nodes: string;
+  ready: string;
+  cert: string;
+  days: string;
+  renews: string;
+  history: string;
+  healthy: string;
+  noData: string;
+}> = {
+  en: {
+    justNow: "just now",
+    minAgo: (n) => `${n} min ago`,
+    hAgo: (n) => `${n} h ago`,
+    dAgo: (n) => `${n} d ago`,
+    checking: "genesis · checking the cluster…",
+    operational: "all systems operational",
+    degraded: "partially degraded",
+    updated: "updated",
+    stale: "live feed stale",
+    lastUpdate: "last update",
+    snapshot: "genesis · live feed unreachable · showing the build-time snapshot",
+    build: "SERVING BUILD",
+    deployed: "deployed",
+    nodes: "NODES",
+    ready: "ready",
+    cert: "TLS CERT",
+    days: "days",
+    renews: "auto-renews",
+    history: "last 30 days · observed in-cluster",
+    healthy: "healthy",
+    noData: "no data",
+  },
+  no: {
+    justNow: "akkurat nå",
+    minAgo: (n) => `for ${n} min siden`,
+    hAgo: (n) => `for ${n} t siden`,
+    dAgo: (n) => `for ${n} døgn siden`,
+    checking: "genesis · sjekker clusteret…",
+    operational: "alle systemer i drift",
+    degraded: "redusert drift",
+    updated: "oppdatert",
+    stale: "statusdataene er gamle",
+    lastUpdate: "sist oppdatert",
+    snapshot: "genesis · får ikke hentet statusdata · viser øyeblikksbildet fra bygget",
+    build: "AKTIVT BYGG",
+    deployed: "rullet ut",
+    nodes: "NODER",
+    ready: "klare",
+    cert: "TLS-SERTIFIKAT",
+    days: "dager",
+    renews: "fornyes automatisk",
+    history: "siste 30 dager · målt i clusteret",
+    healthy: "i orden",
+    noData: "ingen data",
+  },
+};
+
+/** 99.95% in English, 99,95 % in Norwegian. */
+function percent(value: number, digits: number, lang: Lang): string {
+  const n = value.toFixed(digits);
+  return lang === "no" ? `${n.replace(".", ",")}\u00a0%` : `${n}%`;
+}
 
 /** Shape served by /api/v1/infra (the in-cluster CronJob's ConfigMap). */
 type ClusterStatus = {
@@ -39,16 +117,17 @@ const buildSha = (process.env.NEXT_PUBLIC_BUILD_SHA ?? "dev").slice(0, 7);
 /** Publisher runs every 5 min; three missed runs means the feed can't be trusted. */
 const STALE_AFTER_MS = 15 * 60_000;
 
-function relative(iso: string | undefined): string | null {
+function relative(iso: string | undefined, lang: Lang): string | null {
+  const t = text[lang];
   if (!iso) return null;
   const ms = Date.now() - new Date(iso).getTime();
   if (Number.isNaN(ms) || ms < 0) return null;
   const min = Math.round(ms / 60_000);
-  if (min < 1) return "just now";
-  if (min < 60) return `${min} min ago`;
+  if (min < 1) return t.justNow;
+  if (min < 60) return t.minAgo(min);
   const h = Math.round(min / 60);
-  if (h < 48) return `${h} h ago`;
-  return `${Math.round(h / 24)} d ago`;
+  if (h < 48) return t.hAgo(h);
+  return t.dAgo(Math.round(h / 24));
 }
 
 type UptimeDay = { d: string; pct: number | null };
@@ -60,6 +139,7 @@ type UptimeDay = { d: string; pct: number | null };
  */
 function buildUptime(
   history: ClusterStatus["history"],
+  lang: Lang,
 ): { days: UptimeDay[]; overall: string | null } | null {
   if (!history?.length) return null;
   const byDay = new Map(history.map((h) => [h.d, h]));
@@ -78,7 +158,7 @@ function buildUptime(
     okSum += entry.ok;
     totalSum += entry.total;
   }
-  const overall = totalSum ? `${((okSum / totalSum) * 100).toFixed(2)}%` : null;
+  const overall = totalSum ? percent((okSum / totalSum) * 100, 2, lang) : null;
   return { days, overall };
 }
 
@@ -110,7 +190,8 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
  * live number the page shows is inside this glass, and nothing outside it on
  * the page carries green. The bezel is the palette's fixture.
  */
-export function LiveStatus() {
+export function LiveStatus({ lang = "en" }: { lang?: Lang }) {
+  const t = text[lang];
   const [feed, setFeed] = useState<FeedState>("loading");
   const [status, setStatus] = useState<ClusterStatus | null>(null);
 
@@ -148,9 +229,9 @@ export function LiveStatus() {
   // A lit "operational" on old data is a lie: refuse it when the feed is stale.
   const stale = isStale(status?.generatedAt);
   const ok = healthy && !stale;
-  const uptime = buildUptime(status?.history);
-  const updated = relative(status?.generatedAt);
-  const deployed = relative(status?.deployedAt);
+  const uptime = buildUptime(status?.history, lang);
+  const updated = relative(status?.generatedAt, lang);
+  const deployed = relative(status?.deployedAt, lang);
   const certDays = certDaysLeft(status?.cert?.notAfter);
   const versions = [
     status?.versions?.talos && `talos ${status.versions.talos}`,
@@ -174,7 +255,7 @@ export function LiveStatus() {
         <div className="px-5 py-4 sm:px-6 sm:py-5">
           {/* Status line */}
           <div className="text-[12px]">
-            {feed === "loading" && <span style={{ color: PHOS_DIM }}>genesis · checking the cluster…</span>}
+            {feed === "loading" && <span style={{ color: PHOS_DIM }}>{t.checking}</span>}
             {feed === "live" && !stale && (
               <span>
                 <span style={{ color: PHOS_DIM }}>genesis · </span>
@@ -185,42 +266,42 @@ export function LiveStatus() {
                       : { color: PHOS_AMBER }
                   }
                 >
-                  {ok ? "all systems operational" : "partially degraded"}
+                  {ok ? t.operational : t.degraded}
                 </span>
-                {updated && <span style={{ color: PHOS_DIM }}> · updated {updated}</span>}
+                {updated && <span style={{ color: PHOS_DIM }}> · {t.updated} {updated}</span>}
               </span>
             )}
             {feed === "live" && stale && (
               <span>
                 <span style={{ color: PHOS_DIM }}>genesis · </span>
-                <span style={{ color: PHOS_AMBER }}>live feed stale</span>
-                {updated && <span style={{ color: PHOS_DIM }}> · last update {updated}</span>}
+                <span style={{ color: PHOS_AMBER }}>{t.stale}</span>
+                {updated && <span style={{ color: PHOS_DIM }}> · {t.lastUpdate} {updated}</span>}
               </span>
             )}
             {feed === "snapshot" && (
               <span style={{ color: PHOS_DIM }}>
-                genesis · live feed unreachable · showing the build-time snapshot
+                {t.snapshot}
               </span>
             )}
           </div>
 
           {/* The readout */}
           <div className="mt-4 flex flex-col gap-1.5 text-[12.5px]">
-            <Row label="SERVING BUILD">
+            <Row label={t.build}>
               {sha}
-              {deployed && <span style={{ color: PHOS_DIM }}> · deployed {deployed}</span>}
+              {deployed && <span style={{ color: PHOS_DIM }}> · {t.deployed} {deployed}</span>}
             </Row>
             <Row label="ARGOCD">
               {argocd.sync.toLowerCase()} · {argocd.health.toLowerCase()}
               <span style={{ color: PHOS_DIM }}> · auto-sync</span>
             </Row>
-            <Row label="NODES">
-              {nodes.ready} / {nodes.total} ready
+            <Row label={t.nodes}>
+              {nodes.ready} / {nodes.total} {t.ready}
               {versions && <span style={{ color: PHOS_DIM }}> · {versions}</span>}
             </Row>
-            <Row label="TLS CERT">
-              {certDays !== null ? `${certDays} days` : "auto"}
-              <span style={{ color: PHOS_DIM }}> · auto-renews · Let&apos;s Encrypt</span>
+            <Row label={t.cert}>
+              {certDays !== null ? `${certDays} ${t.days}` : "auto"}
+              <span style={{ color: PHOS_DIM }}> · {t.renews} · Let&apos;s Encrypt</span>
             </Row>
           </div>
 
@@ -228,11 +309,11 @@ export function LiveStatus() {
           {uptime && (
             <div className="mt-5">
               <div className="flex items-baseline justify-between text-[11px]">
-                <span style={{ color: PHOS_DIM }}>last 30 days · observed in-cluster</span>
+                <span style={{ color: PHOS_DIM }}>{t.history}</span>
                 {uptime.overall && (
                   <span style={{ color: PHOS_DIM }}>
                     <span style={{ color: PHOS_LIT, textShadow: GLOW }}>{uptime.overall}</span>{" "}
-                    healthy
+                    {t.healthy}
                   </span>
                 )}
               </div>
@@ -241,7 +322,7 @@ export function LiveStatus() {
                   <span
                     key={day.d}
                     title={`${day.d} · ${
-                      day.pct === null ? "no data" : `${(day.pct * 100).toFixed(1)}% healthy`
+                      day.pct === null ? t.noData : `${percent(day.pct * 100, 1, lang)} ${t.healthy}`
                     }`}
                     className="w-full max-w-[10px] flex-1"
                     style={
