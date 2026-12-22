@@ -125,6 +125,17 @@ test("the phone project list shows three per shelf and opens the rest", async ({
   expect(await cards.count()).toBeGreaterThan(before);
 });
 
+test("the CV folds on a phone and is whole on desktop", async ({ page }) => {
+  const certs = page.locator("#resume article h5:visible");
+  await page.goto("/");
+  const all = await certs.count();
+  await page.setViewportSize({ width: 390, height: 844 });
+  const folded = await certs.count();
+  expect(folded).toBeLessThan(all);
+  await page.getByRole("button", { name: /more certificates$/ }).click();
+  await expect(certs).toHaveCount(all);
+});
+
 test("unknown paths and English-only pages in Norwegian are 404", async ({ request }) => {
   for (const path of ["/no-such-page/", "/no/brand/", "/xx/"]) {
     expect((await request.get(path)).status(), path).toBe(404);

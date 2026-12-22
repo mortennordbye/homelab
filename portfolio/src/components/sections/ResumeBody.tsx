@@ -1,7 +1,9 @@
 import { Reveal } from "@/components/primitives/Reveal";
+import { FoldFace, PhoneFold } from "@/components/sections/PhoneFold";
 import * as en from "@/content/resume";
 import * as no from "@/content/no/resume";
 import { site } from "@/content/site";
+import { cn } from "@/lib/cn";
 import type { Dict, Lang } from "@/lib/i18n";
 
 const content = {
@@ -15,6 +17,10 @@ const text: Dict<{
   education: string;
   readAll: string;
   foldBack: string;
+  moreCerts: (n: number) => string;
+  fewerCerts: string;
+  moreRole: string;
+  lessRole: string;
   moreRoles: string;
   roles: string;
   certs: string;
@@ -30,6 +36,10 @@ const text: Dict<{
     education: "Education",
     readAll: "Read the full record",
     foldBack: "Fold the record back",
+    moreCerts: (n) => `Show ${n} more certificates`,
+    fewerCerts: "Show fewer",
+    moreRole: "Read more about this role",
+    lessRole: "Show less",
     moreRoles: " more roles · education",
     roles: " roles · ",
     certs: " certifications",
@@ -45,6 +55,10 @@ const text: Dict<{
     education: "Utdanning",
     readAll: "Les hele CV-en",
     foldBack: "Vis mindre",
+    moreCerts: (n) => `Vis ${n} sertifikater til`,
+    fewerCerts: "Vis færre",
+    moreRole: "Les mer om rollen",
+    lessRole: "Vis mindre",
     moreRoles: " roller til · utdanning",
     roles: " roller · ",
     certs: " sertifiseringer",
@@ -69,6 +83,12 @@ const text: Dict<{
 // the whole record stays in the DOM for crawlers and screen readers.
 const ABOVE_THE_FOLD = 2;
 
+// On a phone the certificates alone are two screens; the newest five lead.
+const PHONE_CERTS = 5;
+
+// What a closed PhoneFold hides. Kept here: a constant cannot cross from a client file.
+const FOLDED = "max-sm:group-not-data-open/fold:hidden";
+
 /** One role, set the same way whichever side of the fold it falls on. */
 function roles(lang: Lang, from: number, to?: number) {
   return content[lang].experience.slice(from, to).map((e, i) => {
@@ -84,7 +104,14 @@ function roles(lang: Lang, from: number, to?: number) {
           meta={[e.company, e.location].filter(Boolean).join("  ·  ")}
           when={e.period}
         />
-        <Prose paras={paras} />
+        {/* Only above the main fold: whoever opens the full record gets it whole. */}
+        {from === 0 && paras.length >= 3 ? (
+          <PhoneFold more={text[lang].moreRole} less={text[lang].lessRole}>
+            <Prose paras={paras} foldRest />
+          </PhoneFold>
+        ) : (
+          <Prose paras={paras} />
+        )}
       </Reveal>
     );
   });
@@ -127,31 +154,10 @@ export function ResumeBody({ lang = "en" }: { lang?: Lang }) {
               That is what a control printed on a form looks like, which is the
               only kind of button this sheet can carry. */}
           <summary className="focus-ring mt-14 flex cursor-pointer list-none flex-col items-center gap-3">
-            <span className="inline-flex items-center gap-3 rounded-[2px] border border-[rgba(58,46,29,0.55)] bg-[rgba(58,46,29,0.05)] px-5 py-3.5 font-mono text-[0.68rem] tracking-[0.16em] whitespace-nowrap text-[color:var(--paper-ink)] uppercase transition-colors duration-200 hover:border-[rgba(58,46,29,0.9)] hover:bg-[rgba(58,46,29,0.11)] sm:gap-3.5 sm:px-7 sm:text-[0.72rem] sm:tracking-[0.18em]">
+            <FoldFace>
               <span className="group-open:hidden">{t.readAll}</span>
               <span className="hidden group-open:inline">{t.foldBack}</span>
-              {/* The nod lives on the wrapper so it does not fight the flip: the
-                  arrow's rotation and its bob would otherwise be the same
-                  property on the same element. */}
-              <span aria-hidden className="fold-arrow">
-                <svg
-                  width="17"
-                  height="17"
-                  viewBox="0 0 16 16"
-                  fill="none"
-                  className="transition-transform duration-300 group-open:-rotate-180"
-                >
-                  <circle cx="8" cy="8" r="7.2" stroke="currentColor" strokeOpacity="0.5" />
-                  <path
-                    d="M4.9 6.7 8 9.8l3.1-3.1"
-                    stroke="currentColor"
-                    strokeWidth="1.6"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
-                </svg>
-              </span>
-            </span>
+            </FoldFace>
             <span className="font-mono text-[0.62rem] tracking-[0.14em] text-[color:var(--paper-ink-3)] uppercase group-open:hidden">
               {experience.length - ABOVE_THE_FOLD}{t.moreRoles}
             </span>
@@ -204,49 +210,56 @@ export function ResumeBody({ lang = "en" }: { lang?: Lang }) {
  * arrangement changed.
  */
 function Certifications({ lang }: { lang: Lang }) {
+  const { certs } = content[lang];
+  const t = text[lang];
   return (
-    <div className="mt-6">
-      {content[lang].certs.map((c) => (
-        <div
-          key={c.title}
-          className="flex flex-wrap items-baseline border-b border-[rgba(58,46,29,0.18)] py-2.5 first:border-t first:border-t-[rgba(58,46,29,0.18)] sm:flex-nowrap sm:py-3"
-        >
-          {/* Below sm the date leads as an overline: trailing the issuer, it
-              lands hard against the credential number with nothing between. */}
-          <p className="order-first w-full shrink-0 pb-0.5 font-mono text-[0.63rem] tracking-[0.13em] whitespace-nowrap text-[color:var(--paper-ink-3)] uppercase sm:order-last sm:w-[9ch] sm:pb-0 sm:pl-4 sm:text-right">
-            {c.date}
-          </p>
-          <h5
-            lang="en"
-            className="font-display text-[1.02rem] font-semibold tracking-[-0.005em]"
-            style={{ fontVariationSettings: '"opsz" 18' }}
+    <PhoneFold more={t.moreCerts(certs.length - PHONE_CERTS)} less={t.fewerCerts}>
+      <div className="mt-6">
+        {certs.map((c, i) => (
+          <div
+            key={c.title}
+            className={cn(
+              "flex flex-wrap items-baseline border-b border-[rgba(58,46,29,0.18)] py-2.5 first:border-t first:border-t-[rgba(58,46,29,0.18)] sm:flex-nowrap sm:py-3",
+              i >= PHONE_CERTS && FOLDED,
+            )}
           >
-            {c.title}
-          </h5>
-          <p className="text-[0.93rem] text-[color:var(--paper-ink-2)] sm:pl-2.5">
-            {c.issuer}
-          </p>
-          <span aria-hidden className="hidden min-w-6 flex-1 sm:block" />
-          {c.url && (
-            <p className="font-mono text-[0.63rem] tracking-[0.09em] whitespace-nowrap text-[color:var(--paper-ink-3)] sm:pl-4">
-              {/* Only below sm, where this runs straight on from the issuer with
-                  nothing between. Above it the flex fill is the separation. */}
-              <span className="sm:hidden">
-                <Sep />
-              </span>
-              <a
-                href={c.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="focus-ring uppercase underline underline-offset-4 hover:text-[color:var(--paper-ink)]"
-              >
-                {text[lang].certificate}
-              </a>
+            {/* Below sm the date leads as an overline: trailing the issuer, it
+                lands hard against the credential number with nothing between. */}
+            <p className="order-first w-full shrink-0 pb-0.5 font-mono text-[0.63rem] tracking-[0.13em] whitespace-nowrap text-[color:var(--paper-ink-3)] uppercase sm:order-last sm:w-[9ch] sm:pb-0 sm:pl-4 sm:text-right">
+              {c.date}
             </p>
-          )}
-        </div>
-      ))}
-    </div>
+            <h5
+              lang="en"
+              className="font-display text-[1.02rem] font-semibold tracking-[-0.005em]"
+              style={{ fontVariationSettings: '"opsz" 18' }}
+            >
+              {c.title}
+            </h5>
+            <p className="text-[0.93rem] text-[color:var(--paper-ink-2)] sm:pl-2.5">
+              {c.issuer}
+            </p>
+            <span aria-hidden className="hidden min-w-6 flex-1 sm:block" />
+            {c.url && (
+              <p className="font-mono text-[0.63rem] tracking-[0.09em] whitespace-nowrap text-[color:var(--paper-ink-3)] sm:pl-4">
+                {/* Only below sm, where this runs straight on from the issuer with
+                    nothing between. Above it the flex fill is the separation. */}
+                <span className="sm:hidden">
+                  <Sep />
+                </span>
+                <a
+                  href={c.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="focus-ring uppercase underline underline-offset-4 hover:text-[color:var(--paper-ink)]"
+                >
+                  {text[lang].certificate}
+                </a>
+              </p>
+            )}
+          </div>
+        ))}
+      </div>
+    </PhoneFold>
   );
 }
 
@@ -368,7 +381,7 @@ function EntryHead({
  * lg+ only, and only for three paragraphs or more: one paragraph split down
  * the middle reads as a mistake.
  */
-function Prose({ paras }: { paras: string[] }) {
+function Prose({ paras, foldRest = false }: { paras: string[]; foldRest?: boolean }) {
   return (
     <div
       className={
@@ -379,7 +392,7 @@ function Prose({ paras }: { paras: string[] }) {
       }
     >
       {paras.map((p, i) => (
-        <p key={i} className="mb-3.5 leading-relaxed last:mb-0">
+        <p key={i} className={cn("mb-3.5 leading-relaxed last:mb-0", foldRest && i > 0 && FOLDED)}>
           {p}
         </p>
       ))}

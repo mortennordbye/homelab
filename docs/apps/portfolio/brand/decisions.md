@@ -672,6 +672,11 @@ of contents, heading links, a copy button on code, image zoom, breadcrumbs, the
 cover, tags, an author box, share links and previous and next. The study is
 `post-reading-full-study.html` in `.inspiration/`.
 
+**2026-12-22.** The CV has two more folds on phones only. The certificates show the five
+newest, and the long role above the main fold shows its first paragraph. They took six phone
+screens before the reader reached the projects. Desktop shows everything, and the full text is
+always in the HTML.
+
 **2026-12-22.** The project list on phones shows three projects per shelf, and "Show 7 more
 projects" opens the rest. The full list of thirteen was too long to scroll past. The fold is a
 `<details>`, like the one on the CV, so every link stays in the HTML. Arrows are SVG icons and
