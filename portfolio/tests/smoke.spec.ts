@@ -115,6 +115,16 @@ test("the former /fun addresses redirect to /place", async ({ request }) => {
   }
 });
 
+test("the phone project list shows three per shelf and opens the rest", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  const cards = page.locator("#portfolio li h4:visible");
+  const before = await cards.count();
+  expect(before).toBeLessThanOrEqual(6);
+  await page.getByText(/^Show \d+ more projects$/).click();
+  expect(await cards.count()).toBeGreaterThan(before);
+});
+
 test("unknown paths and English-only pages in Norwegian are 404", async ({ request }) => {
   for (const path of ["/no-such-page/", "/no/brand/", "/xx/"]) {
     expect((await request.get(path)).status(), path).toBe(404);

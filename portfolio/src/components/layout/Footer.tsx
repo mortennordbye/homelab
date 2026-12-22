@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Fragment } from "react";
 import { site } from "@/content/site";
 import { FooterStamp } from "@/components/FooterStamp";
+import { ArrowUpRight } from "@/components/icons";
 import { localePath, type Dict, type Lang } from "@/lib/i18n";
 
 const buildSha = (process.env.NEXT_PUBLIC_BUILD_SHA ?? "dev").slice(0, 7);
@@ -135,7 +136,8 @@ export function Footer({ lang }: { lang: Lang }) {
                   rel="noopener noreferrer"
                   className="focus-ring text-fg-2 hover:text-fg"
                 >
-                  {s.label} <span aria-hidden>↗</span>
+                  {s.label}{" "}
+                  <ArrowUpRight size={14} className="inline-block align-baseline" />
                 </a>
               </li>
             ))}
