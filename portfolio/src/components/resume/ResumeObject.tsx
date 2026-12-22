@@ -4,7 +4,8 @@ import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { DEFAULT_FLAGS, type ToggleFlags } from "@/content/cv-variants";
 import { pdfFilename } from "@/lib/download-name";
-import { warmImages, warmOnIdle } from "@/lib/warm";
+import { warmImages } from "@/lib/warm";
+import { useSceneGate } from "@/components/scene/useSceneGate";
 import { site } from "@/content/site";
 import type { Dict, Lang } from "@/lib/i18n";
 import type { SheetSpec } from "./sheet-art";
@@ -27,7 +28,12 @@ export type SheetCounts = {
   certifications: number;
 };
 
-type Mode = "loading" | "skip" | "static" | "webgl";
+/* The sheet's own surfaces are drawn in a canvas, so only the chunk and the
+   poster need warming, the poster first for a slow link. */
+const warm = () => {
+  warmImages([POSTER]);
+  void import("./ResumeObjectScene");
+};
 
 const TOGGLES: ReadonlyArray<keyof ToggleFlags> = ["skills", "clientProjects", "homeLab", "photo"];
 
@@ -118,9 +124,7 @@ const TAKE_MS = 460;
 export function ResumeObject({ counts, lang = "en" }: { counts: SheetCounts; lang?: Lang }) {
   const t = text[lang];
   const hostRef = useRef<HTMLDivElement>(null);
-  const [mode, setMode] = useState<Mode>("loading");
-  const [near, setNear] = useState(false);
-  const [touched, setTouched] = useState(false);
+  const { mode, near } = useSceneGate(hostRef, warm);
 
   const [asResume, setAsResume] = useState(false);
   const [flags, setFlags] = useState<ToggleFlags>(DEFAULT_FLAGS);
@@ -135,52 +139,6 @@ export function ResumeObject({ counts, lang = "en" }: { counts: SheetCounts; lan
   // what the section shows.
   const [painted, setPainted] = useState(false);
   const onPainted = useCallback(() => setPainted(true), []);
-
-  // Same facade rules as the portfolio shelf: three.js is ~600 KB and this
-  // sits well below the fold, so it loads only on a wide viewport, only with
-  // full motion, only once the section is near, and only after a real input.
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- matchMedia is client-only; reading it during render would break hydration
-    if (window.matchMedia("(max-width: 1023px)").matches) return setMode("skip");
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return setMode("skip");
-    setMode("static");
-  }, []);
-
-  // Runs for every mode, not just "static": the manifest fetch hangs off
-  // `near` too, and on a phone the scene never mounts to set it. A screenful
-  // and a half of lead, so the scene build and the shader compile happen
-  // before the section is on screen rather than while it is.
-  useEffect(() => {
-    const el = hostRef.current;
-    if (!el || mode === "loading") return;
-    const io = new IntersectionObserver(([e]) => e.isIntersecting && setNear(true), {
-      rootMargin: "1200px",
-    });
-    io.observe(el);
-    return () => io.disconnect();
-  }, [mode]);
-
-  useEffect(() => {
-    if (mode !== "static" || touched) return;
-    const up = () => setTouched(true);
-    const evs = ["pointermove", "pointerdown", "keydown", "touchstart"] as const;
-    evs.forEach((e) => window.addEventListener(e, up, { once: true, passive: true }));
-    return () => evs.forEach((e) => window.removeEventListener(e, up));
-  }, [mode, touched]);
-
-  // The sheet's own surfaces are drawn in a canvas rather than downloaded, so
-  // the only things to warm are the chunk and the picture standing in for it —
-  // the picture first, because on a slow link it has to be in the cache before
-  // the section arrives.
-  useEffect(() => {
-    if (mode !== "static" || !touched || near) return;
-    return warmOnIdle(() => {
-      warmImages([POSTER]);
-      void import("./ResumeObjectScene");
-    });
-  }, [mode, touched, near]);
-
-  if (mode === "static" && near && touched) setMode("webgl");
 
   // The manifest is ~3 KB and the controls are visible from the start, so it
   // is fetched once the section is anywhere near rather than on a click.

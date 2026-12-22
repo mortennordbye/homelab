@@ -1,12 +1,13 @@
 "use client";
 
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useEffect, useMemo, useState } from "react";
 import * as THREE from "three";
 import { StudyEnvironment } from "@/components/materials/StudyEnvironment";
 import { useSurface, useSurfaceImages } from "@/components/materials/surface";
 import { OAK } from "@/components/materials/oak";
 import { FirstFrame } from "@/components/scene/FirstFrame";
+import { StudyLights } from "@/components/scene/StudyLights";
 import {
   coverStamp,
   foilMaterial,
@@ -585,51 +586,6 @@ function Shelf({
   );
 }
 
-function Lights() {
-  const rake = useRef<THREE.SpotLight>(null);
-  const target = useRef<THREE.Object3D>(null);
-  useEffect(() => {
-    if (rake.current && target.current) rake.current.target = target.current;
-  }, []);
-  return (
-    <>
-      <ambientLight color="#3b2d20" intensity={0.62} />
-      <directionalLight
-        color="#ffd49a"
-        intensity={3.5}
-        position={[-5.5, 5.5, 4.5]}
-        castShadow
-        shadow-mapSize-width={1024}
-        shadow-mapSize-height={1024}
-        shadow-camera-near={1}
-        shadow-camera-far={26}
-        shadow-camera-left={-8}
-        shadow-camera-right={8}
-        shadow-camera-top={8}
-        shadow-camera-bottom={-8}
-        shadow-bias={-0.0006}
-        shadow-radius={3}
-      />
-      <directionalLight color="#6f9c72" intensity={0.5} position={[5, -0.5, 2]} />
-      {/* A soft frontal fill, so the lower shelf is not a black hole. Not in
-          the hero rig: a bookcase has a whole second shelf in the key's
-          shadow, which a single object standing on a table does not. */}
-      <directionalLight color="#ffcf9e" intensity={0.75} position={[0.5, -1.6, 6]} />
-      <spotLight
-        ref={rake}
-        color="#ffca8a"
-        intensity={26}
-        distance={22}
-        angle={0.72}
-        penumbra={0.85}
-        decay={1.6}
-        position={[-4.5, 2.2, 5.5]}
-      />
-      <object3D ref={target} position={[1.2, SHELF_TOP, 0.5]} />
-    </>
-  );
-}
-
 export default function WorkShelfScene({
   onReady,
   ...props
@@ -656,7 +612,10 @@ export default function WorkShelfScene({
     >
       <Suspense fallback={null}>
         <StudyEnvironment scale={40} />
-        <Lights />
+        <StudyLights surfaceY={SHELF_TOP} ambientColor="#3b2d20" ambient={0.62} keyLight={3.5}>
+          {/* A soft frontal fill: the lower shelf stands in the window's shadow. */}
+          <directionalLight color="#ffcf9e" intensity={0.75} position={[0.5, -1.6, 6]} />
+        </StudyLights>
         <Shelf {...props} />
         <FirstFrame onReady={onReady} />
       </Suspense>

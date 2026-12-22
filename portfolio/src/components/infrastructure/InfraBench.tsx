@@ -5,7 +5,8 @@ import Link from "next/link";
 import { ArrowUpRight } from "@/components/icons";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { cn } from "@/lib/cn";
-import { warmImages, warmOnIdle } from "@/lib/warm";
+import { warmImages } from "@/lib/warm";
+import { useSceneGate } from "@/components/scene/useSceneGate";
 import { statusSnapshot } from "@/content/infrastructure";
 import { ALL_DEVICES, HOSTS, deviceById, type Device, type NodeState } from "@/content/hardware";
 import { localDevice } from "@/content/no/hardware";
@@ -23,7 +24,10 @@ const SURFACES = [
   "/textures/shelf/black_oak_veneer_arm.webp",
 ];
 
-type Mode = "loading" | "skip" | "static" | "webgl";
+const warm = () => {
+  void import("./BenchScene");
+  warmImages(SURFACES);
+};
 
 const text: Dict<{
   notLive: string;
@@ -87,9 +91,7 @@ function localById(id: string | null, lang: Lang): Device | undefined {
 export function InfraBench({ lang = "en" }: { lang?: Lang }) {
   const t = text[lang];
   const hostRef = useRef<HTMLDivElement>(null);
-  const [mode, setMode] = useState<Mode>("loading");
-  const [near, setNear] = useState(false);
-  const [touched, setTouched] = useState(false);
+  const { mode } = useSceneGate(hostRef, warm);
   const [selected, setSelected] = useState<string | null>(null);
   const [status, setStatus] = useState<ClusterStatus | null>(null);
   // Staleness is settled when the payload lands rather than during render:
@@ -100,41 +102,6 @@ export function InfraBench({ lang = "en" }: { lang?: Lang }) {
   // what the section shows, and on a phone it stays for good.
   const [painted, setPainted] = useState(false);
   const onPainted = useCallback(() => setPainted(true), []);
-
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- matchMedia is client-only; reading it during render would break hydration
-    if (window.matchMedia("(max-width: 1023px)").matches) return setMode("skip");
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return setMode("skip");
-    setMode("static");
-  }, []);
-
-  useEffect(() => {
-    const el = hostRef.current;
-    if (!el || mode !== "static") return;
-    const io = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) {
-          setNear(true);
-          io.disconnect();
-        }
-      },
-      { rootMargin: "1200px" },
-    );
-    io.observe(el);
-    return () => io.disconnect();
-  }, [mode]);
-
-  // Near the viewport is necessary but not sufficient: a real input has to
-  // happen too, so headless runs never pull the scene in. The margin above is
-  // a screenful and a half: with the chunk and the veneer already warm, that
-  // lead is what the scene build and the shader compile get to hide in.
-  useEffect(() => {
-    if (mode !== "static" || touched) return;
-    const wake = () => setTouched(true);
-    const events = ["pointermove", "pointerdown", "keydown", "touchstart"] as const;
-    events.forEach((e) => window.addEventListener(e, wake, { once: true, passive: true }));
-    return () => events.forEach((e) => window.removeEventListener(e, wake));
-  }, [mode, touched]);
 
   useEffect(() => {
     if (mode === "skip") return;
@@ -170,22 +137,6 @@ export function InfraBench({ lang = "en" }: { lang?: Lang }) {
   );
 
   const device = localById(selected, lang);
-  const showScene = mode === "webgl" || (mode === "static" && near && touched);
-
-  if (showScene && mode === "static") setMode("webgl");
-
-  // The cabinet sits near the bottom of the page, so there is usually plenty of
-  // idle time before anyone reaches it. Spend it on the chunk and the veneer
-  // rather than waiting for the section to come into range and downloading
-  // then.
-  useEffect(() => {
-    if (mode !== "static" || !touched || near) return;
-    return warmOnIdle(() => {
-      void import("./BenchScene");
-      warmImages(SURFACES);
-    });
-  }, [mode, touched, near]);
-
   return (
     <div ref={hostRef}>
       {/* The canvas carries no text for a screen reader and no keyboard path
