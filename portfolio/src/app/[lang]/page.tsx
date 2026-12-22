@@ -6,6 +6,7 @@ import { InfrastructureSection } from "@/components/sections/InfrastructureSecti
 import { ServicesGrid } from "@/components/sections/ServicesGrid";
 import { LatestWriting } from "@/components/sections/LatestWriting";
 import { CtaContact } from "@/components/sections/CtaContact";
+import { openGraph } from "@/lib/open-graph";
 import { getAllWork } from "@/lib/work";
 import { formatPostDate, getAllPosts } from "@/lib/posts";
 import type { Metadata } from "next";
@@ -27,11 +28,11 @@ export async function generateMetadata({ params }: LangParams): Promise<Metadata
       // The Markdown copy is English.
       ...(lang === "en" ? { types: { "text/markdown": "/index.md" } } : {}),
     },
-    openGraph: {
+    openGraph: openGraph(lang, {
       url: home(lang),
       title: title(lang),
       description: (lang === "no" ? siteNo : site).description,
-    },
+    }),
   };
 }
 

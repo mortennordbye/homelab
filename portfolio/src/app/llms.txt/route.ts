@@ -1,4 +1,5 @@
 import { site } from "@/content/site";
+import { formatPostDate, getAllPosts } from "@/lib/posts";
 import { getAllWork } from "@/lib/work";
 import { certs } from "@/content/resume";
 import { pageMeta } from "@/content/pages";
@@ -29,6 +30,12 @@ ${work
     (w) =>
       `- [${w.title}](${site.url}/work/${w.slug}.md): ${w.summary} Client: ${w.client}. Period: ${w.period}. Stack: ${w.stack.join(", ")}.`,
   )
+  .join("\n")}
+
+## Blog
+
+${getAllPosts()
+  .map((p) => `- [${p.title}](${site.url}/blog/${p.slug}.md): ${p.description} Published: ${formatPostDate(p.date)}.`)
   .join("\n")}
 
 ## Site

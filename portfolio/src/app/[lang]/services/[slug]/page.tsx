@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
+import { openGraph } from "@/lib/open-graph";
 import { pageTitle } from "@/lib/page-title";
 import { Section } from "@/components/primitives/Section";
 import { Button } from "@/components/primitives/Button";
@@ -82,7 +83,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
       canonical: url,
       languages: { en: path, nb: localePath("no", path), "x-default": path },
     },
-    openGraph: { url, title: s.seoTitle, description: describe(s.blurb, lang) },
+    openGraph: openGraph(lang, { url, title: s.seoTitle, description: describe(s.blurb, lang) }),
   };
 }
 

@@ -64,6 +64,7 @@ const nextConfig: NextConfig = {
       { source: "/index.md", destination: "/md/index" },
       { source: "/:page(infrastructure|api|place|brand).md", destination: "/md/:page" },
       { source: "/work/:slug.md", destination: "/md/work/:slug" },
+      { source: "/blog/:slug.md", destination: "/md/blog/:slug" },
     ];
   },
   // www -> apex.

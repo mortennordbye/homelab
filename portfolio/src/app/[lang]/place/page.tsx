@@ -10,6 +10,7 @@
 
 import type { Metadata } from "next";
 import { pageMeta } from "@/content/pages";
+import { openGraph } from "@/lib/open-graph";
 import { getAllWork } from "@/lib/work";
 import * as enResume from "@/content/resume";
 import * as noResume from "@/content/no/resume";
@@ -84,11 +85,11 @@ export async function generateMetadata({ params }: LangParams): Promise<Metadata
       // The Markdown copy is English.
       ...(lang === "en" ? { types: { "text/markdown": "/place.md" } } : {}),
     },
-    openGraph: {
+    openGraph: openGraph(lang, {
       url: path(lang),
       title: t.title,
       description: t.ogDescription,
-    },
+    }),
   };
 }
 

@@ -1363,7 +1363,7 @@ function bookCard(b: ShelfBook, lang: Lang): InfoCard {
     rows: [],
     body: b.summary,
     tags: b.stack,
-    href: localePath(lang, `/work/${b.slug}`),
+    href: localePath(lang, `/work/${b.slug}/`),
   };
 }
 

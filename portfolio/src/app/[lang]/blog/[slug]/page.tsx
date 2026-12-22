@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { openGraph } from "@/lib/open-graph";
 import { pageTitle } from "@/lib/page-title";
 import { Fragment } from "react";
 import { notFound } from "next/navigation";
@@ -129,8 +130,10 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
     alternates: {
       canonical: url,
       languages: { en: path, nb: localePath("no", path), "x-default": path },
+      // The Markdown copy is English.
+      ...(lang === "en" ? { types: { "text/markdown": `/blog/${p.slug}.md` } } : {}),
     },
-    openGraph: {
+    openGraph: openGraph(lang, {
       type: "article",
       url,
       title: p.title,
@@ -138,7 +141,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
       publishedTime: p.date,
       tags: p.tags,
       images: [{ url: p.cover, width: 1200, height: 630 }],
-    },
+    }),
   };
 }
 

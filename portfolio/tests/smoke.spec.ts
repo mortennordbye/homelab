@@ -172,6 +172,32 @@ test("/api/v1/infra serves the snapshot", async ({ request }) => {
   });
 });
 
+test("every page has a preview image that loads", async ({ page, request }) => {
+  for (const path of ["/", "/no/", "/place/", "/blog/", "/services/platform-engineering/", "/work/k8s-homelab/", "/blog/headroom/"]) {
+    await page.goto(path);
+    const image = await page.locator('meta[property="og:image"]').first().getAttribute("content");
+    expect((await request.get(new URL(image!).pathname)).headers()["content-type"], path).toContain("image/");
+    await expect(page.locator('meta[property="og:locale"]'), path).toHaveCount(1);
+  }
+});
+
+test("internal page links use the canonical trailing slash", async ({ page }) => {
+  for (const path of ["/", "/no/"]) {
+    await page.goto(path);
+    const links = await page.locator('a[href^="/"]').evaluateAll((as) => as.map((a) => a.getAttribute("href")!.split("#")[0]));
+    expect(links.filter((l) => !l.endsWith("/") && !/\.\w+$/.test(l)), path).toEqual([]);
+  }
+});
+
+test("the Markdown copy of a post is plain Markdown", async ({ request }) => {
+  const listed = (await (await request.get("/llms.txt")).text()).match(/\/blog\/[\w-]+\.md/g) ?? [];
+  expect(listed.length).toBeGreaterThan(5);
+  for (const path of listed) {
+    const prose = (await (await request.get(path)).text()).replace(/^```[\s\S]*?^```/gm, "");
+    expect(prose.match(/<\/?[A-Z][A-Za-z]+[^>]*>/g), path).toBeNull();
+  }
+});
+
 test("every nordbye.it link in /llms.txt resolves", async ({ request }) => {
   const res = await request.get("/llms.txt");
   expect(res.status()).toBe(200);

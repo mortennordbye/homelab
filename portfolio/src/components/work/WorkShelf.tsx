@@ -62,7 +62,7 @@ const STUCK_MS = 8000;
  *   for a real user input before loading the scene, so three.js stays out of
  *   the initial measurement window entirely.
  */
-const workHref = (lang: Lang, slug: string) => localePath(lang, `/work/${slug}`);
+const workHref = (lang: Lang, slug: string) => localePath(lang, `/work/${slug}/`);
 
 const text: Dict<{ homelab: string; client: string; opening: string; open: string; pick: string; hint: string }> = {
   en: {

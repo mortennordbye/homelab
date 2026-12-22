@@ -38,27 +38,27 @@ const source = (
 const COLOPHON: Dict<Row[]> = {
   en: [
     { label: "set in", value: "Source Serif 4 · Fragment Mono" },
-    { label: "designed to", value: rowLink("/brand", "the brand spec") },
+    { label: "designed to", value: rowLink("/brand/", "the brand spec") },
     { label: "built with", value: "Next.js · React · Tailwind · TypeScript" },
     { label: "runs as", value: "distroless Node · non-root · read-only root" },
-    { label: "runs on", value: rowLink("/infrastructure", "a six-node Talos cluster in Oslo") },
+    { label: "runs on", value: rowLink("/infrastructure/", "a six-node Talos cluster in Oslo") },
     { label: "delivered by", value: "GitHub Actions → GHCR → Kargo → ArgoCD" },
     { label: "source", value: source },
-    { label: "readable as", value: rowLink("/api", "JSON over the public API") },
+    { label: "readable as", value: rowLink("/api/", "JSON over the public API") },
     { label: "askable as", value: rowLink("/api/#mcp", "an MCP server") },
   ],
   no: [
     { label: "satt med", value: "Source Serif 4 · Fragment Mono" },
-    { label: "designet etter", value: rowLink("/brand", "designspesifikasjonen") },
+    { label: "designet etter", value: rowLink("/brand/", "designspesifikasjonen") },
     { label: "bygget med", value: "Next.js · React · Tailwind · TypeScript" },
     { label: "kjører som", value: "distroless Node · ikke root · skrivebeskyttet rotfilsystem" },
     {
       label: "kjører på",
-      value: rowLink(localePath("no", "/infrastructure"), "et Talos-cluster med seks noder i Oslo"),
+      value: rowLink(localePath("no", "/infrastructure/"), "et Talos-cluster med seks noder i Oslo"),
     },
     { label: "levert av", value: "GitHub Actions → GHCR → Kargo → Argo CD" },
     { label: "kildekode", value: source },
-    { label: "kan leses som", value: rowLink("/api", "JSON fra det åpne API-et") },
+    { label: "kan leses som", value: rowLink("/api/", "JSON fra det åpne API-et") },
     { label: "kan spørres som", value: rowLink("/api/#mcp", "en MCP-server") },
   ],
 };
@@ -107,7 +107,7 @@ export function Footer({ lang }: { lang: Lang }) {
           </h2>
           <p className="mt-4 max-w-md text-fg-2">
             {t.note}{" "}
-            <Link href={localePath(lang, "/place")} className={linkClass}>
+            <Link href={localePath(lang, "/place/")} className={linkClass}>
               {t.room}
             </Link>
             .

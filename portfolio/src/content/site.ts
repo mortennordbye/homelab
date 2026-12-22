@@ -66,7 +66,7 @@ export const site = {
     { label: "Work", href: "/#portfolio" },
     { label: "Infrastructure", href: "/#infrastructure" },
     { label: "Blog", href: "/blog/" },
-    { label: "My place", href: "/place" },
+    { label: "My place", href: "/place/" },
     { label: "Contact", href: "/#contact" },
   ] as readonly { href: string; label: string }[],
 } as const;

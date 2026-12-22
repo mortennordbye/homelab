@@ -7,6 +7,7 @@ import { interests } from "@/content/interests";
 import { deployPath, platform, requestPath } from "@/content/infrastructure";
 import { apiIntro, endpoints, mcp } from "@/content/api";
 import * as brand from "@/content/brand";
+import { formatPostDate, getAllPosts, topicTags, type Post } from "@/lib/posts";
 import { getAllWork, type WorkMeta } from "@/lib/work";
 
 /**
@@ -110,6 +111,45 @@ function workMarkdown(w: WorkMeta): string {
 ${list(w.outcomes)}
 
 ${w.body.trim()}
+`;
+}
+
+const attr = (tag: string, name: string) => tag.match(new RegExp(`\\b${name}="([^"]*)"`))?.[1];
+const absolute = (url: string) => (url.startsWith("/") ? `${site.url}${url}` : url);
+
+/** The blog's MDX components as plain Markdown. Code fences are left as they are. */
+function plainMdx(body: string): string {
+  return body
+    .split(/^(```[\s\S]*?^```[^\S\n]*$)/m)
+    .map((part, i) =>
+      i % 2
+        ? part
+        : part
+            .replace(/<div className="post-badges">.*<\/div>/g, "")
+            .replace(/<(?:Img|Figure)\b[^>]*>/g, (tag) => `![${attr(tag, "alt") ?? ""}](${absolute(attr(tag, "src") ?? "")})`)
+            .replace(/<GitHubRepo\b[^>]*>/g, (tag) => `https://github.com/${attr(tag, "repo")}`)
+            .replace(/<TimelineItem\b[^>]*>/g, (tag) => {
+              const detail = [attr(tag, "subheader"), attr(tag, "badge")].filter(Boolean).join(", ");
+              return `\n${attr(tag, "header")}${detail ? ` (${detail})` : ""}:`;
+            })
+            .replace(/<\/?(?:Gallery|Note|Timeline|TimelineItem)\b[^>]*>/g, "")
+            .replace(/\]\(\//g, `](${site.url}/`),
+    )
+    .join("")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+}
+
+function postMarkdown(p: Post): string {
+  return `# ${p.title}
+
+> ${p.description}
+
+- Author: ${site.firstName} ${site.lastName}, ${site.role}
+- Published: ${formatPostDate(p.date)}
+- Topics: ${topicTags(p.tags).join(", ")}
+
+${plainMdx(p.body)}
 `;
 }
 
@@ -315,6 +355,9 @@ export function getMarkdownPages(): MarkdownPage[] {
     page(["index"], "/", "/index.md", `${site.firstName} ${site.lastName}`, homeMarkdown),
     ...getAllWork().map((w) =>
       page(["work", w.slug], `/work/${w.slug}/`, `/work/${w.slug}.md`, w.title, () => workMarkdown(w)),
+    ),
+    ...getAllPosts().map((p) =>
+      page(["blog", p.slug], `/blog/${p.slug}/`, `/blog/${p.slug}.md`, p.title, () => postMarkdown(p)),
     ),
     page(["infrastructure"], "/infrastructure/", "/infrastructure.md", pageMeta.infrastructure.title, infrastructureMarkdown),
     page(["api"], "/api/", "/api.md", pageMeta.api.title, apiMarkdown),

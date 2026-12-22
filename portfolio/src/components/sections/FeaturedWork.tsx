@@ -49,7 +49,7 @@ function entries(items: WorkMeta[], lang: Lang, from = 0) {
   return items.map((w, i) => (
     <Reveal key={w.slug} delay={i * 0.06} as="li">
       <Link
-        href={localePath(lang, `/work/${w.slug}`)}
+        href={localePath(lang, `/work/${w.slug}/`)}
         className="focus-ring group flex flex-col gap-5 py-8 md:flex-row md:items-center md:gap-8"
       >
         <span className="font-mono text-xs text-fg-3 md:w-8 md:shrink-0">
