@@ -675,7 +675,8 @@ cover, tags, an author box, share links and previous and next. The study is
 **2026-12-22.** The room is called "My place" ("Hjemme hos meg") and its address is `/place/`.
 The old name said "fun" and the menu said "Room", but the scene is a whole flat and it changes
 when the owner moves. The name must not name a type of building. "Home" was rejected because it
-reads as the front page. `/fun/` redirects.
+reads as the front page. `/fun/` redirects. The Norwegian menu says "Hjemme", because the full
+name wraps in the header at 1024 px.
 
 **2026-12-21.** The nav has two groups. About, Resume, Work and Infrastructure scroll
 the front page and come first. A short rule follows, then Blog and Room, which open
