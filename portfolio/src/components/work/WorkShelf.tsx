@@ -5,7 +5,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { WorkMeta } from "@/lib/work";
-import { warmImages, warmOnIdle } from "@/lib/warm";
+import { warmImages } from "@/lib/warm";
+import { useSceneGate } from "@/components/scene/useSceneGate";
 import type { Volume } from "./shelf-art";
 import { localePath, type Dict, type Lang } from "@/lib/i18n";
 
@@ -27,7 +28,13 @@ const SURFACES = [
   "/textures/shelf/book_pattern_nor.webp",
 ];
 
-type Mode = "loading" | "skip" | "static" | "webgl";
+/* The poster first: it is 70 KB against the scene's 600, and on a slow link it
+   has to be in the cache before the section arrives. */
+const warm = () => {
+  warmImages([POSTER]);
+  void import("./WorkShelfScene");
+  warmImages(SURFACES);
+};
 
 /* Push the route part-way through the dive rather than after it. The App
    Router keeps this page mounted until the new one is ready, so the animation
@@ -66,9 +73,7 @@ export function WorkShelf({ items, lang }: { items: WorkMeta[]; lang: Lang }) {
   const t = text[lang];
   const router = useRouter();
   const hostRef = useRef<HTMLDivElement>(null);
-  const [mode, setMode] = useState<Mode>("loading");
-  const [near, setNear] = useState(false);
-  const [touched, setTouched] = useState(false);
+  const { mode } = useSceneGate(hostRef, warm);
   const [selected, setSelected] = useState<string | null>(
     () => (items.find((w) => w.kind !== "homelab") ?? items[0])?.slug ?? null,
   );
@@ -77,59 +82,6 @@ export function WorkShelf({ items, lang }: { items: WorkMeta[]; lang: Lang }) {
   // what the section shows.
   const [painted, setPainted] = useState(false);
   const onPainted = useCallback(() => setPainted(true), []);
-
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- matchMedia is client-only; reading it during render would break hydration
-    if (window.matchMedia("(max-width: 1023px)").matches) return setMode("skip");
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return setMode("skip");
-    setMode("static");
-  }, []);
-
-  // Near the viewport is necessary but not sufficient: a real input has to
-  // happen too, so headless runs never pull the scene in. A screenful and a
-  // half of lead, because the chunk and the surfaces are warm by this point
-  // and the remaining cost is building the scene and compiling its shaders —
-  // work that should happen before the section is on screen, not after.
-  useEffect(() => {
-    const el = hostRef.current;
-    if (!el || mode !== "static") return;
-    const io = new IntersectionObserver(
-      ([e]) => {
-        if (e.isIntersecting) setNear(true);
-      },
-      { rootMargin: "1200px" },
-    );
-    io.observe(el);
-    return () => io.disconnect();
-  }, [mode]);
-
-  // Listen from the moment the facade mounts rather than waiting for `near`.
-  // Gating the listener on visibility loses the upgrade entirely when the
-  // pointer happens to be still by the time the section scrolls into view.
-  useEffect(() => {
-    if (mode !== "static" || touched) return;
-    const up = () => setTouched(true);
-    const evs = ["pointermove", "pointerdown", "keydown", "touchstart"] as const;
-    evs.forEach((e) => window.addEventListener(e, up, { once: true, passive: true }));
-    return () => evs.forEach((e) => window.removeEventListener(e, up));
-  }, [mode, touched]);
-
-  // Fetch the chunk and the textures while the visitor is still reading the
-  // sections above this one, so the shelf is built from cache the moment it
-  // comes into range instead of downloading 400 KB of surface at that point.
-  useEffect(() => {
-    if (mode !== "static" || !touched || near) return;
-    return warmOnIdle(() => {
-      // The poster first: it is 70 KB against the scene's 600, and on a slow
-      // link it has to be in the cache before the section arrives or the
-      // visitor waits on the picture as well as on the render.
-      warmImages([POSTER]);
-      void import("./WorkShelfScene");
-      warmImages(SURFACES);
-    });
-  }, [mode, touched, near]);
-
-  if (mode === "static" && near && touched) setMode("webgl");
 
   useEffect(() => {
     if (!selected) return;

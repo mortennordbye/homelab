@@ -5,6 +5,7 @@ import { Suspense, useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { StudyEnvironment } from "@/components/materials/StudyEnvironment";
 import { FirstFrame } from "@/components/scene/FirstFrame";
+import { StudyLights } from "@/components/scene/StudyLights";
 import { makeOak } from "@/components/materials/oak";
 import { makeSheetTexture, type SheetSpec } from "./sheet-art";
 
@@ -17,49 +18,6 @@ import { makeSheetTexture, type SheetSpec } from "./sheet-art";
 
 const CAM_Z = 4.15;
 const FOV = 32;
-
-function Lights() {
-  const rakeTarget = useRef<THREE.Object3D>(null);
-  const rake = useRef<THREE.SpotLight>(null);
-
-  useEffect(() => {
-    if (rake.current && rakeTarget.current) rake.current.target = rakeTarget.current;
-  }, []);
-
-  return (
-    <>
-      <ambientLight color="#31251a" intensity={0.42} />
-      <directionalLight
-        color="#ffd49a"
-        intensity={3}
-        position={[-5.5, 5.5, 4.5]}
-        castShadow
-        shadow-mapSize-width={1024}
-        shadow-mapSize-height={1024}
-        shadow-camera-near={1}
-        shadow-camera-far={26}
-        shadow-camera-left={-8}
-        shadow-camera-right={8}
-        shadow-camera-top={8}
-        shadow-camera-bottom={-8}
-        shadow-bias={-0.0006}
-        shadow-radius={3}
-      />
-      <directionalLight color="#6f9c72" intensity={0.5} position={[5, -0.5, 2]} />
-      <spotLight
-        ref={rake}
-        color="#ffca8a"
-        intensity={26}
-        distance={22}
-        angle={0.72}
-        penumbra={0.85}
-        decay={1.6}
-        position={[-4.5, 2.2, 5.5]}
-      />
-      <object3D ref={rakeTarget} position={[1.2, -1.9, 0.5]} />
-    </>
-  );
-}
 
 /** Points the camera at the sheet rather than at the origin, so the clip sits
  *  in the upper third and the desk falls away below it. */
@@ -242,7 +200,7 @@ export default function ResumeObjectScene({
     >
       <Suspense fallback={null}>
         <StudyEnvironment scale={60} />
-        <Lights />
+        <StudyLights surfaceY={-1.9} />
         <Framing />
         <Desk />
         <Sheet spec={spec} taking={taking} onTake={onTake} />

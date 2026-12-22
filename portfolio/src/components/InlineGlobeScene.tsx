@@ -5,6 +5,7 @@ import { Suspense, useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { makeOak } from "@/components/materials/oak";
 import { FirstFrame } from "@/components/scene/FirstFrame";
+import { StudyLights } from "@/components/scene/StudyLights";
 
 // Silence the noisy "THREE.Clock has been deprecated" warning emitted from
 // inside @react-three/fiber. The library still uses Clock internally; the
@@ -405,55 +406,6 @@ function Globe({
   );
 }
 
-function Lights() {
-  const key = useRef<THREE.DirectionalLight>(null);
-  const rakeTarget = useRef<THREE.Object3D>(null);
-  const rake = useRef<THREE.SpotLight>(null);
-
-  useEffect(() => {
-    if (rake.current && rakeTarget.current) rake.current.target = rakeTarget.current;
-  }, []);
-
-  return (
-    <>
-      <ambientLight color="#31251a" intensity={0.42} />
-      {/* One window at the upper left. Everything the copy sits on stays in
-          shadow, which is what gives the frame its weight. */}
-      <directionalLight
-        ref={key}
-        color="#ffd49a"
-        intensity={3}
-        position={[-5.5, 5.5, 4.5]}
-        castShadow
-        shadow-mapSize-width={1024}
-        shadow-mapSize-height={1024}
-        shadow-camera-near={1}
-        shadow-camera-far={26}
-        shadow-camera-left={-8}
-        shadow-camera-right={8}
-        shadow-camera-top={8}
-        shadow-camera-bottom={-8}
-        shadow-bias={-0.0006}
-        shadow-radius={3}
-      />
-      {/* A dim moss bounce off the right, so the dark side is not dead. */}
-      <directionalLight color="#6f9c72" intensity={0.5} position={[5, -0.5, 2]} />
-      {/* Rakes across the tabletop so the wood reads without lifting the wall. */}
-      <spotLight
-        ref={rake}
-        color="#ffca8a"
-        intensity={26}
-        distance={22}
-        angle={0.72}
-        penumbra={0.85}
-        decay={1.6}
-        position={[-4.5, 2.2, 5.5]}
-      />
-      <object3D ref={rakeTarget} position={[1.2, TABLE_Y, 0.5]} />
-    </>
-  );
-}
-
 export default function InlineGlobeScene({
   overlayRef,
   keyRef,
@@ -476,7 +428,7 @@ export default function InlineGlobeScene({
       style={{ width: "100%", height: "100%" }}
     >
       <Suspense fallback={null}>
-        <Lights />
+        <StudyLights surfaceY={TABLE_Y} />
         <Globe overlayRef={overlayRef} keyRef={keyRef} />
         <FirstFrame onReady={onReady} />
       </Suspense>
