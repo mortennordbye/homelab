@@ -6,7 +6,7 @@ export const siteNo = {
     "Senior Platform Engineer og Azure- og Kubernetes-konsulent i Oslo. Landing zones, AKS med GitOps og plattformarbeidet som holder produksjonsmiljøer i gang.",
   hero: {
     rotating: ["Platform Engineer", "Cloud Engineer"],
-    sub: "Jeg bygger og drifter Azure-plattformer for kunder. Det omfatter nettverk, AKS med GitOps, overvåking og resten av det som skal til for at et cluster kjører stabilt. Jeg tar gjerne nye oppdrag.",
+    sub: "Jeg jobber som Azure- og Kubernetes-konsulent i Oslo, gjennom Nimtech. Jeg bygger og drifter plattformer for kunder innen blant annet helse, luftfart og transport. Det omfatter nettverk, AKS med GitOps, overvåking og resten av det som skal til for at et cluster kjører stabilt. Jeg tar gjerne nye oppdrag.",
   },
   headerCta: { label: "Kontakt", href: "/#contact" },
   nav: [

@@ -5,7 +5,7 @@ kind: "professional"
 client: "Confidential enterprise customer"
 role: "Engineer"
 period: "2026"
-summary: "Traced a recurring production failure in a .NET application down to thread-pool starvation under sync-heavy workloads, by rebuilding the customer's components into a replication harness and identifying the saturation pattern."
+summary: "A .NET application on AKS kept failing under load spikes for three months. The cause was thread-pool starvation. Too many synchronous calls filled the thread pool, so health probes failed and containers restarted. I reproduced the failure outside production. A runtime setting and an async rewrite fixed it."
 stack:
   - ".NET"
   - "AKS"
