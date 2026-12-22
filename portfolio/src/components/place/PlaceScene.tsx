@@ -1326,10 +1326,13 @@ function Scene({
           so it genuinely rebinds). Cards are unaffected either way — they
           render outside the lock target — but they go through the same gate
           so a future zoomed surface cannot reintroduce this. */}
-      <PointerLockControls
-        ref={controlsRef}
-        selector={paused ? "#place-lock-inert" : "#place-lock-target"}
-      />
+      {/* Never on touch: iOS has no exitPointerLock, so unlock() throws there. */}
+      {!coarse && (
+        <PointerLockControls
+          ref={controlsRef}
+          selector={paused ? "#place-lock-inert" : "#place-lock-target"}
+        />
+      )}
     </>
   );
 }
@@ -1880,7 +1883,7 @@ export default function PlaceScene({
         <div className="flex items-center gap-2.5">
           <span className="h-[3px] w-[3px] rounded-full" style={{ background: feedTone }} />
           <span style={{ color: feedTone, textShadow: "0 0 8px rgba(0,0,0,0.95)" }}>{feedLabel}</span>
-          <span className="text-fg-3" style={{ textShadow: "0 0 8px rgba(0,0,0,0.95)" }}>
+          <span className="text-fg-3 max-sm:hidden" style={{ textShadow: "0 0 8px rgba(0,0,0,0.95)" }}>
             · genesis · oslo
           </span>
         </div>
@@ -1890,9 +1893,19 @@ export default function PlaceScene({
           other people's work with no credit is not something to be casual
           about. */}
       {/* Narrow and wrapped, so it never runs into the centred hint on a laptop screen. */}
-      <p className="pointer-events-none absolute bottom-6 right-6 z-20 max-w-[14rem] text-right font-mono text-[10px] text-snow/25">
-        {t.credits}
-      </p>
+      <div className="pointer-events-none absolute bottom-6 right-6 z-20 flex max-w-[14rem] flex-col gap-3 text-right font-mono text-[10px] max-sm:max-w-[46vw]">
+        {/* The touch controls in words. In one column with the credits, so the two never overlap. */}
+        {coarse && phase === "exploring" && !paused && !seated && (
+          <p className="leading-relaxed text-fg-3" style={{ textShadow: "0 0 8px rgba(0,0,0,0.95)" }}>
+            {t.touchDrag}
+            <br />
+            {t.touchMarkers}
+            <br />
+            {t.touchTap}
+          </p>
+        )}
+        <p className="text-snow/25">{t.credits}</p>
+      </div>
 
       {/* exit */}
       <Link
@@ -1997,29 +2010,13 @@ export default function PlaceScene({
         </div>
       )}
 
-      {/* Touch walk stick, and the one line that explains the controls it does
-          not cover. Both drop away while a card or the terminal has focus —
-          the stick would sit on top of the panel, and the hint is answered. */}
+      {/* Touch walk stick. It drops away while a card or the terminal has focus,
+          where it would sit on top of the panel. */}
       {/* The stick goes while seated too: the chair switches walking off, and a
           joystick that visibly does nothing reads as the room having broken
-          rather than as the chair holding you. Look-drag survives, which is
-          what the remaining hint says. */}
+          rather than as the chair holding you. */}
       {coarse && phase === "exploring" && !paused && !seated && (
-        <>
-          <TouchStick move={touchMove} />
-          <div className="pointer-events-none absolute bottom-12 right-8 z-30 max-w-[46vw]">
-            <p
-              className="text-right font-mono text-[10px] leading-relaxed text-fg-3"
-              style={{ textShadow: "0 0 8px rgba(0,0,0,0.95)" }}
-            >
-              {t.touchDrag}
-              <br />
-              {t.touchMarkers}
-              <br />
-              {t.touchTap}
-            </p>
-          </div>
-        </>
+        <TouchStick move={touchMove} />
       )}
     </div>
   );

@@ -113,7 +113,7 @@ export function InteractPrompt({
         detail={prompt.detail}
         action={
           <>
-            {touch ? t.tapTo : <Kbd>E</Kbd>}
+            {touch ? `${t.tapTo} ` : <Kbd>E</Kbd>}
             {prompt.verb}
           </>
         }
@@ -312,7 +312,7 @@ export function SeatedHint({ caption, touch = false }: { caption: string; touch?
         caption={caption}
         action={
           <>
-            {touch ? t.tapTo : <Kbd>E</Kbd>}
+            {touch ? `${t.tapTo} ` : <Kbd>E</Kbd>}
             {t.standUp}
           </>
         }
