@@ -18,7 +18,7 @@ import { NO_MERGE } from "./StaticMerge";
  * This is the physical form of the resume object's toggles: the same four flags over
  * the same sixteen pre-built PDFs, resolved through the same manifest. Its
  * controls are a screen on the lid: E zooms the view onto it (`ScreenFocus` in
- * FunRoom), the sections are toggled there, and printing zooms back out so the
+ * PlaceScene), the sections are toggled there, and printing zooms back out so the
  * sheet is seen feeding out as the matching PDF downloads.
  */
 
@@ -94,7 +94,7 @@ const SCREEN_TILT = -0.9;
 
 /**
  * Where the zoom looks from: the screen's face, local +z out of it. One
- * printer in the flat, so one shared object FunRoom's focus reads.
+ * printer in the flat, so one shared object PlaceScene's focus reads.
  */
 export const PRINTER_SCREEN = new THREE.Object3D();
 
@@ -218,7 +218,7 @@ export function Printer({
     if (!paper.current) return;
     const target = out ? 1 : 0;
     /* Settled: nothing to move, and nothing to redraw. The shadow map is off
-       auto (see Lighting in FunRoom), so a caster that moves has to ask. */
+       auto (see Lighting in PlaceScene), so a caster that moves has to ask. */
     if (Math.abs(target - feed.current) < 0.0005) return;
     // eslint-disable-next-line react-hooks/immutability -- see the useFrame above
     gl.shadowMap.needsUpdate = true;

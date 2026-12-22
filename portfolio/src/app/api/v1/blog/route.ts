@@ -5,7 +5,7 @@ import { getAllPosts } from "@/lib/posts";
 // The posts in src/content/blog. Static: refreshed on each deploy.
 export const dynamic = "force-static";
 
-// Six rather than five: the board in /fun lays them out three across, and five
+// Six rather than five: the board in /place lays them out three across, and five
 // leaves a hole in the grid.
 const LIMIT = 6;
 

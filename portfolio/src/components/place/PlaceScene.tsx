@@ -25,7 +25,7 @@ import {
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { RoomLoading, type LoadStage } from "@/components/fun/RoomLoading";
+import { RoomLoading, type LoadStage } from "@/components/place/RoomLoading";
 import { RoomIntro } from "./RoomIntro";
 import * as THREE from "three";
 import type { PointerLockControls as PointerLockControlsImpl } from "three-stdlib";
@@ -1317,7 +1317,7 @@ function Scene({
           has focus, and that is load-bearing rather than cosmetic. drei binds
           a click -> lock() handler to every element matching `selector`, and
           it does that regardless of `enabled`. The terminal's `Html` portals
-          into the canvas wrapper, so it lives *inside* #fun-lock-target: the
+          into the canvas wrapper, so it lives *inside* #place-lock-target: the
           very click that focuses the shell input bubbles up and re-locks the
           pointer. Esc is then eaten by the browser to release that lock and
           never reaches the handler below, which left the visitor stuck at the
@@ -1328,7 +1328,7 @@ function Scene({
           so a future zoomed surface cannot reintroduce this. */}
       <PointerLockControls
         ref={controlsRef}
-        selector={paused ? "#fun-lock-inert" : "#fun-lock-target"}
+        selector={paused ? "#place-lock-inert" : "#place-lock-target"}
       />
     </>
   );
@@ -1375,7 +1375,7 @@ function certCard(c: ShelfCert, lang: Lang): InfoCard {
   };
 }
 
-export default function FunRoom({
+export default function PlaceScene({
   shelf,
   career,
   source,
@@ -1663,8 +1663,8 @@ export default function FunRoom({
 
   // Hide the site chrome and lock scrolling while the room owns the viewport.
   useEffect(() => {
-    document.body.classList.add("fun-immersive");
-    return () => document.body.classList.remove("fun-immersive");
+    document.body.classList.add("place-immersive");
+    return () => document.body.classList.remove("place-immersive");
   }, []);
 
   const data: PanelProps = useMemo(
@@ -1746,7 +1746,7 @@ export default function FunRoom({
      Two honest facts and two ways out: the room costs real bandwidth (no CDN
      in front of it, so every megabyte comes off a home uplink), and the site
      proper has all of the same content. Nobody arrives here by accident —
-     /fun is a nav link — so this asks rather than redirects. */
+     /place is a nav link — so this asks rather than redirects. */
   if (coarse && !entered) {
     return (
       <Notice
@@ -1779,7 +1779,7 @@ export default function FunRoom({
       {/* While watching, the screens' DOM layers are hidden: they are placed
           for the visitor's eye, not the camera's. */}
       <div
-        id="fun-lock-target"
+        id="place-lock-target"
         className={cn("absolute inset-0 z-0", watching && "room-cctv")}
         style={watching ? { ...sleep.canvasStyle, filter: "grayscale(1) contrast(1.15)" } : sleep.canvasStyle}
       >

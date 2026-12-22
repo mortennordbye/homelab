@@ -33,7 +33,7 @@ services:
     environment:
       NEXT_TELEMETRY_DISABLED: "1"
       # Local fixture standing in for the ConfigMap at /config/status.json;
-      # without it /api/v1/infra has almost nothing to show the fun room.
+      # without it /api/v1/infra has almost nothing to show the 3D room.
       STATUS_FILE: "/app/dev/status.json"
     depends_on:
       cv-bundle:

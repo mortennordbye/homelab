@@ -17,7 +17,7 @@ import { at, pz } from "./flat";
  */
 
 /** US Navy photo, public domain. Provenance in docs/apps/portfolio/brand/assets.md. */
-const PHOTO = "/fun/goggins.webp";
+const PHOTO = "/place/goggins.webp";
 
 const H = 1.85;
 const FACE_Y = 1.62;

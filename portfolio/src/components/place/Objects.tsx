@@ -853,7 +853,7 @@ const BUILT_WITH: Dict<InfoCard> = {
     body:
       "Almost everything here is drawn in code: furniture from boxes and cylinders, the rug and the blind from textures painted on a canvas. Only the floor and wall surfaces, the plant and your body are downloaded. The monitors and the television are ordinary web pages laid onto the glass, which is why the text stays sharp and the shell on the desk actually runs. It ships the same way as the rest of the site, onto the cluster sitting on the TV bench.",
     tags: ["Next.js", "React", "three.js", "React Three Fiber", "drei", "Tailwind", "TypeScript"],
-    href: "https://github.com/mortennordbye/homelab/tree/main/portfolio/src/components/fun",
+    href: "https://github.com/mortennordbye/homelab/tree/main/portfolio/src/components/place",
     hrefLabel: "read the source",
   },
   no: {
@@ -871,7 +871,7 @@ const BUILT_WITH: Dict<InfoCard> = {
     body:
       "Nesten alt her er tegnet i kode. Møblene er bokser og sylindere, og teppet og rullegardinen har teksturer som er malt på et canvas. Bare gulvet, veggene, planten og kroppen din lastes ned. Skjermene og TV-en er vanlige nettsider lagt på glasset. Derfor er teksten skarp, og terminalen på pulten kjører på ordentlig. Rommet rulles ut på samme måte som resten av nettsiden, til clusteret som står på TV-benken.",
     tags: ["Next.js", "React", "three.js", "React Three Fiber", "drei", "Tailwind", "TypeScript"],
-    href: "https://github.com/mortennordbye/homelab/tree/main/portfolio/src/components/fun",
+    href: "https://github.com/mortennordbye/homelab/tree/main/portfolio/src/components/place",
     hrefLabel: "les kildekoden",
   },
 };

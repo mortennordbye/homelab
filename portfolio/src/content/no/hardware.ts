@@ -41,7 +41,7 @@ export const deviceText: Record<DeviceId, DeviceText> = {
   },
   sonos: {
     label: "Sonos",
-    role: "Høyttaleren i skapet. Den grupperes og styres fra Home Assistant, som også spiller det åpenbare i rommet på /fun.",
+    role: "Høyttaleren i skapet. Den grupperes og styres fra Home Assistant, som også spiller det åpenbare i rommet på /place.",
     tag: "Smarthøyttaler",
   },
   ap: {
@@ -119,7 +119,7 @@ export function localDevice(device: Device, lang: Lang): Device {
   };
 }
 
-/** Norwegian twin of HOUSE, for the /fun room. Model names stay. */
+/** Norwegian twin of HOUSE, for the /place room. Model names stay. */
 export const HOUSE: typeof enHouse = {
   flexMini: {
     model: enHouse.flexMini.model,

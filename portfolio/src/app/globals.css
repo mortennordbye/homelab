@@ -542,21 +542,21 @@ details[open] .fold-arrow {
 
 /* Operations centre — the room takes the whole viewport, so the site header,
    footer and scroll affordances step aside while it is mounted. The class is
-   added/removed by FunRoom on mount rather than by a route layout, because the
+   added/removed by PlaceScene on mount rather than by a route layout, because the
    root layout renders the chrome for every route. */
-body.fun-immersive {
+body.place-immersive {
   overflow: hidden;
 }
-body.fun-immersive > header,
-body.fun-immersive > footer {
+body.place-immersive > header,
+body.place-immersive > footer {
   display: none;
 }
-body.fun-immersive > main {
+body.place-immersive > main {
   flex: none;
 }
 
 /* Hero → operations room. The call to action is a monitor rather than a button:
-   a poster frame of the room at /fun drifting behind scanlines, so the hero
+   a poster frame of the room at /place drifting behind scanlines, so the hero
    shows the place instead of describing it. The scene itself only loads when
    someone commits. Motion here is transform-only (compositor) and the
    reduced-motion block above flattens the drift and the sweep to a still. */
@@ -666,7 +666,7 @@ body.fun-immersive > main {
   }
 }
 
-/* The dream over the bed in /fun. Transform and opacity only, and mounted only
+/* The dream over the bed in /place. Transform and opacity only, and mounted only
    when reduced motion is off, so no media query here. */
 @keyframes room-sheep-run {
   0%   { transform: translateX(-20vw); }
@@ -721,7 +721,7 @@ body.fun-immersive > main {
   100% { transform: translateX(310%); }
 }
 
-/* The Konami easter egg in /fun. Only mounted when reduced motion is off. */
+/* The Konami easter egg in /place. Only mounted when reduced motion is off. */
 .room-disco {
   mix-blend-mode: overlay;
   opacity: 0.6;
@@ -736,7 +736,7 @@ body.fun-immersive > main {
   100% { background: radial-gradient(circle at 30% 40%, #ff4fa3, transparent 60%), #4f6bff; }
 }
 
-/* Sakte-TV on the /fun television: mountain strips panning past, and snow. */
+/* Sakte-TV on the /place television: mountain strips panning past, and snow. */
 @keyframes slowtv-pan {
   from { transform: translateX(0); }
   to   { transform: translateX(-50%); }
@@ -758,7 +758,7 @@ body.fun-immersive > main {
   to   { background-position: -120px 200px, -80px 200px, -140px 200px, -60px 200px; }
 }
 
-/* The blinking cursor under the fake kernel panic in /fun. */
+/* The blinking cursor under the fake kernel panic in /place. */
 .room-crash-cursor {
   animation: room-crash-blink 1s steps(1) infinite;
 }

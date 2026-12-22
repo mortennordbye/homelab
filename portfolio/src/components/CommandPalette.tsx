@@ -254,10 +254,10 @@ export function CommandPalette({ lang, work, services, posts }: Props) {
         },
       },
       {
-        id: "cd fun",
-        label: "cd fun",
-        hint: "/fun",
-        run: () => jump("/fun"),
+        id: "cd place",
+        label: "cd place",
+        hint: "/place",
+        run: () => jump("/place"),
       },
       {
         id: "cd brand",

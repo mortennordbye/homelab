@@ -67,7 +67,7 @@ export function Hero({
 
   /* Walking into the room. The monitor is promoted to a fixed clone at exactly
      the rect it already occupies, then scaled until it covers the viewport,
-     and only then does the route change — so the loading screen on /fun opens
+     and only then does the route change — so the loading screen on /place opens
      on the same frame at the same scale and the two pages read as one shot.
      `rect` is captured on click rather than measured later: by the time the
      transition ends, the page underneath may have scrolled. */
@@ -86,7 +86,7 @@ export function Hero({
     // Two frames: one to mount the clone at its start rect, one to let the
     // browser record that rect before the transform is applied to it.
     requestAnimationFrame(() => requestAnimationFrame(() => setEntering(true)));
-    window.setTimeout(() => router.push(localePath(lang, "/fun")), ENTER_MS);
+    window.setTimeout(() => router.push(localePath(lang, "/place")), ENTER_MS);
   };
 
   /* Scale about the monitor's own centre and move that centre to the centre of
@@ -154,7 +154,7 @@ export function Hero({
             </span>
           </div>
 
-          {/* The way into /fun is a monitor showing the room, not a button
+          {/* The way into /place is a monitor showing the room, not a button
               describing it. Deliberately a still frame of the real scene rather
               than a second live canvas: the hero already carries the globe, and
               a static image costs no JS, no main-thread time and nothing in
@@ -163,7 +163,7 @@ export function Hero({
               and should not claim to be a feed. */}
           <div className="mt-10 flex flex-wrap items-start gap-x-10 gap-y-8">
             <Link
-              href={localePath(lang, "/fun")}
+              href={localePath(lang, "/place")}
               onClick={enterRoom}
               className="room-feed focus-ring group inline-flex w-full max-w-[300px] flex-col items-start gap-3.5 sm:w-[268px]"
             >

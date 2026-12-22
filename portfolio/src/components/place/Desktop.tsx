@@ -40,7 +40,7 @@ import { useRepos } from "./feed";
 
 /**
  * The landscape desk monitor as a small GNOME-style desktop: top bar, dock,
- * draggable windows. E zooms onto it (`ScreenFocus` in FunRoom) and frees the
+ * draggable windows. E zooms onto it (`ScreenFocus` in PlaceScene) and frees the
  * cursor; from across the room it is simply a screen with windows on it.
  *
  * Its apps do things or link out; they never carry a second copy of what the

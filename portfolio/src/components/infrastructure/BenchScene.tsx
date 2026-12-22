@@ -263,7 +263,7 @@ function Pickable({
 }
 
 /**
- * Palette is the fun room's monitor verbatim, so the two screens on the site
+ * Palette is the 3D room's monitor verbatim, so the two screens on the site
  * are the same screen: #0d160f ground, #cfe1d2 body, #65a16e accent.
  */
 function drawScreen(ctx: CanvasRenderingContext2D, feed: Feed) {

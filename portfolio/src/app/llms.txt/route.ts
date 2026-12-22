@@ -36,7 +36,7 @@ ${work
 - [Portfolio](${site.url}/index.md): background, full experience, education, services and contact.
 - [Infrastructure](${site.url}/infrastructure.md): the self-hosted Talos Kubernetes cluster this site runs on, its request path and deploy pipeline.
 - [API](${site.url}/api.md): public key-free JSON API, documented as OpenAPI 3.1 at ${site.url}/api/v1/openapi.json.
-- [The room](${site.url}/fun.md): ${pageMeta.fun.description}
+- [My place](${site.url}/place.md): ${pageMeta.place.description}
 - [Brand system](${site.url}/brand.md): the colour, type, spacing and imagery rules this site is built to.
 - [Blog](https://nordbye.it/blog/): long-form writing on Kubernetes, infrastructure and homelab engineering.
 

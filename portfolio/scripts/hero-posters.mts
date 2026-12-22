@@ -1,6 +1,6 @@
 /**
  * Re-capture the hero posters from the live scenes: globe-poster.webp and
- * globe-poster-mobile.webp from the hero globe, room-poster.webp from /fun.
+ * globe-poster-mobile.webp from the hero globe, room-poster.webp from /place.
  * Run with `make hero-posters`.
  */
 import path from "node:path";
@@ -89,12 +89,12 @@ async function globe() {
 async function room() {
   // Twice the poster's size, then scaled down for cleaner edges.
   const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
-  await page.goto(`${BASE_URL}/fun/`);
+  await page.goto(`${BASE_URL}/place/`);
   // Ready means compiled and drawing from the opening camera pose. The screens
   // power on after that and fade in slowly under SwiftShader.
   await page.getByText("click or press any key to enter").waitFor({ timeout: 180_000 });
   await page.waitForTimeout(6_000);
-  await isolate(page, "#fun-lock-target");
+  await isolate(page, "#place-lock-target");
   const shot = await page.screenshot();
   await sharp(shot)
     .resize(640, 450)

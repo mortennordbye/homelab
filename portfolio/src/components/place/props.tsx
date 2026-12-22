@@ -13,7 +13,7 @@ import * as THREE from "three";
 
 export type PropName = "potted_plant_04";
 
-const url = (n: PropName) => `/models/fun/${n}/${n}.gltf`;
+const url = (n: PropName) => `/models/place/${n}/${n}.gltf`;
 
 type PropProps = {
   name: PropName;

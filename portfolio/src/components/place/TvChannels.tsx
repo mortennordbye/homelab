@@ -338,6 +338,7 @@ export function ScreensaverChannel({ area }: { area: Area }) {
 
 const CELL = 28;
 const STEP_MS = 115;
+// Keeps the old name: a new key drops the scores visitors already have.
 const BEST_KEY = "fun-snake-best";
 
 type Pt = [number, number];

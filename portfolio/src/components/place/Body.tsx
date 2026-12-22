@@ -8,7 +8,7 @@ import { EYE } from "./FirstPerson";
 import { RemoteModel } from "./furniture/living";
 
 /** Quaternius "Man", CC0. Provenance in docs/apps/portfolio/brand/assets.md. */
-const URL = "/models/fun/man/man.glb";
+const URL = "/models/place/man/man.glb";
 
 /** The model is 4.84 units to the top of the head. */
 const SCALE = 1.78 / 4.84;
@@ -80,7 +80,7 @@ export function Body({
      neck is restored before the reflectors render (priority 0) and collapsed
      before the composer draws the frame (priority 1). Its subtree's matrices
      are refreshed by hand: the scene's are updated once a frame, not per
-     render (WorldMatrices in FunRoom.tsx). */
+     render (WorldMatrices in PlaceScene.tsx). */
   const neckScale = (s: number) => {
     const n = neck.current;
     if (!n) return;

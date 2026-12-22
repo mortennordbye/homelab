@@ -12,7 +12,7 @@ export function isLang(value: string): value is Lang {
 export type Dict<T> = Record<Lang, T>;
 
 // Pages that have a Norwegian version. A link to any other page stays English.
-const NORWEGIAN_PAGES = [/^\/(#.*)?$/, /^\/services\//, /^\/work\//, /^\/blog\//, /^\/infrastructure\/?(#.*)?$/, /^\/fun\/?(#.*)?$/];
+const NORWEGIAN_PAGES = [/^\/(#.*)?$/, /^\/services\//, /^\/work\//, /^\/blog\//, /^\/infrastructure\/?(#.*)?$/, /^\/place\/?(#.*)?$/];
 
 export function hasNorwegian(path: string): boolean {
   return NORWEGIAN_PAGES.some((re) => re.test(path));

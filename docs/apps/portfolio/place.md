@@ -1,6 +1,6 @@
-# The fun room
+# My place
 
-`/fun` is a first-person 3D flat. The flat is the portfolio: every section of the site is an
+`/place` is a first-person 3D flat. The flat is the portfolio: every section of the site is an
 object. You can walk up to it, look at it and press `E` on it.
 
 The plan is the real apartment, 6.3 x 6.1m, with all four spaces walkable: stue/kjøkken,
@@ -12,7 +12,7 @@ oak, and green is only ever a lit point).
 
 The room lives in `portfolio/`. It is dynamic-imported with `ssr: false`. It is never the only
 path to anything: every section it shows stays reachable through normal navigation. For that
-reason the room does not need to carry SEO and accessibility on its own, and `fun` stands beside
+reason the room does not need to carry SEO and accessibility on its own, and `/place` stands beside
 the other nav entries instead of replacing them.
 
 Movement is free by default: first person, WASD, mouse look, pointer lock, collision, and head
@@ -20,10 +20,10 @@ bob scaled to the actual speed. A room that moves the visitor itself is only a d
 steps.
 
 `/infrastructure` stays separate and unchanged. That page's premise is that its claims are
-checkable. A 3D room works against that premise. A page labelled "fun" is honest by construction.
+checkable. A 3D room works against that premise, so it has its own page.
 
 Two files outside the feature directories carry room state. `compose.yaml` sets the
-`STATUS_FILE` dev env. `src/app/globals.css` holds the `fun-immersive` body class, which hides
+`STATUS_FILE` dev env. `src/app/globals.css` holds the `place-immersive` body class, which hides
 the site header and footer while the room is mounted.
 
 ---
@@ -62,54 +62,54 @@ All under `portfolio/src/`.
 
 | File | Responsibility |
 |---|---|
-| `app/fun/page.tsx` | Server component. Reads case studies, certs and career from disk and passes them down. |
-| `app/fun/FunRoomClient.tsx` | Thin client wrapper: `next/dynamic` with `ssr:false` is illegal in a Server Component. |
-| `components/fun/FunRoom.tsx` | The root: scene composition, lighting, post-processing, HUD, all card state, the loading flow. |
-| `components/fun/Room.tsx` | Room shell and furniture: walls, floor, desk, door, lantern, sideboard placement, object placement. Also owns `DESK_SCREEN` / `DESK_TERMINAL`, because the stands have to agree with them. |
-| `components/fun/flat.ts` | The floor plan: zones, wall runs with door openings, the positions of the desk, chair, stove, table and lantern that the collision boxes also read, and the plan-to-world helpers (`at`, `px`, `pz`). Placements are written in plan metres so they can be checked against the drawing. |
-| `components/fun/furniture/` | One file per room (`living`, `kitchen`, `bathroom`, `bedroom`), `textiles` for rugs, curtains and the blind, and `shared` for what more than one room uses. |
-| `components/fun/Hallway.tsx` | The entré: coat run, shoe rack, and the tall cabinet (`CABINET`) that holds the case studies. |
-| `components/fun/Contents.tsx` | What stands inside cupboards, drawers and the fridge, as two instanced meshes. |
-| `components/fun/Leds.tsx` | The status LEDs, as one instanced mesh. |
-| `components/fun/openable.tsx` | Shared motion for doors, drawers and fronts. |
-| `components/fun/Outside.tsx` | The view beyond the windows, built as real geometry for parallax and left unlit. |
-| `components/fun/Devices.tsx` | Homelab hardware models, the sideboard, and `HouseDevices`: the smart-home kit placed around the flat. |
-| `components/fun/Cctv.tsx` | Looking through the security camera on the TV bench: the lens's render and the feed's overlay. |
+| `app/place/page.tsx` | Server component. Reads case studies, certs and career from disk and passes them down. |
+| `app/place/PlaceClient.tsx` | Thin client wrapper: `next/dynamic` with `ssr:false` is illegal in a Server Component. |
+| `components/place/PlaceScene.tsx` | The root: scene composition, lighting, post-processing, HUD, all card state, the loading flow. |
+| `components/place/Room.tsx` | Room shell and furniture: walls, floor, desk, door, lantern, sideboard placement, object placement. Also owns `DESK_SCREEN` / `DESK_TERMINAL`, because the stands have to agree with them. |
+| `components/place/flat.ts` | The floor plan: zones, wall runs with door openings, the positions of the desk, chair, stove, table and lantern that the collision boxes also read, and the plan-to-world helpers (`at`, `px`, `pz`). Placements are written in plan metres so they can be checked against the drawing. |
+| `components/place/furniture/` | One file per room (`living`, `kitchen`, `bathroom`, `bedroom`), `textiles` for rugs, curtains and the blind, and `shared` for what more than one room uses. |
+| `components/place/Hallway.tsx` | The entré: coat run, shoe rack, and the tall cabinet (`CABINET`) that holds the case studies. |
+| `components/place/Contents.tsx` | What stands inside cupboards, drawers and the fridge, as two instanced meshes. |
+| `components/place/Leds.tsx` | The status LEDs, as one instanced mesh. |
+| `components/place/openable.tsx` | Shared motion for doors, drawers and fronts. |
+| `components/place/Outside.tsx` | The view beyond the windows, built as real geometry for parallax and left unlit. |
+| `components/place/Devices.tsx` | Homelab hardware models, the sideboard, and `HouseDevices`: the smart-home kit placed around the flat. |
+| `components/place/Cctv.tsx` | Looking through the security camera on the TV bench: the lens's render and the feed's overlay. |
 | `content/hardware.ts` | Hardware names and specs, transcribed from the repo README. `DEVICES` is shared with `/infrastructure`; `HOUSE` is the room's own. Every entry must have a README row. |
-| `components/fun/Bookshelf.tsx` | Case studies as books (`ShelvedBooks`), laid out into the hall cabinet's bays from array length. |
-| `components/fun/WallCertificates.tsx` | Certificates standing on wall boards by the desk. |
-| `components/fun/Objects.tsx` | The note on the fridge door, contact card, gym bag, career album, service leaflets. Nothing in here hangs on a wall; see the file header. |
-| `components/fun/Abacus.tsx` | The skills, counted on an abacus on the dining table. |
-| `components/fun/RepoShelf.tsx` | The projects: a wall-hung shelf of 4 x 3 compartments beside the blog covers, one object per repo in `content/repos.ts` `projectRepos`. Builds the repo card and runs the objects' loops. |
-| `components/fun/repo-objects/` | One object per repo, built from the repo's icon in its colours, each with its own loop. `shared.tsx` holds `paint`, `Plinth`, `useExtrude` and `useTick`; `index.ts` maps repo names to objects. |
-| `components/fun/PrintedPosts.tsx` | The newest blog covers, framed together on the wall. Lays itself out from `/api/v1/blog`. |
-| `components/fun/Printer.tsx` | The CV printer: a screen on the lid toggles the CV customizer's flags, and printing downloads the matching PDF while a sheet carrying its page one (`preview` in `cv-manifest.json`, rendered by Ghostscript in the Dockerfile's `pdfbuild` stage) feeds out. |
-| `components/fun/Touch.tsx` | Phone controls. `TouchLook` (inside the Canvas and inside `InteractionProvider`) does drag-to-look and tap-to-activate; `TouchStick` is the DOM walk stick. |
-| `components/fun/Sonos.tsx` | The speaker on the sideboard and the Web Audio rickroll it plays. No audio files: melody and drum kit are synthesised. |
-| `components/fun/Sleep.tsx`, `components/fun/Visitor.tsx` | Lying down on the bed, and who turns up if you stay there after the alarm. |
-| `components/fun/Terminal.tsx` | The shell on the portrait desk monitor. |
-| `components/fun/Desktop.tsx` | The landscape desk monitor as a GNOME-style desktop: Files, a browser with mock Argo CD and Grafana, Room controls, a text editor with real source from this repo, Mines and Snake. |
-| `components/fun/Screen.tsx` | Monitor mesh and DOM panel mount. `Screen` is one panel; `Dashboard` is the television carrying six at once; `PanelCard` is the chrome both share. |
-| `components/fun/Panels.tsx` | Content of the live infra panels. Authored at one size (640x376); the television scales them down, so there is no second "small" variant to keep in step. |
-| `components/fun/feed.ts` | `/api/v1/infra` polling and staleness rules, `useRepos` and `useProjectRepos`. |
-| `components/fun/interaction.tsx` | Look-at-and-press: raycast registry, `Interactive` wrapper. |
-| `components/fun/StaticMerge.tsx` | Wraps `Room`: after mount, draws the static meshes as one mesh per material and hides the originals. `NO_MERGE` is the opt-out. |
-| `components/fun/Hud.tsx` | Aiming dot, look-at prompt, keybinds, `InfoPanel` sheet. |
-| `components/fun/LeaderLabel.tsx`, `components/fun/Marker.tsx` | The house annotation device the prompts are built from, and its brass marker. |
-| `components/fun/RoomIntro.tsx`, `components/fun/RoomLoading.tsx` | The desktop intro card and the loading screen, sharing one poster backdrop. |
-| `components/fun/FirstPerson.tsx` | WASD, collision (`BLOCKERS`), head bob. Writes the camera position every frame it is enabled, `y` included: anything else that moves the camera has to switch it off first. |
-| `components/fun/props.tsx` | Scanned glTF prop loader (`Prop`). |
-| `components/fun/shelf.ts` | Shared data types for shelf and career. |
+| `components/place/Bookshelf.tsx` | Case studies as books (`ShelvedBooks`), laid out into the hall cabinet's bays from array length. |
+| `components/place/WallCertificates.tsx` | Certificates standing on wall boards by the desk. |
+| `components/place/Objects.tsx` | The note on the fridge door, contact card, gym bag, career album, service leaflets. Nothing in here hangs on a wall; see the file header. |
+| `components/place/Abacus.tsx` | The skills, counted on an abacus on the dining table. |
+| `components/place/RepoShelf.tsx` | The projects: a wall-hung shelf of 4 x 3 compartments beside the blog covers, one object per repo in `content/repos.ts` `projectRepos`. Builds the repo card and runs the objects' loops. |
+| `components/place/repo-objects/` | One object per repo, built from the repo's icon in its colours, each with its own loop. `shared.tsx` holds `paint`, `Plinth`, `useExtrude` and `useTick`; `index.ts` maps repo names to objects. |
+| `components/place/PrintedPosts.tsx` | The newest blog covers, framed together on the wall. Lays itself out from `/api/v1/blog`. |
+| `components/place/Printer.tsx` | The CV printer: a screen on the lid toggles the CV customizer's flags, and printing downloads the matching PDF while a sheet carrying its page one (`preview` in `cv-manifest.json`, rendered by Ghostscript in the Dockerfile's `pdfbuild` stage) feeds out. |
+| `components/place/Touch.tsx` | Phone controls. `TouchLook` (inside the Canvas and inside `InteractionProvider`) does drag-to-look and tap-to-activate; `TouchStick` is the DOM walk stick. |
+| `components/place/Sonos.tsx` | The speaker on the sideboard and the Web Audio rickroll it plays. No audio files: melody and drum kit are synthesised. |
+| `components/place/Sleep.tsx`, `components/place/Visitor.tsx` | Lying down on the bed, and who turns up if you stay there after the alarm. |
+| `components/place/Terminal.tsx` | The shell on the portrait desk monitor. |
+| `components/place/Desktop.tsx` | The landscape desk monitor as a GNOME-style desktop: Files, a browser with mock Argo CD and Grafana, Room controls, a text editor with real source from this repo, Mines and Snake. |
+| `components/place/Screen.tsx` | Monitor mesh and DOM panel mount. `Screen` is one panel; `Dashboard` is the television carrying six at once; `PanelCard` is the chrome both share. |
+| `components/place/Panels.tsx` | Content of the live infra panels. Authored at one size (640x376); the television scales them down, so there is no second "small" variant to keep in step. |
+| `components/place/feed.ts` | `/api/v1/infra` polling and staleness rules, `useRepos` and `useProjectRepos`. |
+| `components/place/interaction.tsx` | Look-at-and-press: raycast registry, `Interactive` wrapper. |
+| `components/place/StaticMerge.tsx` | Wraps `Room`: after mount, draws the static meshes as one mesh per material and hides the originals. `NO_MERGE` is the opt-out. |
+| `components/place/Hud.tsx` | Aiming dot, look-at prompt, keybinds, `InfoPanel` sheet. |
+| `components/place/LeaderLabel.tsx`, `components/place/Marker.tsx` | The house annotation device the prompts are built from, and its brass marker. |
+| `components/place/RoomIntro.tsx`, `components/place/RoomLoading.tsx` | The desktop intro card and the loading screen, sharing one poster backdrop. |
+| `components/place/FirstPerson.tsx` | WASD, collision (`BLOCKERS`), head bob. Writes the camera position every frame it is enabled, `y` included: anything else that moves the camera has to switch it off first. |
+| `components/place/props.tsx` | Scanned glTF prop loader (`Prop`). |
+| `components/place/shelf.ts` | Shared data types for shelf and career. |
 | `components/materials/surface.ts` | PBR surface loader (`useSurface`), shared with the shelf and the bench. |
 | `components/materials/paper.ts` | `PAPER` stock and ink ramp, so every printed surface in the room is the same sheet. |
 | `components/materials/StudyEnvironment.tsx` | The site's IBL. Shared with the shelf, the bench and the resume object. |
 | `components/materials/oak.ts` | `OAK` tints, so every oak surface on the site is the same plank. |
 
-Assets: `public/textures/shelf/` (shared with the home page), `public/textures/fun/`,
-`public/models/fun/` (meshopt geometry and WebP maps), `public/icons/social/`. Surfaces and
+Assets: `public/textures/shelf/` (shared with the home page), `public/textures/place/`,
+`public/models/place/` (meshopt geometry and WebP maps), `public/icons/social/`. Surfaces and
 models are CC0 from Poly Haven. The room credits them bottom-right. No HDRI ships:
 `StudyEnvironment` builds the probe from two `Lightformer`s at no byte cost. Measure the cold
-`/fun` payload against `make run-prod` on a port the browser has never seen. Never measure
+`/place` payload against `make run-prod` on a port the browser has never seen. Never measure
 against the dev server, and never on a port that served an older build.
 
 ---
@@ -121,7 +121,7 @@ the client: `ShelfData`, built from `getAllWork()`, `CareerData`, from `resume.t
 `SourceExcerpt`, a copy of the portfolio `deployment.yaml` from `src/lib/source-excerpt.ts`.
 There is no API route for room content. Do not add one.
 
-[![Content flowing from the server page through FunRoomClient into the room components](../../assets/diagrams/portfolio-fun-room-data.svg)](../../assets/diagrams/portfolio-fun-room-data.svg)
+[![Content flowing from the server page through PlaceClient into the room components](../../assets/diagrams/portfolio-place-data.svg)](../../assets/diagrams/portfolio-place-data.svg)
 
 Live data is different. `feed.ts` polls `/api/v1/infra` every 60s. It uses the same snapshot and
 staleness rules as `LiveStatus` on `/infrastructure`. It also holds `useRepos`, which the
@@ -155,7 +155,7 @@ the second line. `verb` follows `E`.
 </Interactive>
 ```
 
-The helpers at the bottom of `FunRoom.tsx` (`hardwareCard`, `bookCard`, `certCard`) build the
+The helpers at the bottom of `PlaceScene.tsx` (`hardwareCard`, `bookCard`, `certCard`) build the
 cards. One `InfoPanel` renders them. Add a builder, not a second panel.
 
 Touch needs nothing extra. A tap resolves through the same registry and the same `REACH`, so
@@ -226,8 +226,8 @@ Nothing to do here. Publish the post. `/api/v1/blog` reads the posts in
 ### A new repository
 
 Add it to `projectRepos` in `content/repos.ts`, in shelf order. Build its object from the
-repo's icon in `components/fun/repo-objects/` and add it to `REPO_OBJECTS` in `index.ts`. A repo without an
-object gets a plain box. The shelf holds 12. See the BACKLOG entry "Fun room: the repo shelf
+repo's icon in `components/place/repo-objects/` and add it to `REPO_OBJECTS` in `index.ts`. A repo without an
+object gets a plain box. The shelf holds 12. See the BACKLOG entry "3D room: the repo shelf
 holds 12 projects and no more".
 
 An object stands on its compartment floor at the origin, +z towards the room, inside 0.19
@@ -240,7 +240,7 @@ goes in `useTick`, computed from the clock, so the shelf can stop it and pose it
 Nothing to do in the room's code. Add the item to `src/content/work/*.mdx`, `resume.ts` or
 `site.ts`, and it appears. Books and certificates lay out from the array length. The note on the
 fridge sizes its rows from `site.socials`. The hall cabinet's bays are full at the current count.
-See the BACKLOG entry "Fun room: the hall cabinet holds 13 case studies and no more". A new
+See the BACKLOG entry "3D room: the hall cabinet holds 13 case studies and no more". A new
 social also needs a mark in `public/icons/social/` and an entry in `SOCIAL_ICON` in
 `Objects.tsx`.
 
@@ -304,7 +304,7 @@ Movement and picking stop whenever anything has focus. The key handlers are on `
 that gate, WASD keeps walking while a card or the shell has the keyboard.
 
 When you leave a card, the shell or the camera feed, the pointer locks again (`relock` in
-`FunRoom.tsx`). Esc is the exception. `requestPointerLock` needs transient user activation. A
+`PlaceScene.tsx`). Esc is the exception. `requestPointerLock` needs transient user activation. A
 click, E or Enter carry it, and Esc never does, so after Esc the next click locks. Until that
 click, `FreeLook` in `FirstPerson.tsx` turns the view from plain mouse movement, and the card's
 button shows E as the exit that keeps the lock.
@@ -409,7 +409,7 @@ brass for the fittings, and green only where the spec allows a point.
 
 Ambient light destroys shape. Light from all directions at once flattens the gradient that shows
 the shape of a thing. Keep `ambientLight`/`hemisphereLight` low. Put brightness in fittings that
-have a direction and fall off. The current values live in `Lighting` in `FunRoom.tsx`.
+have a direction and fall off. The current values live in `Lighting` in `PlaceScene.tsx`.
 
 Warmth is a relationship, not a value. If you tint every source amber, the ambient light
 included, the result is a uniform sepia in which nothing looks lit. Keep the fill cooler, and
@@ -556,7 +556,7 @@ Progress tracks real assets through `useProgress`. Readiness is gated on the Sus
 resolving (`SceneReady`), not on the percentage. Progress reaches 100 while the last texture is
 still uploading.
 
-Preloads run at module scope in `FunRoom.tsx` (`preloadSurfaces()`, `preloadProps()`). That is
+Preloads run at module scope in `PlaceScene.tsx` (`preloadSurfaces()`, `preloadProps()`). That is
 before the first render, so they defeat any gate put in front of them. They are skipped for
 coarse pointers and started from the touch gate's own button instead. A broken preload is
 invisible: everything still loads, only later and one asset at a time. So check the call graph,
@@ -629,7 +629,7 @@ and gets killed. Scope the DOM query to the prompt element. The site's command p
 page content, so certificate titles and nav labels are in the DOM whether or not the room shows
 them.
 
-Always confirm that the hooks are gone before you commit: `grep -n "__cam\|TempCam" src/components/fun/`.
+Always confirm that the hooks are gone before you commit: `grep -n "__cam\|TempCam" src/components/place/`.
 
 ---
 
@@ -639,11 +639,11 @@ Always confirm that the hooks are gone before you commit: `grep -n "__cam\|TempC
 - `make lint` with 0 errors. There is a standing baseline of pre-existing warnings. Group the
   output by file, and do not trust the total. If a file you touched appears, the warning is
   yours.
-- Routes 200: `/`, `/fun`, `/infrastructure`, `/work/<slug>`.
+- Routes 200: `/`, `/place`, `/infrastructure`, `/work/<slug>`.
 - Frame rate stated with its pixel count. Headless Chromium runs at dpr 1, so 1600x1000 there is
   1.6 Mpx. A Retina window of the same size renders several times the work.
-- No `__cam` / `TempCam` / `TEMP` left in `src/components/fun/`.
+- No `__cam` / `TempCam` / `TEMP` left in `src/components/place/`.
 - Commit messages describe the change, with no AI attribution.
 
-`docs/backlog/README.md` tracks the open work on the room, under the "Fun room" and "Fun flat"
+`docs/backlog/README.md` tracks the open work on the room, under the "3D room"
 entries.
