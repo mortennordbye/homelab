@@ -94,14 +94,9 @@ when Kargo reports it green. A change outside a promotion, such as a DNS or
 zone-setting apply or a redirect, still needs a manual purge from the dashboard
 (Caching > Configuration > Purge Everything, or a single URL).
 
-`web-analytics.tf` adopts the two beacon sites for nordbye.it and
-blog.nordbye.it. Their tokens are in the pages (`portfolio/src/app/layout.tsx`,
-`blog/config/_default/params.toml`), so `auto_install` stays off. A second copy would
-count twice. When a resource is removed, Cloudflare deletes the site and its history.
-The two sites differ in shape: nordbye.it is bound to the zone (`zone_tag`), blog is a
-host-based site. Cloudflare builds that binding only at creation. To convert blog, you
-must recreate it with a new token and no history. An omitted `host` is sent as null
-and clears the name of the site.
+`web-analytics.tf` adopts the beacon site for nordbye.it. Its token is in
+`portfolio/src/app/layout.tsx`, so `auto_install` stays off. A second copy would count
+twice. When the resource is removed, Cloudflare deletes the site and its history.
 
 ## logeverylift.com
 

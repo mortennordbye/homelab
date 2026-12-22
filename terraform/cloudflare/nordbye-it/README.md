@@ -1,7 +1,7 @@
 # Cloudflare: nordbye.it
 
-Zone settings, DNS records, the HTML edge cache rule and the two Web Analytics
-sites for nordbye.it and blog.nordbye.it.
+Zone settings, DNS records, the HTML edge cache rule and the Web Analytics
+site for nordbye.it.
 
 ## Use
 

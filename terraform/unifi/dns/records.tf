@@ -31,7 +31,6 @@ locals {
     "auth",
     "bazarr",
     "bazarr-4k",
-    "blog-stage",
     "cleanuparr",
     "docs",
     "flaresolverr",
