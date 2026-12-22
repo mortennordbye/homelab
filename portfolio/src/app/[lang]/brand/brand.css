@@ -155,8 +155,6 @@ body:has(.bsys) > main { flex: 1; }
 @media (max-width: 860px) { .bsys__two { grid-template-columns: 1fr; } }
 
 /* light specimen island inside a dark page */
-.bsys__light { background: var(--b-paper); color: var(--b-ink); }
-.bsys__light p, .bsys__light .bsys__sw span { color: var(--b-ink-2); }
 
 /* ----------------------------------------------------------- typography */
 .bsys__type { display: flex; flex-direction: column; }

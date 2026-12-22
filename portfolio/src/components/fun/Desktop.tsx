@@ -35,7 +35,8 @@ import type { LightKey, Lights } from "./Room";
 import { distanceFactor } from "./Screen";
 import type { ShelfData } from "./shelf";
 import { SnakeChannel } from "./TvChannels";
-import { certDaysLeft, relative, useRepos } from "./feed";
+import { certDaysLeft, relative } from "@/lib/cluster-feed";
+import { useRepos } from "./feed";
 
 /**
  * The landscape desk monitor as a small GNOME-style desktop: top bar, dock,

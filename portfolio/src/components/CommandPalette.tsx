@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { usePagePath } from "@/lib/use-page-path";
 import { site } from "@/content/site";
 import { siteNo } from "@/content/no/site";
+import { certDaysLeft, fetchClusterStatus, type ClusterStatus } from "@/lib/cluster-feed";
 import { localePath, type Dict, type Lang } from "@/lib/i18n";
 import {
   PHOS_DIM,
@@ -33,14 +34,6 @@ type Props = {
   work: WorkItem[];
   services: ServiceItem[];
   posts: PostItem[];
-};
-
-// The slice of /api/v1/infra the screen prints. Everything shown must come
-// from here: the screen is only allowed to say what is true.
-type Infra = {
-  nodes?: { ready: number; total: number; list?: { name: string; role: string; ready: boolean }[] };
-  argocd?: { sync: string };
-  cert?: { notAfter: string };
 };
 
 const noSubscribe = () => () => {};
@@ -120,7 +113,7 @@ export function CommandPalette({ lang, work, services, posts }: Props) {
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState(0);
   const [output, setOutput] = useState<string[]>([]);
-  const [infra, setInfra] = useState<Infra | null>(null);
+  const [infra, setInfra] = useState<ClusterStatus | null>(null);
   // Solved when the feed arrives, not in render — Date.now() is impure there.
   const [certDays, setCertDays] = useState<number | null>(null);
 
@@ -138,16 +131,12 @@ export function CommandPalette({ lang, work, services, posts }: Props) {
   useEffect(() => {
     if (!open || infra) return;
     let cancelled = false;
-    fetch("/api/v1/infra")
-      .then((r) => r.json())
-      .then((d: Infra) => {
+    fetchClusterStatus()
+      .then((d) => {
         if (cancelled) return;
         setInfra(d);
-        if (d.cert?.notAfter) {
-          setCertDays(
-            Math.max(0, Math.round((Date.parse(d.cert.notAfter) - Date.now()) / 86400000)),
-          );
-        }
+        const days = certDaysLeft(d.cert?.notAfter);
+        if (days !== null) setCertDays(Math.max(0, days));
       })
       .catch(() => {});
     return () => {
@@ -259,7 +248,7 @@ export function CommandPalette({ lang, work, services, posts }: Props) {
             `NAME${" ".repeat(18)}ROLE${" ".repeat(11)}STATUS`,
             ...nodes.map(
               (n) =>
-                `${n.name.padEnd(22)}${n.role.padEnd(15)}${n.ready ? "Ready" : "NotReady"}`,
+                `${n.name.padEnd(22)}${(n.role ?? "").padEnd(15)}${n.ready ? "Ready" : "NotReady"}`,
             ),
           ]);
         },

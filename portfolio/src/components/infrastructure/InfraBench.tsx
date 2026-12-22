@@ -9,6 +9,7 @@ import { warmImages, warmOnIdle } from "@/lib/warm";
 import { statusSnapshot } from "@/content/infrastructure";
 import { ALL_DEVICES, HOSTS, deviceById, type Device, type NodeState } from "@/content/hardware";
 import { localDevice } from "@/content/no/hardware";
+import { fetchClusterStatus, isStale, type ClusterStatus } from "@/lib/cluster-feed";
 import type { Dict, Lang } from "@/lib/i18n";
 
 const BenchScene = dynamic(() => import("./BenchScene"), { ssr: false });
@@ -21,13 +22,6 @@ const SURFACES = [
   "/textures/shelf/black_oak_veneer_nor.webp",
   "/textures/shelf/black_oak_veneer_arm.webp",
 ];
-
-type ClusterFeed = {
-  generatedAt?: string;
-  argocd: { sync: string; health: string };
-  nodes: { ready: number; total: number; list?: NodeState[] };
-  versions: { kubernetes?: string; talos?: string };
-};
 
 type Mode = "loading" | "skip" | "static" | "webgl";
 
@@ -75,15 +69,6 @@ function localById(id: string | null, lang: Lang): Device | undefined {
   return device && localDevice(device, lang);
 }
 
-/** Publisher runs every 5 min; three missed runs means the feed can't be trusted. */
-const STALE_AFTER_MS = 15 * 60_000;
-
-function isStale(feed: ClusterFeed): boolean {
-  if (!feed.generatedAt) return true;
-  const ageMs = Date.now() - new Date(feed.generatedAt).getTime();
-  return Number.isNaN(ageMs) || ageMs > STALE_AFTER_MS;
-}
-
 /**
  * The homelab section's object: the cabinet the whole estate actually lives in,
  * with the set on top carrying the node status.
@@ -106,7 +91,7 @@ export function InfraBench({ lang = "en" }: { lang?: Lang }) {
   const [near, setNear] = useState(false);
   const [touched, setTouched] = useState(false);
   const [selected, setSelected] = useState<string | null>(null);
-  const [status, setStatus] = useState<ClusterFeed | null>(null);
+  const [status, setStatus] = useState<ClusterStatus | null>(null);
   // Staleness is settled when the payload lands rather than during render:
   // Date.now() in a render is impure and the answer would change under React
   // without the feed having changed at all.
@@ -154,12 +139,11 @@ export function InfraBench({ lang = "en" }: { lang?: Lang }) {
   useEffect(() => {
     if (mode === "skip") return;
     let cancelled = false;
-    fetch("/api/v1/infra")
-      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
-      .then((data: ClusterFeed) => {
+    fetchClusterStatus()
+      .then((data) => {
         if (cancelled) return;
         setStatus(data);
-        setStale(isStale(data));
+        setStale(isStale(data.generatedAt));
       })
       .catch(() => {
         /* The baked snapshot below covers this. The section never breaks
@@ -173,7 +157,7 @@ export function InfraBench({ lang = "en" }: { lang?: Lang }) {
   const feed = useMemo(
     () => ({
       nodes:
-        status?.nodes.list ??
+        status?.nodes?.list ??
         // Before the publisher carries a per-node list — or when the fetch
         // fails — assume every declared node is up rather than inventing an
         // outage the cluster is not having.

@@ -6,7 +6,8 @@ import { LiveStatus } from "@/components/infrastructure/LiveStatus";
 import { Pipeline } from "@/components/infrastructure/Pipeline";
 import * as en from "@/content/infrastructure";
 import * as no from "@/content/no/infrastructure";
-import { readClusterStatus, type ClusterStatus } from "@/lib/cluster-status";
+import type { ClusterStatus } from "@/lib/cluster-feed";
+import { readClusterStatus } from "@/lib/cluster-status";
 import type { Dict, Lang } from "@/lib/i18n";
 import { pageLang, type LangParams } from "@/lib/page-lang";
 

@@ -38,7 +38,6 @@
   --radius-md: var(--radius-md);
   --radius-lg: var(--radius-lg);
 
-  --text-display-xl: clamp(3.5rem, 9vw, 7.5rem);
   --text-display-lg: clamp(2.75rem, 6vw, 5rem);
   --text-h1: clamp(2rem, 4vw, 3.25rem);
   --text-h2: clamp(1.6rem, 2.6vw, 2.25rem);
@@ -114,7 +113,6 @@ body {
    what the family's opsz axis is for. Large sizes take the light cut at opsz 60
    and stay at weight 400, because a display serif at 600 reads as shouting.
    Prose sits at opsz 12, where the face is sturdier and the x-height carries. */
-.text-display-xl { font-family: var(--font-display-face), ui-serif, Georgia, serif; font-size: var(--text-display-xl); line-height: 1.0; letter-spacing: -0.018em; font-weight: 400; font-variation-settings: "opsz" 60; }
 .text-display-lg { font-family: var(--font-display-face), ui-serif, Georgia, serif; font-size: var(--text-display-lg); line-height: 1.03; letter-spacing: -0.015em; font-weight: 400; font-variation-settings: "opsz" 48; }
 .text-h1 { font-family: var(--font-display-face), ui-serif, Georgia, serif; font-size: var(--text-h1); line-height: 1.1; letter-spacing: -0.012em; font-weight: 400; font-variation-settings: "opsz" 36; }
 .text-h2 { font-family: var(--font-display-face), ui-serif, Georgia, serif; font-size: var(--text-h2); line-height: 1.18; letter-spacing: -0.008em; font-weight: 600; font-variation-settings: "opsz" 28; }
@@ -477,18 +475,6 @@ details[open] .fold-arrow {
 }
 
 .hairline { border-color: var(--line); }
-.hairline-strong { border-color: var(--line-2); }
-
-.gradient-text {
-  background: linear-gradient(110deg, var(--fg) 25%, var(--accent) 55%, var(--accent-3) 80%, var(--accent-2) 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-}
-
-.glow-accent {
-  text-shadow: 0 0 60px rgba(var(--accent-rgb), 0.22);
-}
 
 .aurora-line {
   background-image: linear-gradient(90deg, transparent 0%, var(--accent) 30%, var(--accent-3) 55%, var(--accent-2) 80%, transparent 100%);
@@ -858,14 +844,10 @@ body.fun-immersive > main {
   animation-delay: var(--d, 0s);
 }
 
-/* Hero cluster-topology intro — edges draw, nodes pop, parent settles to ambient */
+/* Architecture diagram intro: edges draw, then the drawing settles to ambient */
 @keyframes topo-draw-edge {
   from { stroke-dashoffset: var(--edge-len); }
   to   { stroke-dashoffset: 0; }
-}
-@keyframes topo-pop-node {
-  from { transform: scale(0.4); opacity: 0; }
-  to   { transform: scale(1);   opacity: 1; }
 }
 @keyframes topo-settle {
   from { opacity: 1; }
@@ -875,12 +857,6 @@ body.fun-immersive > main {
 .topology-playing .topo-edge {
   animation: topo-draw-edge 0.45s var(--ease-out) var(--edge-delay, 0ms) both;
 }
-.topology-playing .topo-node {
-  transform-origin: 0 0;
-  animation: topo-pop-node 0.3s cubic-bezier(0.16, 1, 0.3, 1) var(--node-delay, 0ms) both;
-}
-.topology-settled > g { opacity: 0.14; }
-.topology-settled .topo-edge { stroke-dashoffset: 0; }
 
 /* Architecture diagram — opacity-only entrance for rectangular nodes */
 @keyframes arch-node-in {
@@ -936,11 +912,6 @@ body.fun-immersive > main {
     transition: none !important;
     box-shadow: none !important;
     text-shadow: none !important;
-  }
-  .gradient-text {
-    background: none !important;
-    -webkit-text-fill-color: currentColor !important;
-    color: var(--accent) !important;
   }
 
   /* Layout — let content flow, no fixed heights */

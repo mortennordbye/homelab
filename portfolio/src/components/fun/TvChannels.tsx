@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { Dict, Lang } from "@/lib/i18n";
-import { certDaysLeft } from "./feed";
+import { certDaysLeft } from "@/lib/cluster-feed";
 import { useRoomLang } from "./lang";
 import type { PanelProps } from "./Panels";
 
