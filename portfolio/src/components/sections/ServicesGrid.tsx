@@ -81,7 +81,7 @@ export function ServicesGrid({ lang }: { lang: Lang }) {
                   <p className="mt-2 text-sm text-fg-2 leading-snug">{s.proof.label}</p>
                   {s.proof.workSlug && (
                     <Link
-                      href={localePath(lang, `/work/${s.proof.workSlug}`)}
+                      href={localePath(lang, `/work/${s.proof.workSlug}/`)}
                       className="focus-ring mt-3 inline-block text-xs text-copper underline-offset-4 hover:underline"
                     >
                       {t.caseStudy}

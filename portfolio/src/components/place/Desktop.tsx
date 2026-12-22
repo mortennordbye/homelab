@@ -446,7 +446,7 @@ function FilesApp({
       </div>
       <div className="min-w-0 flex-1 overflow-y-auto py-1" style={{ background: UI.view }}>
         {place === "work" &&
-          shelf.books.map((b) => row(b.slug, Briefcase, b.title, `${b.client} · ${b.period}`, () => open(localePath(lang, `/work/${b.slug}`))))}
+          shelf.books.map((b) => row(b.slug, Briefcase, b.title, `${b.client} · ${b.period}`, () => open(localePath(lang, `/work/${b.slug}/`))))}
         {place === "blog" &&
           (posts === null ? (
             <p className="px-4 py-3" style={{ color: UI.dim, fontSize: 13 }}>{t.loading}</p>

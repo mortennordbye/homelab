@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { openGraph } from "@/lib/open-graph";
 import { pageTitle } from "@/lib/page-title";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
@@ -102,13 +103,13 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
       // The Markdown copy is English.
       ...(lang === "en" ? { types: { "text/markdown": `/work/${w.slug}.md` } } : {}),
     },
-    openGraph: {
+    openGraph: openGraph(lang, {
       type: "article",
       url,
       title: w.title,
       description: w.summary,
       images: [w.cover],
-    },
+    }),
   };
 }
 

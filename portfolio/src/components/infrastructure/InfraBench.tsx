@@ -200,7 +200,7 @@ export function InfraBench({ lang = "en" }: { lang?: Lang }) {
                 {t.intro}
               </p>
               <Link
-                href="/infrastructure"
+                href="/infrastructure/"
                 className="focus-ring inline-flex items-center gap-2 whitespace-nowrap font-display text-sm text-accent hover:underline"
               >
                 {t.pathLink}

@@ -8,6 +8,7 @@ import { ScrollToTop } from "@/components/layout/ScrollToTop";
 import { CommandPalette } from "@/components/CommandPalette";
 import { site } from "@/content/site";
 import { certs } from "@/content/resume";
+import { openGraph } from "@/lib/open-graph";
 import { getAllWork } from "@/lib/work";
 import { getAllPosts } from "@/lib/posts";
 import { services } from "@/content/services";
@@ -68,7 +69,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
       template: `%s | ${site.firstName} ${site.lastName}`,
     },
     description: text(lang).description,
-    openGraph: { ...baseMetadata.openGraph, locale: lang === "no" ? "nb_NO" : "en_GB" },
+    openGraph: openGraph(lang),
   };
 }
 
@@ -88,14 +89,6 @@ const baseMetadata: Metadata = {
     "Nordbye",
     ...site.keywords,
   ],
-  openGraph: {
-    // Only the values that are genuinely site-wide. A literal title or url
-    // here overrides every child route, so a shared case study previews as
-    // the homepage. Title and description fall through from each page.
-    type: "website",
-    locale: "en_GB",
-    siteName: `${site.firstName} ${site.lastName}`,
-  },
   twitter: {
     card: "summary_large_image",
   },

@@ -13,7 +13,7 @@ propose anything about how the site looks. The LinkedIn banner and its build scr
 The Norwegian version under `/no/`, how it is built and its writing rules: [norwegian.md](norwegian.md). The 3D flat at `/place` has its own guide: [place.md](place.md). The cert list syncs from
 Credly and Microsoft Learn: [certs.md](certs.md).
 
-AI agents get a Markdown copy of every page: `/index.md`, `/work/<slug>.md`,
+AI agents get a Markdown copy of every page: `/index.md`, `/work/<slug>.md`, `/blog/<slug>.md`,
 `/infrastructure.md`, `/api.md`, `/place.md` and `/brand.md`. `/llms.txt` lists them and
 `/llms-full.txt` holds all of them in one file. `src/lib/markdown.ts` builds them from the same
 content modules as the pages, so a new case study or page section shows up there without a

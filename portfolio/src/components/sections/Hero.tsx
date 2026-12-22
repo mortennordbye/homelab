@@ -86,7 +86,7 @@ export function Hero({
     // Two frames: one to mount the clone at its start rect, one to let the
     // browser record that rect before the transform is applied to it.
     requestAnimationFrame(() => requestAnimationFrame(() => setEntering(true)));
-    window.setTimeout(() => router.push(localePath(lang, "/place")), ENTER_MS);
+    window.setTimeout(() => router.push(localePath(lang, "/place/")), ENTER_MS);
   };
 
   /* Scale about the monitor's own centre and move that centre to the centre of
@@ -163,7 +163,7 @@ export function Hero({
               and should not claim to be a feed. */}
           <div className="mt-10 flex flex-wrap items-start gap-x-10 gap-y-8">
             <Link
-              href={localePath(lang, "/place")}
+              href={localePath(lang, "/place/")}
               onClick={enterRoom}
               className="room-feed focus-ring group inline-flex w-full max-w-[300px] flex-col items-start gap-3.5 sm:w-[268px]"
             >
