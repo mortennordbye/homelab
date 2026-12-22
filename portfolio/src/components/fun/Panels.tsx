@@ -6,7 +6,7 @@ import {
   relative,
   type ClusterStatus,
   type FeedState,
-} from "./feed";
+} from "@/lib/cluster-feed";
 import type { Dict, Lang } from "@/lib/i18n";
 
 // Accents come from the site tokens so the room reads as the same product.
@@ -430,7 +430,7 @@ export function panelsFor(lang: Lang): PanelDef[] {
     title: t.uptime,
     accent: ACCENT.green,
     body: ({ status }) => {
-      const uptime = buildUptime(status?.history);
+      const uptime = buildUptime(status?.history, lang);
       if (!uptime) return <Empty what={t.noHistory} note={t.notReported} />;
       return (
         <>

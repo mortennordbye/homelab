@@ -63,11 +63,6 @@ export const HOSTS: Host[] = [
   },
 ];
 
-/** Which host runs a given node, for turning a node name back into a machine. */
-export function hostOf(node: string): Host | undefined {
-  return HOSTS.find((h) => h.nodes.includes(node));
-}
-
 export type Device = {
   id: DeviceId;
   label: string;

@@ -7,7 +7,7 @@ import { site } from "@/content/site";
 import { siteNo } from "@/content/no/site";
 import { mcp } from "@/content/api";
 import { localePath, type Dict, type Lang } from "@/lib/i18n";
-import { certDaysLeft } from "./feed";
+import { certDaysLeft } from "@/lib/cluster-feed";
 import { Interactive } from "./interaction";
 import { useRoomLang } from "./lang";
 import type { PanelProps } from "./Panels";

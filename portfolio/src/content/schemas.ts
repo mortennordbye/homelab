@@ -109,12 +109,10 @@ export const nodeKindSchema = z.enum([
   "external",
   "external-old",
 ]);
-export type NodeKind = z.infer<typeof nodeKindSchema>;
 
 export const edgeStyleSchema = z
   .enum(["solid", "supply", "telemetry", "migration"])
   .default("solid");
-export type EdgeStyle = z.infer<typeof edgeStyleSchema>;
 
 export const archNodeDetailSchema = z.object({
   role: z.string().optional(),
@@ -163,4 +161,3 @@ export const architectureSchema = z.object({
 export type Architecture = z.infer<typeof architectureSchema>;
 export type ArchNode = z.infer<typeof archNodeSchema>;
 export type ArchEdge = z.infer<typeof archEdgeSchema>;
-export type ArchGroup = z.infer<typeof archGroupSchema>;
