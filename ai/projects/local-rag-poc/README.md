@@ -206,7 +206,7 @@ The score is document-level precision@k: the share of the top `TOP_K` chunks tha
 
 - Multi-document corpus loader (walks a directory instead of one file).
 - Streaming responses, web UI, FastAPI wrapper.
-- Cluster deployment — if this graduates, manifests land in `k8s/talos/apps/local-rag/` and LM Studio is replaced by an in-cluster runtime (Ollama or vLLM under `ai/local-llm/stacks/`).
+- Cluster deployment — if this graduates, manifests land in `k8s/talos/apps/local-rag/` and LM Studio is replaced by an in-cluster runtime (Ollama or vLLM).
 
 ## File map
 

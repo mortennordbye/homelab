@@ -3,7 +3,8 @@
  * top carries only what moves. A comet of light runs along every connector the
  * cover draws, the tile it reaches glows, a red (denied) connector stops at its
  * block marker and bursts, and the corner arcs ripple. Covers are authored to
- * blog/IMAGE-STYLE.md; this reads their geometry and needs nothing extra in them.
+ * portfolio/branding/blog/IMAGE-STYLE.md; this reads their geometry and needs
+ * nothing extra in them.
  *
  * Nothing in the cover itself changes per frame: a change there makes the
  * browser raster the whole cover again, text and logos included.

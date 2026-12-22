@@ -53,11 +53,11 @@ k8s/**/charts/
 # ──────────────────────────────────────────────────────────────
 # AI — never commit local model weights or runtime caches
 # ──────────────────────────────────────────────────────────────
-ai/local-llm/**/*.gguf
-ai/local-llm/**/*.bin
-ai/local-llm/**/*.safetensors
-ai/local-llm/**/*.pt
-ai/local-llm/**/*.onnx
+ai/**/*.gguf
+ai/**/*.bin
+ai/**/*.safetensors
+ai/**/*.pt
+ai/**/*.onnx
 ai/**/.venv/
 __pycache__/
 *.pyc
