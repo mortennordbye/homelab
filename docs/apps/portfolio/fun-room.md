@@ -65,9 +65,9 @@ All under `portfolio/src/`.
 | `app/fun/page.tsx` | Server component. Reads case studies, certs and career from disk and passes them down. |
 | `app/fun/FunRoomClient.tsx` | Thin client wrapper: `next/dynamic` with `ssr:false` is illegal in a Server Component. |
 | `components/fun/FunRoom.tsx` | The root: scene composition, lighting, post-processing, HUD, all card state, the loading flow. |
-| `components/fun/Room.tsx` | Room shell and furniture: walls, floor, desk, door, lantern, sideboard placement, object placement. Also owns `DESK_SCREEN` / `DESK_TERMINAL` / `CHAIR_Z`, because the stands and the collision boxes have to agree with them. |
-| `components/fun/flat.ts` | The floor plan: zones, wall runs with door openings, and the plan-to-world helpers (`at`, `px`, `pz`). Placements are written in plan metres so they can be checked against the drawing. |
-| `components/fun/Furniture.tsx` | Sofa and television; the wood stove, the small corner table and its chairs; the kitchen; the bedroom (bed, mirrored wardrobe, over-bed units, fan, poster, blind); the bathroom. |
+| `components/fun/Room.tsx` | Room shell and furniture: walls, floor, desk, door, lantern, sideboard placement, object placement. Also owns `DESK_SCREEN` / `DESK_TERMINAL`, because the stands have to agree with them. |
+| `components/fun/flat.ts` | The floor plan: zones, wall runs with door openings, the positions of the desk, chair, stove, table and lantern that the collision boxes also read, and the plan-to-world helpers (`at`, `px`, `pz`). Placements are written in plan metres so they can be checked against the drawing. |
+| `components/fun/furniture/` | One file per room (`living`, `kitchen`, `bathroom`, `bedroom`), `textiles` for rugs, curtains and the blind, and `shared` for what more than one room uses. |
 | `components/fun/Hallway.tsx` | The entré: coat run, shoe rack, and the tall cabinet (`CABINET`) that holds the case studies. |
 | `components/fun/Contents.tsx` | What stands inside cupboards, drawers and the fridge, as two instanced meshes. |
 | `components/fun/Leds.tsx` | The status LEDs, as one instanced mesh. |
@@ -534,7 +534,7 @@ an `Led` on something that moves. It holds `MAX` LEDs and skips any past that, w
 
 A reflector is a second copy of the flat. drei's `MeshReflectorMaterial` renders the whole scene
 from a mirrored camera every frame, so the floor is a plain standard material. The wardrobe
-mirrors are real, but they are live only inside `MIRROR_LIVE` in `Furniture.tsx`. Outside it,
+mirrors are real, but they are live only inside `MIRROR_LIVE` in `furniture/bedroom.tsx`. Outside it,
 `<Activity>` hides them and a dark metal stand-in shows. Hide them, never unmount them. drei
 does not dispose its render targets, so every remount leaks GPU memory.
 

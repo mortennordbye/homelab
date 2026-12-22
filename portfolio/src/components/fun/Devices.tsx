@@ -13,7 +13,7 @@ import { useRoomLang } from "./lang";
 import { MERGE_STATIC } from "./StaticMerge";
 import { Sonos } from "./Sonos";
 import { Led } from "./Leds";
-import { Television } from "./Furniture";
+import { Television } from "./furniture/living";
 import { OAK } from "@/components/materials/oak";
 
 /**

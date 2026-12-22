@@ -6,7 +6,7 @@ import * as THREE from "three";
 import { RoundedBox } from "@/components/scene/RoundedBox";
 import { SKIN } from "./Body";
 import { isTyping } from "./FirstPerson";
-import { RemoteModel } from "./Furniture";
+import { RemoteModel } from "./furniture/living";
 import { useSay } from "./interaction";
 import { useRoomLang } from "./lang";
 import type { Dict } from "@/lib/i18n";
