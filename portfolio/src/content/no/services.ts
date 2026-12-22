@@ -15,7 +15,7 @@ const raw: Service[] = [
     blurb:
       "Azure-plattformer designet og bygget med Terraform, fra landing zone og nettverk til AKS og overvåking. Jeg flytter også eksisterende tjenester til Azure, én og én.",
     summary:
-      "Jeg designer og bygger Azure-miljøer som tåler produksjon og er lette å forstå for teamet som drifter dem. Det omfatter arkitekturvalgene, Terraform-koden som implementerer dem og migreringen av eksisterende tjenester over til det nye miljøet.",
+      "Som Azure-konsulent i Oslo designer og bygger jeg miljøer som tåler produksjon og er lette å forstå for teamet som drifter dem. Det omfatter arkitekturvalgene, Terraform-koden som implementerer dem og migreringen av eksisterende tjenester over til det nye miljøet.",
     bullets: [
       "Jeg designer landing zones, nettverk og identitet tilpasset tjenestene og kravene de må oppfylle.",
       "Jeg bygger plattformen i Terraform, med AKS, Front Door, vWAN, Key Vault, ACR og overvåking.",
@@ -36,7 +36,7 @@ const raw: Service[] = [
     blurb:
       "Kubernetes-plattformer, GitOps med Argo CD og CI/CD, slik at teamene kan rulle ut trygt uten å tenke på det som ligger under. Hver endring går gjennom en pull request og kan rulles tilbake.",
     summary:
-      "Jeg bygger plattformlaget som applikasjonsteamene ruller ut på, med Kubernetes-clustere, GitOps og pipelinene rundt dem. Målet er en plattform som er stabil, har god overvåking og kan rulles tilbake, der en endring går gjennom en pull request som resten av koden.",
+      "Som Kubernetes-konsulent i Oslo bygger jeg plattformlaget som applikasjonsteamene ruller ut på, med clustere, GitOps og pipelinene rundt dem. Målet er en plattform som er stabil, har god overvåking og kan rulles tilbake, der en endring går gjennom en pull request som resten av koden.",
     bullets: [
       "Jeg designer og drifter Kubernetes-clustere, med nettverk, lagring, ingress og autoskalering.",
       "Jeg setter opp GitOps med Argo CD, slik at hver endring blir gjennomgått, versjonert og kan rulles tilbake.",

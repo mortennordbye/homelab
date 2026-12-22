@@ -38,7 +38,7 @@ export const site = {
   hero: {
     rotating: ["Platform Engineer", "Cloud Engineer"],
     headline: "I am a Platform Engineer.",
-    sub: "Based in Oslo. I build and run Azure infrastructure for customer environments. Azure networking, AKS with GitOps, observability, and the platform pieces that keep a cluster running properly. Open to consulting and platform engagements.",
+    sub: "I work as an Azure and Kubernetes consultant in Oslo, through Nimtech. I build and run platforms for customers in sectors such as healthcare, aviation and transport. That covers networking, AKS with GitOps, observability and the rest of what keeps a cluster running well. I am open to new engagements.",
   },
   about: [
     "Skilled ICT Service Operator by trade. Started on the front line in an Operations Centre, monitoring alarms and running incidents across customer environments, then moved into platform and cloud engineering as the workloads followed. Scripting led to automation, automation led to infrastructure as code, and the work shifted from reacting to alerts to building the platforms that produce them.",

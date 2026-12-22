@@ -5,7 +5,7 @@ kind: "professional"
 client: "Konfidensiell storkunde"
 role: "Engineer"
 period: "2026"
-summary: "Jeg fant årsaken til en feil som gikk igjen i produksjon i en .NET-applikasjon. Det var thread-pool starvation når mange synkrone kall kom samtidig. Jeg satte sammen komponentene til kunden i et eget testoppsett og fant mønsteret som fylte opp thread-poolen."
+summary: "En .NET-applikasjon på AKS feilet ved lasttopper i tre måneder. Årsaken var thread-pool starvation. For mange synkrone kall fylte opp thread-poolen, så probene feilet og containerne startet på nytt. Jeg gjenskapte feilen utenfor produksjon. En innstilling i .NET og en omskriving til async løste den."
 stack:
   - ".NET"
   - "AKS"
