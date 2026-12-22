@@ -30,7 +30,7 @@ assert len(icons) == 5, f'expected 5 inlined icons, found {len(icons)}'
 
 # Everything lives in a central safe box. LinkedIn trims top and bottom on
 # phones (documented in the README) and, as the live profile showed, crops the
-# sides too — the previous right-aligned layout lost the "b" of blog.nordbye.it.
+# sides too — the previous right-aligned layout lost its first letter.
 # Centred horizontally and vertically, inside the middle ~800x190, survives both.
 CX, CY = W / 2, 196
 
@@ -56,7 +56,7 @@ def label(x, y, text, size, fill, font=MONO, weight=500, anchor='start', ls='0')
 # the middle 800px. Advance widths are estimated for DejaVu Sans Bold at 46px.
 URL_SIZE = 46
 GAPX = 34
-w_blog = len('blog.nordbye.it') * URL_SIZE * 0.545
+w_blog = len('nordbye.it/blog') * URL_SIZE * 0.545
 w_site = len('nordbye.it') * URL_SIZE * 0.545
 link_y = CY + 34
 sub_y = link_y + 30
@@ -67,7 +67,7 @@ div_x = blog_right + GAPX
 site_left = div_x + GAPX
 
 svg = f'''<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}" role="img"
-     aria-label="nordbye.it portfolio and blog.nordbye.it tech blog, Azure Kubernetes ArgoCD Terraform GitHub">
+     aria-label="nordbye.it portfolio and nordbye.it/blog tech blog, Azure Kubernetes ArgoCD Terraform GitHub">
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
       <stop offset="0" stop-color="{BG_TOP}"/><stop offset="1" stop-color="{BG_BOT}"/>
@@ -96,7 +96,7 @@ svg = f'''<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewB
 
   <!-- the two destinations, centred either side of the divider -->
   <g>
-    {label(blog_right, link_y, 'blog.nordbye.it', URL_SIZE, SNOW, SANS, 700, 'end', '-0.5')}
+    {label(blog_right, link_y, 'nordbye.it/blog', URL_SIZE, SNOW, SANS, 700, 'end', '-0.5')}
     {label(blog_right, sub_y, 'TECH BLOG', 17, ACCENT, MONO, 500, 'end', '4')}
   </g>
   <g>

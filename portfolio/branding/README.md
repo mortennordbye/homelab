@@ -5,7 +5,7 @@ third-party profiles), kept here so they are versioned and reproducible.
 
 Current asset: `linkedin-banner.svg`, rendered to `linkedin-banner.png`, the LinkedIn profile
 background banner. It shares its palette and render toolchain with the blog covers
-(`blog/IMAGE-STYLE.md`).
+(`blog/IMAGE-STYLE.md` beside this file, local only).
 
 The on-site brand (decisions, art direction, asset list) is documented in
 [../../docs/apps/portfolio/brand/](../../docs/apps/portfolio/brand/README.md). On-site the
@@ -84,7 +84,7 @@ the canvas centre (792, 198).
 │                                                              │
 │                   [▪][▪][▪][▪][▪]        ← tiles, y100        │
 │                                                              │
-│          blog.nordbye.it │ nordbye.it    ← domains, y230      │
+│          nordbye.it/blog │ nordbye.it    ← domains, y230      │
 │               TECH BLOG  │ PORTFOLIO     ← labels,  y260      │
 │                                                              │
 │ (avatar tucks here)                        ⌒ aperture arcs ⌒ │

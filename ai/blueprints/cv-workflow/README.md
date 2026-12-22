@@ -49,7 +49,7 @@ go anywhere public. That's the whole point of keeping it gitignored and
 local.
 
 Worth thinking about, then, **what you feed it to.** A locally-run model
-(see `ai/local-llm/`) keeps the raw layer on your own hardware. A public /
+keeps the raw layer on your own hardware. A public /
 hosted assistant means handing your full career history — customer names
 included — to a third party, subject to whatever their retention and training
 terms say on the day. Neither choice is wrong; they're just different trust

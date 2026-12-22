@@ -123,7 +123,7 @@ homelab
 │   ├── platform/
 │   ├── apps/
 │   └── backlog/
-└── ai/                                  # AI agents, skills, projects, local LLM
+└── ai/                                  # AI skills, projects, prompts
     ├── agents/
     ├── skills/
     ├── projects/

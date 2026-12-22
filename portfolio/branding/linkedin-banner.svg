@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1584" height="396" viewBox="0 0 1584 396" role="img"
-     aria-label="nordbye.it portfolio and blog.nordbye.it tech blog, Azure Kubernetes ArgoCD Terraform GitHub">
+     aria-label="nordbye.it portfolio and nordbye.it/blog tech blog, Azure Kubernetes ArgoCD Terraform GitHub">
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
       <stop offset="0" stop-color="#0a0a0a"/><stop offset="1" stop-color="#040404"/>
@@ -28,7 +28,7 @@
 
   <!-- the two destinations, centred either side of the divider -->
   <g>
-    <text x="820.675" y="230" font-family="'DejaVu Sans','Helvetica',sans-serif" font-size="46" font-weight="700" fill="#e7e7e7" text-anchor="end" letter-spacing="-0.5">blog.nordbye.it</text>
+    <text x="820.675" y="230" font-family="'DejaVu Sans','Helvetica',sans-serif" font-size="46" font-weight="700" fill="#e7e7e7" text-anchor="end" letter-spacing="-0.5">nordbye.it/blog</text>
     <text x="820.675" y="260" font-family="'JetBrains Mono','DejaVu Sans Mono',monospace" font-size="17" font-weight="500" fill="#51a45e" text-anchor="end" letter-spacing="4">TECH BLOG</text>
   </g>
   <g>
