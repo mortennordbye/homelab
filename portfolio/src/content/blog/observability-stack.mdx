@@ -156,7 +156,7 @@ The Traefik side is one block, and the number in it is the opinionated bit.
 **Full file:** [`traefik/values.yaml`](https://github.com/mortennordbye/Homelab/blob/main/k8s/talos/infra/traefik/values.yaml)
 
 ```yaml
-# Emit OTLP traces for every ingress request to Tempo (blog.nordbye.it included).
+# Emit OTLP traces for every ingress request to Tempo.
 tracing:
   serviceName: traefik
   sampleRate: 1.0                # 100%. Every request gets a trace.

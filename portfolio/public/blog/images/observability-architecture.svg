@@ -25,7 +25,7 @@
   <rect x="2" y="2" width="1136" height="472" rx="16" fill="url(#grid)"/>
 
   <!-- URL mark -->
-  <text x="1100" y="40" text-anchor="end" fill="#8898aa" font-size="20">blog.nordbye.it</text>
+  <text x="1100" y="40" text-anchor="end" fill="#8898aa" font-size="20">nordbye.it/blog</text>
 
   <!-- column headers -->
   <g fill="#8898aa" font-size="15" font-weight="700" letter-spacing="2" text-anchor="middle">
