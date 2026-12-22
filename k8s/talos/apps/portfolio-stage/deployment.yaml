@@ -13,7 +13,8 @@ spec:
       labels:
         app: stage-portfolio
     spec:
-      terminationGracePeriodSeconds: 15
+      # Includes the preStop sleep.
+      terminationGracePeriodSeconds: 25
       automountServiceAccountToken: false
       enableServiceLinks: false
       securityContext:
@@ -66,6 +67,23 @@ spec:
           resources:
             requests: { cpu: 100m, memory: 192Mi }
             limits: { cpu: 500m, memory: 512Mi }
+          # Keep serving until the gateway stops routing here: a request to a
+          # pod that is gone gets no answer until it times out.
+          lifecycle:
+            preStop:
+              sleep:
+                seconds: 10
+          # Renders a real page, so the first visitor does not wait for a cold server.
+          startupProbe:
+            httpGet:
+              path: /infrastructure/
+              port: http
+              httpHeaders:
+                - name: Host
+                  value: portfolio-stage.local.bigd.no
+            periodSeconds: 2
+            timeoutSeconds: 5
+            failureThreshold: 30
           livenessProbe:
             httpGet:
               path: /api/health
