@@ -342,8 +342,12 @@ spec:
             outputs:
               - name: zoneId
                 fromExpression: response.body.result[0].id
+              - name: rolledOutAt
+                fromExpression: string(now().Unix())
         # purge_everything: purge by hostname/prefix is Enterprise-only, and
         # purge by URL would mean enumerating every hashed filename.
+        # The step repeats until 20 s after the rollout: an old pod serves for
+        # 10 s more (preStop), and a page it answers would stay at the edge for 4h.
         - uses: http
           as: purge-cache
           retry:
@@ -357,8 +361,9 @@ spec:
               - name: Content-Type
                 value: application/json
             body: '{"purge_everything":true}'
+            pollInterval: 10s
             # Status alone is the signal. An assert on response.body.success would
             # turn an unparseable body into a failed promotion.
-            successExpression: response.status == 200
+            successExpression: response.status == 200 && now().Unix() - ${{ outputs['cf-zone'].rolledOutAt }} >= 20
           # No continueOnError: a purge that did not happen means broken HTML at
           # the edge for hours, and the pipeline must show that as a failure.
