@@ -174,11 +174,11 @@ Known gaps that the team agreed to leave for later. Each entry has four parts: *
 
 ## Portfolio
 
-### Last leftovers of the Hugo blog
-- **What:** remove the blog Web Analytics site in `terraform/cloudflare/nordbye-it/web-analytics.tf` and the `blog-stage` name in `terraform/unifi/dns/records.tf`, and delete the GHCR package `homelab/blog`. Keep the `blog` DNS record and `redirect.tf`: old links depend on them.
-- **Why deferred:** the Terraform changes need a reviewed plan and an apply. The image makes a rollback of the Hugo app possible.
-- **Unblock:** the owner's yes to each apply. For the image, 2027-01-03 with no crawl errors for blog.nordbye.it in Search Console.
-- **Where:** the paths above, `docs/platform/network/cloudflare.md`.
+### Delete the Hugo blog image
+- **What:** delete the GHCR package `homelab/blog`.
+- **Why deferred:** the image makes a rollback of the Hugo app possible.
+- **Unblock:** 2027-01-03, with no crawl errors for blog.nordbye.it in Search Console.
+- **Where:** the package page on GitHub.
 
 ### SEO: the content-shaped half of the 2026-09-16 audit
 - **What:** A 132-finding search/AI-visibility audit of nordbye.it was acted on for metadata only. The content and component findings were left out on purpose, except the case-study byline. The gaps are these. No direct-answer paragraph under the "How it went." heading: the first extractable block is the case-study title card on all 13 pages. No key-facts summary near the top of the 3,262-word homepage, which also has zero question-shaped headings. No outbound links to third-party authorities: every external link on the site is self-owned, while the pages state facts about GDPR, Microsoft's WAF Application Landing Zone and Norsk Helsenett. No figures on `healthcare-rhel-migration` or `postgres-tls-healthcare`: they carry zero numbers, while their siblings on the same template carry 7-8 substantive numbers each.
