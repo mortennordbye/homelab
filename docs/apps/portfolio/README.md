@@ -27,13 +27,13 @@ TypeScript SDK in `src/app/mcp/route.ts`. Each request builds a new server and t
 session state lives in the pod. The tools read the Markdown builder, `getAllWork()`, the blog
 posts and the cluster status file. `mcp` in `src/content/api.ts` is the one list of tools: the
 route registers them, and the `/api` sheet, the `/api/v1` index, the Contact section, the footer
-colophon, the room terminal and the Markdown copies all print it. A new tool needs an entry
+colophon, the terminal in My place and the Markdown copies all print it. A new tool needs an entry
 there and a `registerTool` call in the route. The path sits behind the same Traefik rate limit as
 the rest of the site.
 
 The hero shows stills before or instead of WebGL: `public/images/globe-poster.webp`,
 `globe-poster-mobile.webp` and `room-poster.webp`. They are frames of the live scenes. After a
-change to the globe or the room, run `make hero-posters` in `portfolio/` to capture them again.
+change to the globe or the scene, run `make hero-posters` in `portfolio/` to capture them again.
 The target builds the prod image and screenshots both scenes with headless Chromium on
 SwiftShader (`scripts/hero-posters.mts`).
 
@@ -72,7 +72,7 @@ Three traps:
   on the page that holds the link, about 300 KB on the front page.
 
 The index, the feed at `/blog/index.xml`, the sitemap, the front page section, `/api/v1/blog`,
-the room in `/place` and MCP `search_blog` all read the posts through `src/lib/posts.ts`. A
+the scene in `/place` and MCP `search_blog` all read the posts through `src/lib/posts.ts`. A
 new post shows up in each of them after the next deploy.
 
 ## Case studies

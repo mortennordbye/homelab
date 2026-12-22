@@ -84,7 +84,7 @@ Each area page has its own diagram that shows one part in more detail.
 | Signals, traces, alerts, cost, SLOs, the SRE loop | [Observability](../platform/observability/README.md) and its pages |
 | Kyverno reports, image provenance | [Policy](../platform/policy/README.md) |
 | Postgres, storage classes, backups, PBS | [Data](../platform/data/postgres.md), [storage](../platform/storage/README.md), [backups](../platform/backups/README.md) |
-| Media stack, innestemme, reelsmith, verksted, the 3D room | [Apps](../apps/media-stack/README.md): one page per app |
+| Media stack, innestemme, reelsmith, verksted, My place | [Apps](../apps/media-stack/README.md): one page per app |
 
 ## How the diagrams are built
 

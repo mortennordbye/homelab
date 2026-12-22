@@ -178,13 +178,13 @@ function placeMarkdown(): string {
 
 > ${pageMeta.place.description}
 
-The room is a WebGL scene, and it holds the same content as the rest of the site. Each object below has a plain page.
+My place is a WebGL scene, and it holds the same content as the rest of the site. Each object below has a plain page.
 
 ## On the shelf
 
 ${list(work.map((w) => `[${w.title}](${site.url}/work/${w.slug}.md)`))}
 
-## Elsewhere in the room
+## Elsewhere in my place
 
 - Certifications and career timeline: ${site.url}/index.md
 - Brand system: ${site.url}/brand.md

@@ -91,7 +91,7 @@ const text: Dict<{
     openSpan: "now",
     careerStamp: "CAREER",
     toolboxLabel: "the toolbox",
-    toolboxDetail: "how this room was built",
+    toolboxDetail: "how this place was built",
   },
   no: {
     findMe: "FINN MEG",
@@ -131,7 +131,7 @@ const text: Dict<{
     openSpan: "nå",
     careerStamp: "KARRIERE",
     toolboxLabel: "verktøykassa",
-    toolboxDetail: "slik ble rommet bygget",
+    toolboxDetail: "slik ble dette bygget",
   },
 };
 
@@ -839,7 +839,7 @@ export function PhotoAlbum({
 /** What the toolbox opens: how the room itself was made. */
 const BUILT_WITH: Dict<InfoCard> = {
   en: {
-    kicker: "how this room was built",
+    kicker: "how this place was built",
     title: "Hand-built, in the browser",
     subtitle: "Next.js, React Three Fiber and a lot of three.js",
     rows: [
@@ -857,7 +857,7 @@ const BUILT_WITH: Dict<InfoCard> = {
     hrefLabel: "read the source",
   },
   no: {
-    kicker: "slik ble rommet bygget",
+    kicker: "slik ble dette bygget",
     title: "Håndlaget i nettleseren",
     subtitle: "Next.js, React Three Fiber og mye three.js",
     rows: [
@@ -869,7 +869,7 @@ const BUILT_WITH: Dict<InfoCard> = {
       { k: "Hosting", v: "Et Docker-image på Talos-clusteret i homelaben, rullet ut av Kargo og Argo CD" },
     ],
     body:
-      "Nesten alt her er tegnet i kode. Møblene er bokser og sylindere, og teppet og rullegardinen har teksturer som er malt på et canvas. Bare gulvet, veggene, planten og kroppen din lastes ned. Skjermene og TV-en er vanlige nettsider lagt på glasset. Derfor er teksten skarp, og terminalen på pulten kjører på ordentlig. Rommet rulles ut på samme måte som resten av nettsiden, til clusteret som står på TV-benken.",
+      "Nesten alt her er tegnet i kode. Møblene er bokser og sylindere, og teppet og rullegardinen har teksturer som er malt på et canvas. Bare gulvet, veggene, planten og kroppen din lastes ned. Skjermene og TV-en er vanlige nettsider lagt på glasset. Derfor er teksten skarp, og terminalen på pulten kjører på ordentlig. Alt rulles ut på samme måte som resten av nettsiden, til clusteret som står på TV-benken.",
     tags: ["Next.js", "React", "three.js", "React Three Fiber", "drei", "Tailwind", "TypeScript"],
     href: "https://github.com/mortennordbye/homelab/tree/main/portfolio/src/components/place",
     hrefLabel: "les kildekoden",

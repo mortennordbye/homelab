@@ -36,7 +36,7 @@ export function RoomBackdrop() {
 const JOKES: Dict<string[]> = {
   en: [
     "it's always DNS",
-    "terraform plan: 1 room to add, 0 to change, 0 to destroy",
+    "terraform plan: 1 home to add, 0 to change, 0 to destroy",
     "asking etcd for quorum on where the sofa goes",
     "restarting the pod that was fine all along",
     "hanging the certificates slightly crooked, for realism",
@@ -45,7 +45,7 @@ const JOKES: Dict<string[]> = {
     "lighting the stove. cold starts take a while",
     "rolling the wallpaper back to the last known good version",
     "teaching the printer to print instead of jam",
-    "the cache is cold, and so is the flat",
+    "the cache is cold, and so is the hallway",
     "kubectl apply -f furniture.yaml",
     "vacuuming under the sofa. it is a stateful workload",
     "renewing the doormat's TLS certificate",
@@ -67,7 +67,7 @@ const JOKES: Dict<string[]> = {
   ],
   no: [
     "det er alltid DNS",
-    "terraform plan sier 1 rom å legge til, 0 å endre, 0 å slette",
+    "terraform plan sier 1 hjem å legge til, 0 å endre, 0 å slette",
     "ber etcd om quorum på hvor sofaen skal stå",
     "starter poden på nytt, den var i orden hele tiden",
     "henger sertifikatene litt skjevt, for realismens skyld",
@@ -76,7 +76,7 @@ const JOKES: Dict<string[]> = {
     "fyrer opp i ovnen. kaldstart tar sin tid",
     "ruller tapetet tilbake til siste versjon som virket",
     "lærer skriveren å skrive ut i stedet for å sette seg fast",
-    "cachen er kald, og det er leiligheten også",
+    "cachen er kald, og det er gangen også",
     "kubectl apply -f furniture.yaml",
     "støvsuger under sofaen. det er en stateful workload",
     "fornyer TLS-sertifikatet til dørmatta",
@@ -166,18 +166,18 @@ function RoomLights({ stage }: { stage: LoadStage }) {
 
 const text: Dict<{ eyebrow: string; building: string; warming: string; ready: string; loading: string }> = {
   en: {
-    eyebrow: "nordbye.it · the room",
-    building: "building the room",
-    warming: "warming up the room…",
+    eyebrow: "nordbye.it · my place",
+    building: "building my place",
+    warming: "warming up…",
     ready: "ready",
-    loading: "loading the room",
+    loading: "loading my place",
   },
   no: {
-    eyebrow: "nordbye.it · rommet",
-    building: "bygger rommet",
-    warming: "varmer opp rommet…",
+    eyebrow: "nordbye.it · hjemme hos meg",
+    building: "setter inn møblene",
+    warming: "varmer opp…",
     ready: "klar",
-    loading: "laster rommet",
+    loading: "laster inn",
   },
 };
 
