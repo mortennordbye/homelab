@@ -60,7 +60,7 @@ The overview and the network flow of the whole homelab, and how to read and chan
   prometheus-operator CRDs, the VolumeSnapshot CRDs that VolSync needs, and Traefik's.
   Traefik's own chart renders with `includeCRDs: false`.
 - Kargo promotes every image built here or in an app repo, except innestemme's. That tag
-  is bumped by hand. Portfolio and blog go from stage to prod. headroom demo goes to prod.
+  is bumped by hand. Portfolio goes from stage to prod. headroom demo goes to prod.
   logeverylift, verksted and reelsmith go straight to prod. Every prod promotion is a pull
   request ([`../platform/delivery/kargo.md`](../platform/delivery/kargo.md)). CI only
   builds and pushes tags ([`../platform/delivery/ci.md`](../platform/delivery/ci.md)).
@@ -168,10 +168,10 @@ have apps that depend on each other:
 
 - Media: requests, downloads behind a VPN, Plex, subtitles and re-encoding, with a
   separate 4K film library ([`../apps/media-stack/README.md`](../apps/media-stack/README.md)).
-- Sites: portfolio and blog. Each has a stage and a prod, and Kargo promotes them
-  ([`../apps/portfolio/README.md`](../apps/portfolio/README.md)). The portfolio serves the
-  blog at nordbye.it/blog. The Hugo blog app gets no public traffic: Cloudflare redirects
-  blog.nordbye.it to nordbye.it/blog ([`../apps/blog/README.md`](../apps/blog/README.md)).
+- Sites: the portfolio, with a stage and a prod that Kargo promotes
+  ([`../apps/portfolio/README.md`](../apps/portfolio/README.md)). It serves the blog at
+  nordbye.it/blog. Cloudflare redirects blog.nordbye.it there
+  ([`../platform/network/cloudflare.md`](../platform/network/cloudflare.md#nordbyeit)).
 - Own apps: logeverylift (with Postgres), headroom and headroom-demo, reelsmith
   ([`../apps/reelsmith/README.md`](../apps/reelsmith/README.md)), verksted
   ([`../apps/verksted/README.md`](../apps/verksted/README.md)), bigd.

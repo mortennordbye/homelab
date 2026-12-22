@@ -52,7 +52,6 @@ export const pageMarks: Record<string, Mark> = {
   "/platform/observability/sre/": { logo: "prometheus.svg" },
   "/platform/backups/pbs/": { logo: "pbs.svg" },
   "/platform/backups/restore/": { logo: "restic.png" },
-  "/apps/blog/": { app: "blog.png" },
   "/apps/headroom/": { app: "headroom.svg" },
   "/apps/innestemme/": { app: "innestemme.svg" },
   "/apps/linkgraph/": { app: "linkgraph.svg" },

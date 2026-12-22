@@ -9,7 +9,6 @@ resources:
   - clusterpromotiontask.yaml
   - clusterpromotiontask-pr.yaml
   - portfolio.yaml
-  - blog.yaml
   - logeverylift.yaml
   - headroom.yaml
   - verksted.yaml

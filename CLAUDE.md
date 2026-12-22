@@ -177,7 +177,6 @@ has the rest: security, observability, storage, databases and the app list.
 │   ├── azure/state/       # Remote tfstate backend
 │   └── proxmox/hyper-cluster/k8s/   # Talos VMs on Proxmox
 ├── portfolio/             # Static site + nginx + Dockerfile
-├── blog/                  # Hugo source + nginx + Dockerfile
 ├── grafana/               # Dashboards as code
 ├── azure/                 # Azure resource manifests
 └── .github/workflows/     # CI: build/push images, vuln scan, update reminders
@@ -186,7 +185,7 @@ has the rest: security, observability, storage, databases and the app list.
 A push to `main` is what changes the cluster: the Argo CD ApplicationSets `apps` and `infra`
 in `k8s/talos/infra/argocd/` generate one Application per directory under `k8s/talos/apps/`
 and `k8s/talos/infra/`. CI builds and pushes image tags only
-(`.github/workflows/build-{portfolio,blog}.yaml`; the other apps build in their own repos).
+(`.github/workflows/build-portfolio.yaml`; the other apps build in their own repos).
 Kargo promotes a tag by writing it into the app's `kustomization.yaml` `images:`, through a
 pull request for prod (`docs/platform/delivery/kargo.md`).
 
@@ -235,7 +234,7 @@ tests; everything else is validated by rendering or planning.
 | Changed | Run |
 |---|---|
 | `k8s/**` | `kubectl diff -f <path>` against the cluster, or `kustomize build <dir>`. Confirm the ArgoCD `Application` still points at the right path. |
-| `portfolio/**`, `blog/**` | `docker build -t portfolio:dev portfolio/` (or `blog:dev blog/`), run it on a local port and load the affected routes plus one unrelated route. Say so when a UI change is not browser-verified. For `portfolio/**`, also `make -C portfolio smoke`. |
+| `portfolio/**` | `docker build -t portfolio:dev portfolio/`, run it on a local port and load the affected routes plus one unrelated route. Say so when a UI change is not browser-verified. Also `make -C portfolio smoke`. |
 | `terraform/**` | `terraform fmt -check`, `terraform validate`, `terraform -chdir=terraform/proxmox/hyper-cluster/k8s plan` or `-chdir=terraform/azure/state`. Never `apply`. |
 | `.github/workflows/**` | `actionlint` if available, otherwise read the workflow end to end. |
 | `docs-site/**` | `make docs` and load the affected pages plus one unrelated page. The docs workflow builds and checks links on the PR. |

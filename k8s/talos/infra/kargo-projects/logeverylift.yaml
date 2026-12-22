@@ -1,4 +1,4 @@
-# Kargo project for the logeverylift app. Unlike portfolio/blog this app is
+# Kargo project for the logeverylift app. Unlike portfolio this app is
 # single-environment (no stage overlay): one Warehouse feeds one `prod` Stage
 # directly, auto-promoted through promote-via-pr. Flow: logeverylift CI pushes a
 # new image -> Warehouse creates Freight -> Kargo opens a homelab PR ->
@@ -41,8 +41,8 @@ spec:
       autoPromotionEnabled: true
 ---
 # Git write credential for Kargo's git-push/PR, using the existing GitHub App
-# `mortennordbye-homelab-deployer`. Same App and Bitwarden keys as portfolio-cd
-# and blog-cd. Only the namespace differs (Kargo cred lookup is per-Project). The
+# `mortennordbye-homelab-deployer`. Same App and Bitwarden keys as portfolio-cd.
+# Only the namespace differs (Kargo cred lookup is per-Project). The
 # App needs Contents + Pull requests read/write (promote-via-pr opens a PR).
 apiVersion: external-secrets.io/v1
 kind: ExternalSecret

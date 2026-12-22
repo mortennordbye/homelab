@@ -14,10 +14,8 @@ Pyrra ships its own "Pyrra - List" and "Pyrra - Detail" dashboards.
 |---|---|---|---|---|
 | `public-sites-probe` | blackbox probes that succeed, per site in the `public-sites` Probe | 99.5 % | 28d | yes |
 | `portfolio-availability` | requests through the public gateway that do not answer 5xx | 99.5 % | 28d | no |
-| `blog-availability` | same, blog | 99.5 % | 28d | no |
 | `logeverylift-availability` | same, logeverylift | 99.5 % | 28d | no |
 | `portfolio-latency` | requests served in under 300 ms at Traefik | 98 % | 28d | no |
-| `blog-latency` | same, blog | 98 % | 28d | no |
 | `logeverylift-latency` | requests served in under 1.2 s at Traefik | 99 % | 28d | no |
 | `headroom-demo-availability` | requests through the public gateway that do not answer 5xx | 99.5 % | 28d | no |
 | `reelsmith-gate-availability` | same, reelsmith's public gateway route | 99.5 % | 28d | no |
@@ -51,8 +49,8 @@ of them pages. Pyrra's `bool_gauge` takes a metric, not an expression. Argo CD h
 VolSync lag therefore go through 0/1 recording rules in the `homelab.sli` group of that
 file.
 
-Only the probe SLO alerts. The sites get from a few requests an hour (blog) to a few
-requests a minute (logeverylift). A burn rate over a 15-minute window built from three
+Only the probe SLO alerts. The sites get from a few requests an hour to a few
+requests a minute. A burn rate over a 15-minute window built from three
 requests pages on one slow bot. The probe produces one sample a minute per site, whatever
 the traffic, so its burn rate has meaning. The request SLOs keep their budgets on the
 dashboards. Read them when you review a release or an incident.

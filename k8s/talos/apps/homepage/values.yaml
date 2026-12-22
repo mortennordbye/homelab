@@ -165,10 +165,6 @@ config:
             href: https://nordbye.it/blog/
             siteMonitor: https://nordbye.it/blog/
             description: Tech blog
-        - Blog (Staging):
-            icon: https://blog.nordbye.it/apple-touch-icon.png
-            href: https://blog-stage.local.bigd.no
-            description: Blog staging environment
         - Workout (LogEveryLift):
             icon: https://logeverylift.com/apple-touch-icon.png
             href: https://logeverylift.com

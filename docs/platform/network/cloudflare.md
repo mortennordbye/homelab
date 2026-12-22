@@ -88,7 +88,7 @@ POP without the page asks an upper-tier POP near the origin first. Both settings
 free on every plan. Regional Tiered Cache (Enterprise) and Argo Smart Routing are paid
 and stay off.
 
-Portfolio and blog prod promotions purge the zone at the end (see
+Portfolio prod promotions purge the zone at the end (see
 [`../delivery/kargo.md`](../delivery/kargo.md)). A deploy is therefore live at the edge
 when Kargo reports it green. A change outside a promotion, such as a DNS or
 zone-setting apply or a redirect, still needs a manual purge from the dashboard

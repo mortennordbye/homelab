@@ -24,7 +24,7 @@ classes: {
 ci: GitHub {
   label.near: top-left
   style: {fill: "#0f1410"; stroke: "#2a382c"; font-color: "#a1ada3"; border-radius: 12; font-size: 15}
-  push: "push to main\nunder portfolio/ or blog/, or an app repo" {class: card; icon: ${di}/git.svg}
+  push: "push to main\nunder portfolio/, or an app repo" {class: card; icon: ${di}/git.svg}
   build: "build workflow\nlint, Docker build" {class: card; icon: ${ify}/logos/github-actions.svg}
   ghcr: "GHCR\n:<short-sha> and :0.0.<run>" {class: card; icon: ${di}/github-light.svg}
   push -> build -> ghcr
@@ -46,7 +46,7 @@ main: "homelab main\nnewTag in the app's kustomization.yaml" {class: card; icon:
 pr: "promotion PR\nkargo/promotion/... branch" {class: card; icon: ${di}/github-light.svg}
 automerge: "kargo-automerge.yaml\napps in KARGO_AUTOMERGE_APPS" {class: aside; icon: ${ify}/logos/github-actions.svg}
 argocd: "Argo CD\nargocd-update, argocd-wait" {class: card; icon: ${di}/argo-cd.svg}
-purge: "Cloudflare cache purge\nportfolio and blog prod" {class: aside; icon: ${di}/cloudflare.svg}
+purge: "Cloudflare cache purge\nportfolio prod" {class: aside; icon: ${di}/cloudflare.svg}
 
 ci.ghcr -> kargo.warehouse: new Freight
 kargo.stage -> main: push bump
