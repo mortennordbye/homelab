@@ -111,6 +111,11 @@ spec:
                 secretKeyRef:
                   name: logeverylift-secret
                   key: ANTHROPIC_API_KEY
+          # Traefik can still send requests to this pod for a moment after it is told to stop.
+          lifecycle:
+            preStop:
+              sleep:
+                seconds: 10
           readinessProbe:
             httpGet:
               path: /api/health
