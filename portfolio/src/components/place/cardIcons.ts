@@ -77,7 +77,7 @@ export function techIcon(label: string): Brand | null {
 
 // Each pattern also matches the Norwegian kicker, so /no/place/ gets the same icons.
 const KICKERS: [RegExp, LucideIcon][] = [
-  [/how this room|rommet/i, Hammer],
+  [/how this place|slik ble dette bygget/i, Hammer],
   [/certification|sertifikat/i, Award],
   [/skills|kompetanse/i, Gauge],
   [/hardware|maskinvare/i, Cpu],

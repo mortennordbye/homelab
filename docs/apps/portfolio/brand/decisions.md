@@ -672,7 +672,7 @@ of contents, heading links, a copy button on code, image zoom, breadcrumbs, the
 cover, tags, an author box, share links and previous and next. The study is
 `post-reading-full-study.html` in `.inspiration/`.
 
-**2026-12-22.** The room is called "My place" ("Hjemme hos meg") and its address is `/place/`.
+**2026-12-22.** The 3D scene is called "My place" ("Hjemme hos meg") and its address is `/place/`.
 The old name said "fun" and the menu said "Room", but the scene is a whole flat and it changes
 when the owner moves. The name must not name a type of building. "Home" was rejected because it
 reads as the front page. `/fun/` redirects. The Norwegian menu says "Hjemme", because the full

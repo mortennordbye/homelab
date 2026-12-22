@@ -10,9 +10,9 @@ edit one and forget the other. The flat uses the site's palette, not its real co
 (`docs/apps/portfolio/brand/decisions.md`: the ground is warm near-black, the joinery is dark
 oak, and green is only ever a lit point).
 
-The room lives in `portfolio/`. It is dynamic-imported with `ssr: false`. It is never the only
+The scene lives in `portfolio/`. It is dynamic-imported with `ssr: false`. It is never the only
 path to anything: every section it shows stays reachable through normal navigation. For that
-reason the room does not need to carry SEO and accessibility on its own, and `/place` stands beside
+reason the scene does not need to carry SEO and accessibility on its own, and `/place` stands beside
 the other nav entries instead of replacing them.
 
 Movement is free by default: first person, WASD, mouse look, pointer lock, collision, and head
@@ -24,7 +24,7 @@ checkable. A 3D room works against that premise, so it has its own page.
 
 Two files outside the feature directories carry room state. `compose.yaml` sets the
 `STATUS_FILE` dev env. `src/app/globals.css` holds the `place-immersive` body class, which hides
-the site header and footer while the room is mounted.
+the site header and footer while the scene is mounted.
 
 ---
 
@@ -75,7 +75,7 @@ All under `portfolio/src/`.
 | `components/place/Outside.tsx` | The view beyond the windows, built as real geometry for parallax and left unlit. |
 | `components/place/Devices.tsx` | Homelab hardware models, the sideboard, and `HouseDevices`: the smart-home kit placed around the flat. |
 | `components/place/Cctv.tsx` | Looking through the security camera on the TV bench: the lens's render and the feed's overlay. |
-| `content/hardware.ts` | Hardware names and specs, transcribed from the repo README. `DEVICES` is shared with `/infrastructure`; `HOUSE` is the room's own. Every entry must have a README row. |
+| `content/hardware.ts` | Hardware names and specs, transcribed from the repo README. `DEVICES` is shared with `/infrastructure`; `HOUSE` is the scene's own. Every entry must have a README row. |
 | `components/place/Bookshelf.tsx` | Case studies as books (`ShelvedBooks`), laid out into the hall cabinet's bays from array length. |
 | `components/place/WallCertificates.tsx` | Certificates standing on wall boards by the desk. |
 | `components/place/Objects.tsx` | The note on the fridge door, contact card, gym bag, career album, service leaflets. Nothing in here hangs on a wall; see the file header. |
@@ -101,33 +101,33 @@ All under `portfolio/src/`.
 | `components/place/props.tsx` | Scanned glTF prop loader (`Prop`). |
 | `components/place/shelf.ts` | Shared data types for shelf and career. |
 | `components/materials/surface.ts` | PBR surface loader (`useSurface`), shared with the shelf and the bench. |
-| `components/materials/paper.ts` | `PAPER` stock and ink ramp, so every printed surface in the room is the same sheet. |
+| `components/materials/paper.ts` | `PAPER` stock and ink ramp, so every printed surface in the scene is the same sheet. |
 | `components/materials/StudyEnvironment.tsx` | The site's IBL. Shared with the shelf, the bench and the resume object. |
 | `components/materials/oak.ts` | `OAK` tints, so every oak surface on the site is the same plank. |
 
 Assets: `public/textures/shelf/` (shared with the home page), `public/textures/place/`,
 `public/models/place/` (meshopt geometry and WebP maps), `public/icons/social/`. Surfaces and
-models are CC0 from Poly Haven. The room credits them bottom-right. No HDRI ships:
+models are CC0 from Poly Haven. The scene credits them bottom-right. No HDRI ships:
 `StudyEnvironment` builds the probe from two `Lightformer`s at no byte cost. Measure the cold
 `/place` payload against `make run-prod` on a port the browser has never seen. Never measure
 against the dev server, and never on a port that served an older build.
 
 ---
 
-## How data reaches the room
+## How data reaches the scene
 
 The page is a Server Component, so it can read content from disk. It then hands plain data to
 the client: `ShelfData`, built from `getAllWork()`, `CareerData`, from `resume.ts`, and
 `SourceExcerpt`, a copy of the portfolio `deployment.yaml` from `src/lib/source-excerpt.ts`.
 There is no API route for room content. Do not add one.
 
-[![Content flowing from the server page through PlaceClient into the room components](../../assets/diagrams/portfolio-place-data.svg)](../../assets/diagrams/portfolio-place-data.svg)
+[![Content flowing from the server page through PlaceClient into the scene components](../../assets/diagrams/portfolio-place-data.svg)](../../assets/diagrams/portfolio-place-data.svg)
 
 Live data is different. `feed.ts` polls `/api/v1/infra` every 60s. It uses the same snapshot and
 staleness rules as `LiveStatus` on `/infrastructure`. It also holds `useRepos`, which the
 desktop's Files app reads, and `useProjectRepos`, which the repo shelf reads. Both share one
 request to `/api/v1/github`. That route makes one GitHub list request an hour and returns the
-pinned repos (`repos`) and the shelf's projects (`projects`). `PrintedPosts` fetches `/api/v1/blog` once when the room loads,
+pinned repos (`repos`) and the shelf's projects (`projects`). `PrintedPosts` fetches `/api/v1/blog` once when the scene loads,
 because the covers must be in place before a visitor walks up to the wall.
 
 Locally, `compose.yaml` sets `STATUS_FILE=/app/dev/status.json`. Then `/api/v1/infra` takes the
@@ -136,7 +136,7 @@ fixture's shape identical to the publisher's shape. With a different shape, the 
 correct locally and break in production. Every field stays optional in all cases: a missed
 publish must degrade, not throw.
 
-The status payload's top-level `apps` is not the room's application list. It is the KEDA sleeper
+The status payload's top-level `apps` is not the scene's application list. It is the KEDA sleeper
 rollup, an object. The per-application rows are at `gitops.applications.list`. Certificates are
 at `security.certs.list`. `capacity` is its own top-level object.
 
@@ -168,7 +168,7 @@ instead.
 
 ### A new device
 
-Every device in the README hardware tables is somewhere in the room. The room must never claim
+Every device in the README hardware tables is somewhere in the scene. The scene must never claim
 hardware that the README does not list. Add the model to `Devices.tsx`. Add its entry to
 `content/hardware.ts`, copied from the README row. Then wrap the placement in
 `<Inspectable hw={located(entry, "where it stands")}>`. The location becomes the card's last row.
@@ -180,7 +180,7 @@ under about 5cm gets a `Spot` with an invisible `hit` box. Without it, nobody ca
 crosshair on the item.
 
 The security camera is the exception to the card: when you press it, you look through it.
-`CctvView` renders the scene from `CCTV_LENS` after the composer. So the room's own camera never
+`CctvView` renders the scene from `CCTV_LENS` after the composer. So the scene's own camera never
 moves, and the body that stands there is the visitor's. While the feed is up, the body keeps its
 head (`whole`). `.room-cctv` hides the screens' DOM layers, because they are placed for the
 visitor's eye.
@@ -189,24 +189,24 @@ visitor's eye.
 
 One `switch` case in `useCommands` in `Terminal.tsx`. `curl` only accepts same-origin `/api/`
 paths. Keep that rule. `mcp <tool> [arg]` is the one command that POSTs: it calls the
-site's own `/mcp` endpoint, so the room demos the real MCP server.
+site's own `/mcp` endpoint, so the scene demos the real MCP server.
 
 Commands that report cluster state read the `data: PanelProps` that the shell receives. They
 never fetch on their own. Two pollers on their own schedules will disagree at some point, and a
 shell that contradicts the television one desk away is worse than no shell.
 `kubectl get applications|nodes|certs` is the worked example. Each of its branches also prints
 how much to trust the output (stale feed, or build-time snapshot). A bare table presents old
-data as good, and the room's rules forbid that. Keep output inside 60 characters. The portrait
+data as good, and the scene's rules forbid that. Keep output inside 60 characters. The portrait
 monitor wraps past that.
 
 ### The desk computer
 
 The landscape monitor is a small desktop (`Desktop.tsx`). It needs no overlay. E zooms onto it
 with `ScreenFocus` and releases the pointer, in the same way as the shell and the printer screen.
-Its `Html` takes clicks only while zoomed. From across the room it is a screen with a browser
+Its `Html` takes clicks only while zoomed. From across the scene it is a screen with a browser
 open on it.
 
-Its apps must not become a second website inside the website. They act on the room (Room
+Its apps must not become a second website inside the website. They act on the scene (Room
 switches the real lamps and the TV channel), or they link out to the page that owns the content.
 Files opens case studies, blog posts and repositories in a new tab, and lists certificates by
 name. Never copy the body of a case study or a post into a window. The browser's Argo CD and
@@ -216,7 +216,7 @@ status line says so.
 Desktop state lives in `DesktopScreen`, above the `Html`, for the same reason as the old monitor
 tab: drei renders `Html` children in their own root. Window dragging divides pointer deltas by
 the rendered scale, because a desktop pixel is not a screen pixel once the desktop is laid into
-the room.
+the scene.
 
 ### A new blog post
 
@@ -227,20 +227,20 @@ Nothing to do here. Publish the post. `/api/v1/blog` reads the posts in
 
 Add it to `projectRepos` in `content/repos.ts`, in shelf order. Build its object from the
 repo's icon in `components/place/repo-objects/` and add it to `REPO_OBJECTS` in `index.ts`. A repo without an
-object gets a plain box. The shelf holds 12. See the BACKLOG entry "3D room: the repo shelf
+object gets a plain box. The shelf holds 12. See the BACKLOG entry "My place: the repo shelf
 holds 12 projects and no more".
 
-An object stands on its compartment floor at the origin, +z towards the room, inside 0.19
+An object stands on its compartment floor at the origin, +z towards the scene, inside 0.19
 wide, 0.22 tall and 0.16 deep, on a `Plinth` in the icon's tile colour. Its colours come from
 `paint` in `shared.tsx`. Its loop
 goes in `useTick`, computed from the clock, so the shelf can stop it and pose it still.
 
 ### A new case study, certification or social link
 
-Nothing to do in the room's code. Add the item to `src/content/work/*.mdx`, `resume.ts` or
+Nothing to do in the scene's code. Add the item to `src/content/work/*.mdx`, `resume.ts` or
 `site.ts`, and it appears. Books and certificates lay out from the array length. The note on the
 fridge sizes its rows from `site.socials`. The hall cabinet's bays are full at the current count.
-See the BACKLOG entry "3D room: the hall cabinet holds 13 case studies and no more". A new
+See the BACKLOG entry "My place: the hall cabinet holds 13 case studies and no more". A new
 social also needs a mark in `public/icons/social/` and an entry in `SOCIAL_ICON` in
 `Objects.tsx`.
 
@@ -278,12 +278,12 @@ When a scanned asset includes the thing it stands in (a plant with its pot), tak
 whole. Do not parent hand-built parts under scanned ones. `Prop` in `props.tsx` measures each
 model's bounding box after load and seats the model on its own base, because scanned assets
 share no convention for origin or units. One scanned object beside hand-built ones makes the
-hand-built ones look worse, not better. So the room stays hand-built, except where a scan is
+hand-built ones look worse, not better. So the scene stays hand-built, except where a scan is
 clearly better.
 
 ### Looking and interacting
 
-Anything meant to be looked at presents a face to the room. The face is big enough to put a
+Anything meant to be looked at presents a face to the scene. The face is big enough to put a
 crosshair on, and the object is a thing somebody would own. A horizontal surface is only
 targetable from directly above, and no standing visitor is there. Books work at ankle height
 because they stand upright. A legibility rule alone would approve a UI panel screwed to a living
@@ -333,7 +333,7 @@ recomputed. A move to a "sensible" spot would relocate the visitor without their
 
 Each object is its repo's icon, made physical, in the icon's own colours. It stands on a low
 plinth in the icon's tile colour. This is the one place in the flat where the four-material rule
-and the glow rule do not apply: the owner chose recognisable icons over the room's palette for
+and the glow rule do not apply: the owner chose recognisable icons over the scene's palette for
 this shelf. See the logbook in `brand/decisions.md`. Everywhere else the rules hold.
 
 - An object copies the shape and colours of the icon in the repo (`assets/icon.svg` or the app's
@@ -341,7 +341,7 @@ this shelf. See the logbook in `brand/decisions.md`. Everywhere else the rules h
 - Each object runs one short loop that shows the project at work. No counting numbers, and no
   text that appears letter by letter. The CV lines fill in a whole line at a time.
 - No new lights. A glowing part is an emissive material (`paint(colour, { glow })`), never a
-  `pointLight`: a new light would recompile every material in the room.
+  `pointLight`: a new light would recompile every material in the scene.
 - One `useFrame` in `RepoShelf` runs every loop, and only while the shelf front can be seen
   (`useSeen`). Reduced motion poses every object at one still frame. Pick that frame so
   nothing hangs in mid-air.
@@ -361,7 +361,7 @@ two compound.
 Screens have physical sizes and are furniture, not slots: two monitors on the desk (one
 landscape, one portrait for the shell) and the television, which carries the observability wall
 in a grid. Panels are cheap. Screens are not, and a screen that nobody stands in front of is a
-live DOM layer composited for no one. All panels stay mounted. If the room grows past a dozen
+live DOM layer composited for no one. All panels stay mounted. If the scene grows past a dozen
 screens, cull by distance and view angle together. Distance alone darkens the wall you face.
 
 Text on a screen has a measurable width budget. The shell's help output is two columns held
@@ -397,7 +397,7 @@ object, paint the face in the DOM, because scene lighting does not affect the DO
 Pure white is the only cold bright thing in a room lit at nine in the evening, and it looks like
 a hole in the wall.
 
-Everything printed in the room is `PAPER` from `materials/paper.ts` (the brand `paper` token). A
+Everything printed in the scene is `PAPER` from `materials/paper.ts` (the brand `paper` token). A
 DOM layer is unlit, so what you write is exactly what renders, against walls that are far darker
 under lamplight.
 
@@ -415,8 +415,8 @@ Warmth is a relationship, not a value. If you tint every source amber, the ambie
 included, the result is a uniform sepia in which nothing looks lit. Keep the fill cooler, and
 make only the fittings warm.
 
-Several pools of light are better than one. One bright source leaves the rest of the room dark,
-and invites the fix of more ambient light, which ruins it. The room runs small warm fittings
+Several pools of light are better than one. One bright source leaves the rest of the scene dark,
+and invites the fix of more ambient light, which ruins it. The scene runs small warm fittings
 (lantern, desk mushroom, stove), plus low warm fills for the rooms where no fitting stands. The
 stove is the only source that is allowed to move. `FireLight` beats two sines against each other
 every frame. It can afford that because it casts nothing.
@@ -457,15 +457,15 @@ is held, except for the caption slot, which every passing line takes over.
 After the observability channels, the television carries `EXTRA_CHANNELS` from `TvChannels.tsx`:
 a news channel that mixes jokes with the live feed, sakte-TV, a bouncing-logo screensaver and
 Snake. Each one only animates while it is on. P starts Snake while its channel is up and the
-remote is in hand. Snake pauses the room and takes every key until Esc. The best score lives in
+remote is in hand. Snake pauses the scene and takes every key until Esc. The best score lives in
 the visitor's own localStorage.
 
 The washing machine has Maxwell the cat in it (`DancingCat` in `Cat.tsx`). He dances on the drum
 floor while the door is open. `Door` reports open and shut through `onToggle` for that. He is
-fetched the first time the door opens, never with the room. His group is `NO_MERGE`. Otherwise
+fetched the first time the door opens, never with the scene. His group is `NO_MERGE`. Otherwise
 the static merge would bake him where he stood at mount. He is a black cat in an unlit drum, so
 his material is glossier than the export's, with a faint emissive lift. A real drum light would
-add a light to every material in the room.
+add a light to every material in the scene.
 
 The microwave's turntable carries a small Norwegian town (`MicroTown.tsx`): houses around a ring
 road, a church, spruces, lamps and a car that does laps. The town turns while the door is open.
@@ -476,7 +476,7 @@ E only hints at. The live feed's uptime history notches the fjord's far ridge, s
 redraws when that history changes. The aurora's moon shows tonight's phase.
 
 Info cards take their icons from `cardIcons.ts`: brands through the site's own registry in
-`work/brand-icons.ts`, plus the room's web stack and the card's row keys. Every kicker, row and
+`work/brand-icons.ts`, plus the scene's web stack and the card's row keys. Every kicker, row and
 tag gets an icon, with a neutral glyph as the fallback. A bare 0 to 100 value renders as a bar.
 
 Household things that are not portfolio content sit in `MyStuff` (from `Contents.tsx`, and
@@ -504,7 +504,7 @@ measurement first. Always state the pixel count, not the window size. Read the t
 `gl.domElement.width * height`.
 
 Anything that changes after mount must opt out of the merge. `StaticMerge` bakes every static
-mesh into one mesh per material, once, when the room mounts, and hides the originals. A mesh
+mesh into one mesh per material, once, when the scene mounts, and hides the originals. A mesh
 whose transform or material changes later looks frozen. `Interactive` carries `NO_MERGE`, which
 covers everything picked, hovered, opened or switched. Meshes with a `visible` prop, transparent
 or shader-patched materials, instanced meshes and anything mounted later are skipped on their
@@ -544,9 +544,9 @@ composer builds against a dead GL context: `Cannot read properties of null (read
 
 ### Loading and entry
 
-No fly-in. The room opens with the visitor standing in it. A camera move that you cannot steer
+No fly-in. The scene opens with the visitor standing in it. A camera move that you cannot steer
 looks like a screensaver. On desktop, `RoomIntro` is a plain loading screen with a rotating joke
-(`LoadingJoke`, also on the phone loader) until the room is ready. Then it shows the controls and
+(`LoadingJoke`, also on the phone loader) until the scene is ready. Then it shows the controls and
 the brass-pin hint, and any key or click enters. Only a click can take pointer lock. The lock
 needs a user gesture, and the nav click that brought the visitor here does not survive the
 navigation. So WASD works immediately, and mouse-look may need one click. Touch visitors get an
@@ -569,7 +569,7 @@ boundary resolves, `SceneReady` calls `gl.compileAsync` (`KHR_parallel_shader_co
 Canvas holds `frameloop="never"` until the compile settles. The hold is necessary: any frame
 drawn while programs are still compiling makes three.js wait on them synchronously. After the
 compile, `SceneReady` uploads every texture with `gl.initTexture`, one per task, so the first
-frame does not upload them all in one blocking call. The room only ever draws into the
+frame does not upload them all in one blocking call. The scene only ever draws into the
 composer's linear buffers, so the scene compiles with a render target bound. If it compiled for
 the sRGB screen, every program would be rebuilt on the first frame. The composer's programs are
 not in the scene. So `compilePost` gathers every material that its passes hold (bloom's blur
@@ -577,10 +577,10 @@ passes and N8AO's quads included) and compiles them in the same parallel batch. 
 draw into buffers compile under a render target. The last pass, which draws to the screen,
 compiles without one. Then `SceneReady` renders the composer once before it reports compiled. So
 the shadow-map programs and the composer's buffers are made behind the loading screen, not on
-the first frame the visitor sees. An early start of the room's chunk from the nav link or the
+the first frame the visitor sees. An early start of the scene's chunk from the nav link or the
 Hero's enter button measured no reliable gain, so it is not done.
 
-On phones, the loading screen lights one of the room's fittings over the poster for each real
+On phones, the loading screen lights one of the scene's fittings over the poster for each real
 stage (`LoadStage` in `RoomLoading.tsx`): the lantern when the code arrives, the desk lamp when
 the assets are in, the stove while the scene builds. The stove flicker is an opacity animation,
 because only the compositor keeps running through the build. The glows are placed in the
@@ -590,7 +590,7 @@ poster's own pixels. So a re-cut `public/images/room-poster.webp` (`make hero-po
 A lost WebGL context must unmount the Canvas, never re-render it. `postprocessing`'s
 `EffectComposer` throws out of `addPass` when it renders against a dead context. That throw
 reaches Next's error boundary, which owns the whole page (`app/error.tsx`). `ContextGuard` is an
-early `return`, not an overlay over the room, because a change of overlay state alone re-renders
+early `return`, not an overlay over the scene, because a change of overlay state alone re-renders
 `Post`. No canvas is left to receive `webglcontextrestored`, so recovery is a reload, and the
 copy must not promise anything else.
 
@@ -612,7 +612,7 @@ function TempCam() {
 <FirstPerson enabled={false} />
 ```
 
-Then step a scripted camera across the room and read the prompt out of the DOM:
+Then step a scripted camera across the scene and read the prompt out of the DOM:
 
 ```js
 const read = () => {
@@ -626,7 +626,7 @@ That is the difference between "reachable in principle" and "reachable by a visi
 
 Step with nested `requestAnimationFrame`, not `setTimeout`. Otherwise the sweep takes minutes
 and gets killed. Scope the DOM query to the prompt element. The site's command palette indexes
-page content, so certificate titles and nav labels are in the DOM whether or not the room shows
+page content, so certificate titles and nav labels are in the DOM whether or not the scene shows
 them.
 
 Always confirm that the hooks are gone before you commit: `grep -n "__cam\|TempCam" src/components/place/`.
@@ -645,5 +645,5 @@ Always confirm that the hooks are gone before you commit: `grep -n "__cam\|TempC
 - No `__cam` / `TempCam` / `TEMP` left in `src/components/place/`.
 - Commit messages describe the change, with no AI attribution.
 
-`docs/backlog/README.md` tracks the open work on the room, under the "3D room"
+`docs/backlog/README.md` tracks the open work on the scene, under the "My place"
 entries.

@@ -186,7 +186,7 @@ Known gaps that the team agreed to leave for later. Each entry has four parts: *
 - **Unblock:** Decide per item whether a content pass is worth it. The numbers need the author's own recall and a confidentiality judgement. To leave them out is a valid answer. Do not let a tool invent a downtime figure to close the finding.
 - **Where:** `portfolio/src/content/work/*.mdx` (copy), `portfolio/src/components/sections/` (homepage sections). Full findings: the audit run is saved at `~/.claude/plugins/data/claude-seo-ai-claude-seo-ai/runs/nordbye.it/2026-09-16T05-49-53Z/report.md`.
 
-### 3D room: real-device pass, printer switches and melody
+### My place: real-device pass, printer switches and melody
 - **What:** The printer's rocker switches show their prompt correctly under the crosshair, but a press of `E` was reported to make no visible change in the ON/OFF pill. This was never reproduced in a browser with working pointer lock, so it can be a headless-harness artifact and not a real fault.
 
   Two more open items in `/place`. The third line of the synthesised rickroll ("never gonna run around and desert you") is the least certain transcription, and nobody has listened to it. Nothing here has run on real hardware. Mouse-look and the cold-load loading bar have never run in a browser with working pointer lock. The touch controls added 2026-07-20 (drag-to-look, tap-to-activate, walk stick, entry gate) were verified only with synthetic `TouchEvent`s in headless Chromium. That proves the wiring and says nothing about feel: look sensitivity, stick size and placement, and the tap slop threshold are all guesses. Two newer pieces are in the same state: the wardrobe mirrors that swap between the live reflector and their dark stand-in half a metre outside the bedroom door, and the phone loading screen that lights the lantern, desk lamp and stove over the poster stage by stage. Both were checked in emulated headless Chromium only.
@@ -194,46 +194,46 @@ Known gaps that the team agreed to leave for later. Each entry has four parts: *
 - **Unblock:** Open `/place` in a real browser, look at a printer switch, press `E`, and watch the pill. If it does not flip, instrument `onActivate` in `Interactive`. The registry gives activation the ref payload, so the suspect is the hover resolution or the `enabled` gate of the keydown listener. Open `/place` on a desktop, listen to the melody, and hard-reload with cache disabled to see the loading bar. Then open it on a phone and tune `LOOK_SENS`, `TAP_SLOP_PX` and `STICK_R` in `Touch.tsx` against the real feel.
 - **Where:** `portfolio/src/components/place/Printer.tsx` (`Switch`), `portfolio/src/components/place/interaction.tsx`; `portfolio/src/components/place/Sonos.tsx` (`MELODY`), `portfolio/src/components/place/Touch.tsx`, `docs/apps/portfolio/place.md`.
 
-### 3D room: the post marked P on the plan is not modelled
+### My place: the post marked P on the plan is not modelled
 - **What:** `/place` is the real apartment. All four spaces are walkable, the doors are hung, and the two built-ins in the entré are modelled. The one item on the floor plan that is not built is the **P** marked in the living room, a post or a flue.
 - **Why deferred:** It does not change whether the flat is navigable or reads correctly, and nobody has confirmed what it is.
 - **Unblock:** Confirm in the flat what the P is and its size. Then add it to `WALLS` or as a solid box, so the walker collides with it.
 - **Where:** `portfolio/src/components/place/flat.ts` (`WALLS`), `portfolio/src/components/place/Room.tsx`.
 
-### 3D room: content parity gaps
-- **What:** `/place` carries the site's materials, light and annotation language, but three sections of the site still have no object in the room. The hero's positioning (`site.hero.headline` / `.sub`: "I am a Cloud Engineer", Oslo, Nimtech) is never stated, so the room never says who owns it. The About narrative (the two bio paragraphs) and the portrait have no object either. Skills, interests and career all have one. `/brand` is reachable only through the terminal's `brand` command and the command palette, and no object in the room represents it.
-- **Why deferred:** Left out on purpose. The re-skin, the annotation language and the shared geometry were the agreed job. New content objects are a separate design question about the shape of each one, and the room is already at about 90% content parity without them.
+### My place: content parity gaps
+- **What:** `/place` carries the site's materials, light and annotation language, but three sections of the site still have no object in the scene. The hero's positioning (`site.hero.headline` / `.sub`: "I am a Cloud Engineer", Oslo, Nimtech) is never stated, so the scene never says who owns it. The About narrative (the two bio paragraphs) and the portrait have no object either. Skills, interests and career all have one. `/brand` is reachable only through the terminal's `brand` command and the command palette, and no object in the scene represents it.
+- **Why deferred:** Left out on purpose. The re-skin, the annotation language and the shared geometry were the agreed job. New content objects are a separate design question about the shape of each one, and the scene is already at about 90% content parity without them.
 - **Unblock:** Decide the object for each before you model anything. `docs/apps/portfolio/brand/decisions.md` §4 rejects "click to open" as a toll gate, so each object must read at a glance from where a visitor stands. The hero is the difficult one: a room that announces a job title is a poster, not a study.
 - **Where:** `portfolio/src/content/site.ts` (`hero`), `portfolio/src/components/sections/AboutSection.tsx` (the prose), `portfolio/src/app/brand/page.tsx`, `portfolio/src/components/place/Room.tsx` (placement), `portfolio/src/components/place/Objects.tsx` (the existing object patterns).
 
-### 3D room: textured panels still draw one mesh each
+### My place: textured panels still draw one mesh each
 - **What:** Door and drawer leaves draw through shared `BatchedMesh`es. The book spines and certificate frames merge, with a lit copy shown on hover. The status LEDs draw as one instanced `LedField`. The canvas-textured panels (screens, cards, paintings) still draw one mesh per piece in the measured views, each with its own texture.
 - **Why deferred:** The panels differ by texture, which no batch can share.
 - **Unblock:** An atlas per group of panels that share a material. Measure the four positions (spawn, then W 1.5s, A 1.5s, S 3s) before and after, as in the leaf batching PR.
 - **Where:** `portfolio/src/components/place/{Screen,Paintings,PrintedPosts}.tsx`, `portfolio/src/components/place/StaticMerge.tsx`.
 
-### 3D room: the hall cabinet holds 13 case studies and no more
-- **What:** The case studies stand in the three bays behind the open sliding door of the hall cabinet. The career album takes the start of the top bay. With the current 13 books every bay is full. `ShelvedBooks` skips a book that finds no bay and does not report it, so a 14th case study would show in the terminal's `ls work` but never appear in the room.
+### My place: the hall cabinet holds 13 case studies and no more
+- **What:** The case studies stand in the three bays behind the open sliding door of the hall cabinet. The career album takes the start of the top bay. With the current 13 books every bay is full. `ShelvedBooks` skips a book that finds no bay and does not report it, so a 14th case study would show in the terminal's `ls work` but never appear in the scene.
 - **Why deferred:** 13 is what exists today. The cabinet matches the real one in the flat, so a larger cabinet changes an object the owner chose.
 - **Unblock:** When a case study is added, pick one option in order of cost: move the album out of the top bay (about three more books), lower the bay pitch to fit a fourth bay, or split the books across both halves and slide the other door open.
 - **Where:** `portfolio/src/components/place/Bookshelf.tsx` (`ShelvedBooks`), `portfolio/src/components/place/Hallway.tsx` (`CABINET`), `portfolio/src/components/place/Room.tsx` (the cabinet group).
 
-### 3D room: the repo shelf holds 12 projects and no more
-- **What:** The shelf has 4 x 3 compartments and `RepoShelf` draws the first 12 entries of `projectRepos`. A 13th project would be listed in the `/place` text alternative but never appear in the room. The shelf also adds about 75 draw calls and 35k triangles in view: moving parts cannot join the static merge, and twelve icon palettes give many distinct materials.
+### My place: the repo shelf holds 12 projects and no more
+- **What:** The shelf has 4 x 3 compartments and `RepoShelf` draws the first 12 entries of `projectRepos`. A 13th project would be listed in the `/place` text alternative but never appear in the scene. The shelf also adds about 75 draw calls and 35k triangles in view: moving parts cannot join the static merge, and twelve icon palettes give many distinct materials.
 - **Why deferred:** 12 is what exists today, and the wall between the blog covers and the hall cabinet has no room for a wider shelf.
 - **Unblock:** When a 13th project is added, add a fourth row (the shelf can grow down to the toolbox) or retire an older project from the list. If the draw calls matter, merge each object's moving parts per material inside its own group.
 - **Where:** `portfolio/src/components/place/RepoShelf.tsx` (`REPO_SHELF`, `COLS`, `ROWS`), `portfolio/src/content/repos.ts` (`projectRepos`).
 
-### 3D room: the composer compile is not timed on a real GPU
+### My place: the composer compile is not timed on a real GPU
 - **What:** the composer's programs go into the parallel compile, and the first composer frame renders behind the loading screen (`compilePost` in `PlaceScene.tsx`). That was verified in headless SwiftShader by the time each program links, not timed on a GPU with `KHR_parallel_shader_compile`.
 - **Why deferred:** the headless harness has no real GPU, and SwiftShader long tasks are dominated by software rendering.
 - **Unblock:** on a phone-class profile (4x CPU throttling, 8Mbps, cache disabled) in a browser with a real GPU, record long tasks split at the first WebGL draw. Check that the first frame after `SceneReady` no longer carries a long task.
 - **Where:** `portfolio/src/components/place/PlaceScene.tsx` (`SceneReady`, `compilePost`).
 
-### 3D room: assets are served from the home uplink
+### My place: assets are served from the home uplink
 - **What:** A cold `/place` is about 2MB compressed against the production build, 1.2MB of it JavaScript. The cluster serves it with no CDN in front (Cloudflare is DNS only). Every megabyte is home-uplink bandwidth per cold visitor. Touch visitors are asked before the download, and machines without WebGL download none of it, but neither is a fix.
-- **Why deferred:** The payload is small enough today and has not caused a problem. The room's models and textures are static and immutable, so a move is simple when it is worth it.
-- **Unblock:** Put `public/models/place/`, `public/textures/` and the JS chunks behind a CDN or an object store with long cache headers. Measure a cold `/place` again against `make run-prod`. This is required before any large asset is added to the room.
+- **Why deferred:** The payload is small enough today and has not caused a problem. The scene's models and textures are static and immutable, so a move is simple when it is worth it.
+- **Unblock:** Put `public/models/place/`, `public/textures/` and the JS chunks behind a CDN or an object store with long cache headers. Measure a cold `/place` again against `make run-prod`. This is required before any large asset is added to the scene.
 - **Where:** `portfolio/public/models/place/`, `portfolio/public/textures/`, `portfolio/next.config.ts`, `k8s/talos/apps/portfolio/httproute.yaml`.
 
 ### Lint and the Next build still run on the TypeScript 6 API
@@ -249,16 +249,16 @@ Known gaps that the team agreed to leave for later. Each entry has four parts: *
 - **Where:** `portfolio/src/components/InlineGlobeScene.tsx` (the `TILT` constant, the meridian ring mesh and the pedestal meshes).
 
 ### Two material variants still have no callers
-- **What:** `Tag variant="warm"` and `Callout tone="result"` were repainted onto wood and brass, but nothing in the app renders them, so those two paths are not exercised. Every other consumer was converted in the full sweep (2026-08-23): `Button` secondary, `ServicesGrid`, the infrastructure packet dots, the command palette, the room HUD.
+- **What:** `Tag variant="warm"` and `Callout tone="result"` were repainted onto wood and brass, but nothing in the app renders them, so those two paths are not exercised. Every other consumer was converted in the full sweep (2026-08-23): `Button` secondary, `ServicesGrid`, the infrastructure packet dots, the command palette, the scene HUD.
 - **Why deferred:** Content invented to justify a variant is the wrong order. The variants are correct and wait for a real use.
 - **Unblock:** The first case study that needs a Result callout, or the first tag that must read as material and not brand. Check both against the two rules of the ramp: brass takes `--fg` only, and `--fg-3` never goes on wood.
 - **Where:** `portfolio/src/components/primitives/{Tag,Callout}.tsx`.
 
-### lucide-react still backs the marks simple-icons lacks, and the 3D room
-- **What:** Diagrams, card covers, stack tiles and the shelf covers draw real product marks from `work/logos.ts`. `lucide-react` stays installed for two reasons. `work/brand-icons.ts` still supplies the fallback pictogram to `StackTiles`, `ArchitectureDiagram` and the no-diagram `WorkCardCover` where simple-icons has no mark (Azure, AWS, cert-manager, Telegraf, MetalLB, Wazuh, Postfix, FreeIPA, BIND, Splunk, GitOps). The 3D room imports it directly for its UI and card icons.
-- **Why deferred:** The missing marks have no CC0 source (simple-icons removed the Microsoft and Amazon marks). The 3D room's icons are UI glyphs, not product marks. So neither has a `logos.ts` replacement.
-- **Unblock:** Hand-drawn one-tone marks for the missing products, and a move of the 3D room's glyphs to `components/icons.tsx`. Then delete the `Icon` field of `brand-icons.ts` and remove `lucide-react`.
-- **Size:** the 3D room imports about 60 lucide glyphs (`Desktop.tsx`, `Hud.tsx`, `cardIcons.ts`). A move is not worth it until the missing brand marks exist and the package can go.
+### lucide-react still backs the marks simple-icons lacks, and My place
+- **What:** Diagrams, card covers, stack tiles and the shelf covers draw real product marks from `work/logos.ts`. `lucide-react` stays installed for two reasons. `work/brand-icons.ts` still supplies the fallback pictogram to `StackTiles`, `ArchitectureDiagram` and the no-diagram `WorkCardCover` where simple-icons has no mark (Azure, AWS, cert-manager, Telegraf, MetalLB, Wazuh, Postfix, FreeIPA, BIND, Splunk, GitOps). My place imports it directly for its UI and card icons.
+- **Why deferred:** The missing marks have no CC0 source (simple-icons removed the Microsoft and Amazon marks). My place's icons are UI glyphs, not product marks. So neither has a `logos.ts` replacement.
+- **Unblock:** Hand-drawn one-tone marks for the missing products, and a move of My place's glyphs to `components/icons.tsx`. Then delete the `Icon` field of `brand-icons.ts` and remove `lucide-react`.
+- **Size:** My place imports about 60 lucide glyphs (`Desktop.tsx`, `Hud.tsx`, `cardIcons.ts`). A move is not worth it until the missing brand marks exist and the package can go.
 - **Where:** `portfolio/src/components/work/{brand-icons.ts,StackTiles.tsx,ArchitectureDiagram.tsx,WorkCardCover.tsx}`, `portfolio/src/components/place/{Desktop.tsx,Hud.tsx,cardIcons.ts}`, `portfolio/package.json`.
 
 ### `Callout` has no paper variant

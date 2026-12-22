@@ -141,7 +141,7 @@ export const DEVICES: Device[] = [
     id: "sonos",
     label: "Sonos",
     model: "Sonos Era 100",
-    role: "The speaker on the bench. Grouped and triggered from Home Assistant, which is also what plays the obvious thing in the room at /place.",
+    role: "The speaker on the bench. Grouped and triggered from Home Assistant, which is also what plays the obvious thing at /place.",
     tag: "Smart speaker",
     facts: [["type", "Smart speaker"], ["control", "Home Assistant"], ["monitored", "No"]],
     live: false,

@@ -1,8 +1,8 @@
 # Certifications
 
-The cert list on the resume, the 3D room wall, `/llms.txt` and `/api/v1/profile` comes from
+The cert list on the resume, the wall in My place, `/llms.txt` and `/api/v1/profile` comes from
 `portfolio/src/content/certs.json`. The GitHub profile reads it through that API. The file is
-generated: edit `scripts/sync-certs.py`, not the JSON. The resume and the 3D room link each
+generated: edit `scripts/sync-certs.py`, not the JSON. The resume and My place link each
 cert to its verify page. The id goes only into the Person schema and the API.
 
 Two public sources feed it:

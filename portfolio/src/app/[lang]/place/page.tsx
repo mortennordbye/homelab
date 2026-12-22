@@ -41,7 +41,7 @@ const text: Dict<{
   en: {
     ...pageMeta.place,
     ogDescription:
-      "An explorable 3D room built from this site's own content: case studies on the shelf, certifications, and real source on the desk monitor.",
+      "My place in 3D, built from this site's own content: case studies on the shelf, certifications, and real source on the desk monitor.",
     heading: "My place",
     intro:
       "An explorable 3D version of this portfolio. Everything below is reachable through the normal navigation as well.",
@@ -56,9 +56,9 @@ const text: Dict<{
   no: {
     title: "Hjemme hos meg",
     description:
-      "Et 3D-rom du kan gå rundt i, bygget av innholdet på denne siden. Prosjektene står i hylla, og sertifikatene og karrieren henger på veggen. Skjermen på pulten viser ekte kildekode.",
+      "Gå rundt hjemme hos meg i 3D. Alt er bygget av innholdet på denne siden. Prosjektene står i hylla, og sertifikatene og karrieren henger på veggen. Skjermen på pulten viser ekte kildekode.",
     ogDescription:
-      "Et 3D-rom du kan gå rundt i, bygget av innholdet på denne siden. Prosjektene står i hylla, og skjermen på pulten viser ekte kildekode.",
+      "Gå rundt hjemme hos meg i 3D. Alt er bygget av innholdet på denne siden. Prosjektene står i hylla, og skjermen på pulten viser ekte kildekode.",
     heading: "Hjemme hos meg",
     intro:
       "En 3D-versjon av porteføljen som du kan utforske. Alt under finner du også gjennom den vanlige menyen.",

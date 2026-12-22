@@ -41,7 +41,7 @@ export const deviceText: Record<DeviceId, DeviceText> = {
   },
   sonos: {
     label: "Sonos",
-    role: "Høyttaleren i skapet. Den grupperes og styres fra Home Assistant, som også spiller det åpenbare i rommet på /place.",
+    role: "Høyttaleren i skapet. Den grupperes og styres fra Home Assistant, som også spiller det åpenbare på /place.",
     tag: "Smarthøyttaler",
   },
   ap: {

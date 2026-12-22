@@ -44,32 +44,32 @@ const text: Dict<{
   loading: string;
 }> = {
   en: {
-    dialog: "About the room",
-    eyebrow: "nordbye.it · the room",
+    dialog: "About my place",
+    eyebrow: "nordbye.it · my place",
     heading: "A walkable version of this portfolio.",
     intro:
-      "Everything on the site also lives somewhere in this flat, from the case studies and certificates to the CV and the homelab behind it all. Walk around and open whatever catches your eye.",
+      "Everything on the site also lives somewhere in here, from the case studies and certificates to the CV and the homelab behind it all. Walk around and open whatever catches your eye.",
     controls: "controls",
     lookFor: "what to look for",
     pins: "Everything with portfolio content in it, from case studies and certificates to the CV and the homelab, has a brass pin floating over it. Walk up and press E.",
-    eggs: "The rest of the flat is not just set dressing either. Look around and you might find a few easter eggs.",
+    eggs: "The rest is not just set dressing either. Look around and you might find a few easter eggs.",
     enter: "click or press any key to enter",
     site: "go to the site instead",
-    loading: "loading the room",
+    loading: "loading my place",
   },
   no: {
-    dialog: "Om rommet",
-    eyebrow: "nordbye.it · rommet",
-    heading: "Nettsiden som et rom du kan gå rundt i.",
+    dialog: "Om denne siden",
+    eyebrow: "nordbye.it · hjemme hos meg",
+    heading: "Nettsiden som et hjem du kan gå rundt i.",
     intro:
-      "Alt på nettsiden finnes også et sted i denne leiligheten, fra prosjektene og sertifikatene til CV-en og homelaben bak det hele. Gå rundt og åpne det du blir nysgjerrig på.",
+      "Alt på nettsiden finnes også et sted her inne, fra prosjektene og sertifikatene til CV-en og homelaben bak det hele. Gå rundt og åpne det du blir nysgjerrig på.",
     controls: "kontroller",
     lookFor: "se etter dette",
     pins: "Alt som har innhold fra nettsiden, fra prosjekter og sertifikater til CV-en og homelaben, har en messingnål som svever over seg. Gå bort til den og trykk E.",
-    eggs: "Resten av leiligheten er heller ikke bare kulisser. Ser du deg rundt, finner du kanskje noen påskeegg.",
+    eggs: "Resten er heller ikke bare kulisser. Ser du deg rundt, finner du kanskje noen påskeegg.",
     enter: "klikk eller trykk på en tast for å gå inn",
     site: "gå til nettsiden i stedet",
-    loading: "laster rommet",
+    loading: "laster inn",
   },
 };
 

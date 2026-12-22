@@ -13,7 +13,7 @@ export const pageMeta = {
   place: {
     title: "My place",
     description:
-      "An explorable 3D room built from this site's own content: a shelf of case studies, the certifications, the career timeline, and real source code on the desk monitor.",
+      "My place in 3D, built from this site's own content: a shelf of case studies, the certifications, the career timeline, and real source code on the desk monitor.",
   },
   brand: {
     title: "Brand system",

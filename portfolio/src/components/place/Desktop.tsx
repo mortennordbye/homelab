@@ -128,7 +128,7 @@ const text: Dict<{
   detail: string;
 }> = {
   en: {
-    apps: { files: "Files", web: "Web", room: "Room", mines: "Mines", snake: "Snake", editor: "Text Editor" },
+    apps: { files: "Files", web: "Web", room: "My place", mines: "Mines", snake: "Snake", editor: "Text Editor" },
     locale: "en-GB",
     activities: "Activities",
     stepBack: "E to step back",
@@ -140,7 +140,7 @@ const text: Dict<{
     noRepos: "Repositories unavailable.",
     back: "‹ Certificates",
     viewCert: "View certificate ›",
-    mock: "Mock interface over the room's live status feed",
+    mock: "Mock interface over the live status feed",
     stale: "stale",
     live: "live",
     updated: "updated",
@@ -170,7 +170,7 @@ const text: Dict<{
     detail: "a desktop on the homelab",
   },
   no: {
-    apps: { files: "Filer", web: "Nett", room: "Rommet", mines: "Minesveiper", snake: "Snake", editor: "Tekstredigering" },
+    apps: { files: "Filer", web: "Nett", room: "Hjemme", mines: "Minesveiper", snake: "Snake", editor: "Tekstredigering" },
     locale: "nb-NO",
     activities: "Aktiviteter",
     stepBack: "E for å gå tilbake",
@@ -182,7 +182,7 @@ const text: Dict<{
     noRepos: "Repoene er ikke tilgjengelige.",
     back: "‹ Sertifikater",
     viewCert: "Vis sertifikatet ›",
-    mock: "Etterligning med live status fra rommet",
+    mock: "Etterligning med live status fra clusteret",
     stale: "utdatert",
     live: "live",
     updated: "oppdatert",
