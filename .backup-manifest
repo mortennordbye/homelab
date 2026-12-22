@@ -8,11 +8,7 @@ portfolio/CV-RAW.md
 portfolio/CV-POLISHED.md
 
 # Blog local-only docs
-blog/TEXT-STYLE.md
-blog/IMAGE-STYLE.md
-blog/LINKEDIN-STYLE.md
-blog/REDDIT-STYLE.md
-blog/README.md
+portfolio/branding/blog/*
 
 # Talos / Kubernetes credentials + machine config
 terraform/proxmox/hyper-cluster/k8s/talos/kubeconfig

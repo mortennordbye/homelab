@@ -463,7 +463,7 @@ intact. So the box is gone entirely: the cover is mounted as a `.print` and the
 type sits on the ground beside it.
 
 The measurement is the part worth carrying. The covers are 1200x630, the Open
-Graph ratio, because they are authored to `blog/IMAGE-STYLE.md` for feeds, and
+Graph ratio, because they are authored to `portfolio/branding/blog/IMAGE-STYLE.md` for feeds, and
 the section was rendering them at 16/9, throwing away a sixth of every cover's
 width. The observability post lost the end of its own strapline. §8 records the
 same finding about the shelf, where it is the reason the `cover` frontmatter
@@ -710,7 +710,7 @@ defined in `src/content/blog-tools.ts`. Green stays the one lit point, on the ne
 The owner chose this over a map of posts and case studies and over isometric covers
 redrawn in the four materials; the studies are `blog-map-study.html`,
 `blog-gallery-study.html`, `blog-timeline-study.html` and `blog-live-study.html` in
-`.inspiration/`. The covers stay the ones authored to `blog/IMAGE-STYLE.md`, at 1200/630,
+`.inspiration/`. The covers stay the ones authored to `portfolio/branding/blog/IMAGE-STYLE.md`, at 1200/630,
 and come alive in the page: the index fetches each cover's SVG and runs light along its
 own connectors. The SVGs in `public/blog/<slug>/cover.svg` are copies of the Hugo
 `source.svg` files and move with the posts when the Hugo blog is retired. The exception

@@ -87,8 +87,8 @@ strictness: docs, code comments, commit messages, PR and issue bodies, and repli
 - Short sentences, one fact or one instruction each. Active voice. Simple verbs.
 - One meaning per word. No idioms, no metaphors, no filler.
 - Keep code names, error text and quotes exact, even when they break an STE rule.
-- Text with its own style guide keeps it: blog posts (`blog/TEXT-STYLE.md`) and the portfolio
-  copy (`docs/apps/portfolio/brand/`).
+- Text with its own style guide keeps it: blog posts
+  (`portfolio/branding/blog/TEXT-STYLE.md`) and the portfolio copy (`docs/apps/portfolio/brand/`).
 
 ### No AI attribution in commits
 
@@ -222,9 +222,10 @@ pull request for prod (`docs/platform/delivery/kargo.md`).
   and `assets.md` the asset list with verified licences. The shipped spec is
   `portfolio/src/content/brand.ts`, rendered at `/brand`; where documents and code disagree,
   the code is what the site does.
-- Blog posts follow `blog/TEXT-STYLE.md` and covers follow `blog/IMAGE-STYLE.md`. Read them
-  before drafting a post under `blog/content/blog/**` or proposing voice or structure edits.
-  Both are gitignored local working docs.
+- Blog posts follow `TEXT-STYLE.md` and covers follow `IMAGE-STYLE.md`, both in
+  `portfolio/branding/blog/`. Read them before drafting a post under
+  `portfolio/src/content/blog/**` or proposing voice or structure edits. The folder is
+  gitignored and local; `.backup-manifest` covers it.
 
 ### Verify before reporting done
 

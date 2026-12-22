@@ -28,7 +28,7 @@ KEDA and the interceptor are in
 to prod through a pull request. The prod promotion purges the Cloudflare cache
 ([`../../platform/delivery/kargo.md`](../../platform/delivery/kargo.md)).
 
-The text and cover style guides in `blog/` are local working files and not in the repo. They
+The text and cover style guides in `portfolio/branding/blog/` are local working files and not in the repo. They
 still apply to posts in the portfolio.
 
 The manifests are in [`k8s/talos/apps/blog/`](../../../k8s/talos/apps/blog/) and

@@ -175,7 +175,7 @@ Known gaps that the team agreed to leave for later. Each entry has four parts: *
 ## Portfolio
 
 ### Retire the Hugo blog app
-- **What:** delete the Hugo deploy that serves no public traffic since the blog moved to nordbye.it/blog: `k8s/talos/apps/blog/`, `k8s/talos/apps/blog-stage/`, the Kargo project `k8s/talos/infra/kargo-projects/blog.yaml`, `.github/workflows/build-blog.yaml`, the blog Web Analytics site in `terraform/cloudflare/nordbye-it/web-analytics.tf`, the blog tiles in `k8s/talos/apps/homepage/values.yaml` and the blog rows in `docs/platform/delivery/kargo.md` and `docs/platform/network/traefik.md`. Keep `blog/` for the style guides and `crosspost_devto.py`, the `blog` DNS record and `redirect.tf`.
+- **What:** delete the Hugo deploy that serves no public traffic since the blog moved to nordbye.it/blog: `k8s/talos/apps/blog/`, `k8s/talos/apps/blog-stage/`, the Kargo project `k8s/talos/infra/kargo-projects/blog.yaml`, `.github/workflows/build-blog.yaml`, the blog Web Analytics site in `terraform/cloudflare/nordbye-it/web-analytics.tf`, the blog tiles in `k8s/talos/apps/homepage/values.yaml` and the blog rows in `docs/platform/delivery/kargo.md` and `docs/platform/network/traefik.md`. Keep the `blog` DNS record and `redirect.tf`.
 - **Why deferred:** step 9 of the blog move. The plan waits at least two weeks after the switch (2026-12-20) with clean redirects, so a rollback stays cheap. Deletes need the owner's yes.
 - **Unblock:** from 2027-01-03, when every old URL still answers 301 to the right new URL and Search Console shows no crawl errors for blog.nordbye.it. Then the owner says yes.
 - **Where:** the paths above, `docs/apps/blog/README.md`.
