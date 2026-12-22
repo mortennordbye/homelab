@@ -146,7 +146,7 @@ Two things fix it, in this order of importance:
 
 **An environment map.** Brass at metalness 1 with nothing to reflect renders as
 dull brown plastic. Image-based lighting is the single largest realism lever
-available and costs one file. This is why the current `/fun` room and every
+available and costs one file. This is why the current `/place` room and every
 prototype before the last one looked like a game rather than a photograph.
 
 **Normal and roughness maps.** So a plank has grain that catches light and a
@@ -281,7 +281,7 @@ before. The blog's place is settled: see the logbook, 2026-12-20.
 
 ## 9. Assets
 
-See `assets.md`. The finding that matters: `/fun` already has a working CC0
+See `assets.md`. The finding that matters: `/place` already has a working CC0
 pipeline, and it looks modern because the assets currently loaded are
 `laminate_floor_02`, `plastered_wall_04`, `dirty_carpet` and a photography-studio
 HDRI. Swapping slugs changes the register without touching loading code.
@@ -309,7 +309,7 @@ the RGBE parser and the perf techniques.
 `object-content-poc.html` holds the CSS3D text-on-surface technique.
 `content-in-the-room.html` is the four content patterns with real CV text.
 `type-lock.html` and `type-study.html` are the typography comparisons.
-`room-look-study.html` is five interiors for the `/fun` room, deferred.
+`room-look-study.html` is five interiors for the `/place` room, deferred.
 `pbr/` holds the downloaded Poly Haven assets.
 
 ## 12. The flat sections
@@ -672,6 +672,12 @@ of contents, heading links, a copy button on code, image zoom, breadcrumbs, the
 cover, tags, an author box, share links and previous and next. The study is
 `post-reading-full-study.html` in `.inspiration/`.
 
+**2026-12-22.** The room is called "My place" ("Hjemme hos meg") and its address is `/place/`.
+The old name said "fun" and the menu said "Room", but the scene is a whole flat and it changes
+when the owner moves. The name must not name a type of building. "Home" was rejected because it
+reads as the front page. `/fun/` redirects. The Norwegian menu says "Hjemme", because the full
+name wraps in the header at 1024 px.
+
 **2026-12-21.** The nav has two groups. About, Resume, Work and Infrastructure scroll
 the front page and come first. A short rule follows, then Blog and Room, which open
 another page and carry a small out arrow. The arrow is `fg-3` at rest and copper on
@@ -716,11 +722,11 @@ own connectors. The SVGs in `public/blog/<slug>/cover.svg` are the
 sources. The exception
 covers `/blog` only; a post page is a sheet and follows §2.
 
-**2026-11-06.** The repo shelf in `/fun` breaks §2 on purpose. Its twelve objects first
+**2026-11-06.** The repo shelf in `/place` breaks §2 on purpose. Its twelve objects first
 followed the four materials and read as a row of brass curios nobody could match to a project.
 The owner chose the icons' own colours instead: each object is its repo's icon made physical,
 with emissive parts where the icon glows. The exception covers that shelf only. The rules for
-it are in `fun-room.md` under "The repo shelf".
+it are in `place.md` under "The repo shelf".
 
 **2026-08-29.** The cabinet's selection cue. A 3 cm nudge towards the camera was
 the whole answer to "which one did I press", and at the distance that object is

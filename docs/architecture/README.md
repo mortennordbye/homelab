@@ -232,7 +232,7 @@ each area is its current state. Runbooks sit beside it.
 | [`apps/innestemme`](../apps/innestemme/README.md) | the voice assistant for the Voice PE |
 | [`apps/isponsorblocktv`](../apps/isponsorblocktv/README.md) | SponsorBlock for the TVs, pairing a screen |
 | [`apps/media-stack`](../apps/media-stack/README.md) | requests, storage, 4K, seeding, subtitles, re-encoding |
-| [`apps/portfolio`](../apps/portfolio/README.md) | the portfolio site, brand decisions, the fun room |
+| [`apps/portfolio`](../apps/portfolio/README.md) | the portfolio site, brand decisions, the 3D room |
 | [`apps/reelsmith`](../apps/reelsmith/README.md) | the reelsmith publishing gateway |
 | [`apps/verksted`](../apps/verksted/README.md) | the agent session sandbox |
 | `projects/<name>` | work in progress, created when needed and deleted when it ships |

@@ -10,11 +10,11 @@ what is still open, the art direction behind them, and the asset list. Read them
 propose anything about how the site looks. The LinkedIn banner and its build script are in
 `portfolio/branding/`.
 
-The Norwegian version under `/no/`, how it is built and its writing rules: [norwegian.md](norwegian.md). The 3D flat at `/fun` has its own guide: [fun-room.md](fun-room.md). The cert list syncs from
+The Norwegian version under `/no/`, how it is built and its writing rules: [norwegian.md](norwegian.md). The 3D flat at `/place` has its own guide: [place.md](place.md). The cert list syncs from
 Credly and Microsoft Learn: [certs.md](certs.md).
 
 AI agents get a Markdown copy of every page: `/index.md`, `/work/<slug>.md`,
-`/infrastructure.md`, `/api.md`, `/fun.md` and `/brand.md`. `/llms.txt` lists them and
+`/infrastructure.md`, `/api.md`, `/place.md` and `/brand.md`. `/llms.txt` lists them and
 `/llms-full.txt` holds all of them in one file. `src/lib/markdown.ts` builds them from the same
 content modules as the pages, so a new case study or page section shows up there without a
 second edit. A new page needs an entry in `getMarkdownPages()` and, for a new top-level path, a
@@ -72,7 +72,7 @@ Three traps:
   on the page that holds the link, about 300 KB on the front page.
 
 The index, the feed at `/blog/index.xml`, the sitemap, the front page section, `/api/v1/blog`,
-the room in `/fun` and MCP `search_blog` all read the posts through `src/lib/posts.ts`. A
+the room in `/place` and MCP `search_blog` all read the posts through `src/lib/posts.ts`. A
 new post shows up in each of them after the next deploy.
 
 ## Case studies

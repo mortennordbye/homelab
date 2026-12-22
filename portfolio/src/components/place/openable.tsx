@@ -61,7 +61,7 @@ export function useEase(open: boolean, apply: (t: number) => void) {
     }
     t.current = THREE.MathUtils.damp(t.current, goal, RATE, dt);
     applyRef.current(t.current);
-    /* The shadow map is off auto — see Lighting in FunRoom. A front that moves
+    /* The shadow map is off auto — see Lighting in PlaceScene. A front that moves
        without asking for this drags its old shadow along behind it, and the
        cost is only paid on the frames it actually moves. */
     gl.shadowMap.needsUpdate = true;

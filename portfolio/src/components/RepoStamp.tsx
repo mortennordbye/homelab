@@ -3,7 +3,7 @@
 import { Fragment } from "react";
 import { pinnedRepos } from "@/content/repos";
 import { site } from "@/content/site";
-import { useRepos } from "@/components/fun/feed";
+import { useRepos } from "@/components/place/feed";
 import type { Dict, Lang } from "@/lib/i18n";
 
 const text: Dict<{ openSource: string; star: string; stars: string; locale: string }> = {

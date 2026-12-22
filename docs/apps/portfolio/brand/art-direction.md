@@ -15,8 +15,8 @@ The site is a place, not a page. A visitor is standing in a room that belongs to
 someone who is good at this and has been doing it a while.
 
 There is one room. The portfolio is a guided camera move through it, on rails.
-`/fun` is the same room with the rails taken off. The room is designed for the
-portfolio first, because that is where it has to look expensive; `/fun` adapts to
+`/place` is the same room with the rails taken off. The room is designed for the
+portfolio first, because that is where it has to look expensive; `/place` adapts to
 it afterwards and the current 3D room is replaced by it rather than kept.
 
 That means everything below describes one scene, built once, used twice.
@@ -72,7 +72,7 @@ Stock minimalism: white gallery walls, thin geometric sans, one accent colour
 sitting on nothing.
 
 The hero has already had most of this removed. What remains is on the room card
-and throughout `/fun`.
+and throughout `/place`.
 
 ## 3. The physical model
 

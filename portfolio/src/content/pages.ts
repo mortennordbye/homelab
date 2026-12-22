@@ -10,8 +10,8 @@ export const pageMeta = {
     description:
       "The public JSON API this site serves: endpoints, authentication, caching and example responses.",
   },
-  fun: {
-    title: "The room",
+  place: {
+    title: "My place",
     description:
       "An explorable 3D room built from this site's own content: a shelf of case studies, the certifications, the career timeline, and real source code on the desk monitor.",
   },

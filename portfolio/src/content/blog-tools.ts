@@ -5,7 +5,7 @@ import { logoFor } from "@/components/work/logos";
  * `tools` is its mark: the logo on its foil die and the colour its print casts.
  *
  * These are the tools' own colours, so /blog breaks the four-material palette on
- * purpose, the way the repo shelf in /fun does
+ * purpose, the way the repo shelf in /place does
  * (docs/apps/portfolio/brand/decisions.md, logbook). Each colour is lifted to read
  * on --bg; the hue is the brand's.
  */

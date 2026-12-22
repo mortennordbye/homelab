@@ -106,6 +106,15 @@ test("/en/ is not a second copy of the site", async ({ request }) => {
   expect(res.headers().location).toMatch(/^(https?:\/\/[^/]+)?\/services\/platform-engineering\/$/);
 });
 
+test("the former /fun addresses redirect to /place", async ({ request }) => {
+  for (const [from, to] of [["/fun", "/place/"], ["/fun/", "/place/"], ["/no/fun/", "/no/place/"], ["/fun.md", "/place.md"]]) {
+    const res = await request.get(from, { maxRedirects: 0 });
+    expect(res.status(), from).toBe(308);
+    expect(res.headers().location, from).toBe(to);
+    expect((await request.get(to)).status(), to).toBe(200);
+  }
+});
+
 test("unknown paths and English-only pages in Norwegian are 404", async ({ request }) => {
   for (const path of ["/no-such-page/", "/no/brand/", "/xx/"]) {
     expect((await request.get(path)).status(), path).toBe(404);
@@ -113,20 +122,20 @@ test("unknown paths and English-only pages in Norwegian are 404", async ({ reque
 });
 
 // WebGL is not guaranteed in CI, so only the page shell is checked.
-test("/fun/ shell loads without errors", async ({ page }) => {
+test("/place/ shell loads without errors", async ({ page }) => {
   const errors = collectErrors(page);
-  const res = await page.goto("/fun/");
+  const res = await page.goto("/place/");
   expect(res?.status()).toBe(200);
-  await expect(page.getByRole("heading", { name: "The room" })).toBeAttached();
+  await expect(page.getByRole("heading", { name: "My place" })).toBeAttached();
   await page.waitForLoadState("load");
   expect(errors).toEqual([]);
 });
 
-test("/no/fun/ shell loads without errors", async ({ page }) => {
+test("/no/place/ shell loads without errors", async ({ page }) => {
   const errors = collectErrors(page);
-  const res = await page.goto("/no/fun/");
+  const res = await page.goto("/no/place/");
   expect(res?.status()).toBe(200);
-  await expect(page.getByRole("heading", { name: "Rommet" })).toBeAttached();
+  await expect(page.getByRole("heading", { name: "Hjemme hos meg" })).toBeAttached();
   await page.waitForLoadState("load");
   expect(errors).toEqual([]);
 });

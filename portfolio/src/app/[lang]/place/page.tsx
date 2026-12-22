@@ -16,13 +16,13 @@ import * as noResume from "@/content/no/resume";
 import { site } from "@/content/site";
 import { projectRepos as enRepos } from "@/content/repos";
 import { projectRepos as noRepos } from "@/content/no/repos";
-import type { CareerData, ShelfData } from "@/components/fun/shelf";
+import type { CareerData, ShelfData } from "@/components/place/shelf";
 import { sourceExcerpt } from "@/lib/source-excerpt";
-import FunRoomClient from "./FunRoomClient";
+import PlaceClient from "./PlaceClient";
 import { localePath, type Dict, type Lang } from "@/lib/i18n";
 import { pageLang, type LangParams } from "@/lib/page-lang";
 
-const path = (lang: Lang) => (lang === "no" ? "/no/fun/" : "/fun/");
+const path = (lang: Lang) => (lang === "no" ? "/no/place/" : "/place/");
 
 const text: Dict<{
   title: string;
@@ -39,10 +39,10 @@ const text: Dict<{
   back: string;
 }> = {
   en: {
-    ...pageMeta.fun,
+    ...pageMeta.place,
     ogDescription:
       "An explorable 3D room built from this site's own content: case studies on the shelf, certifications, and real source on the desk monitor.",
-    heading: "The room",
+    heading: "My place",
     intro:
       "An explorable 3D version of this portfolio. Everything below is reachable through the normal navigation as well.",
     shelfHeading: "Case studies on the shelf",
@@ -54,12 +54,12 @@ const text: Dict<{
     back: "Back to the main portfolio",
   },
   no: {
-    title: "Rommet",
+    title: "Hjemme hos meg",
     description:
       "Et 3D-rom du kan gå rundt i, bygget av innholdet på denne siden. Prosjektene står i hylla, og sertifikatene og karrieren henger på veggen. Skjermen på pulten viser ekte kildekode.",
     ogDescription:
       "Et 3D-rom du kan gå rundt i, bygget av innholdet på denne siden. Prosjektene står i hylla, og skjermen på pulten viser ekte kildekode.",
-    heading: "Rommet",
+    heading: "Hjemme hos meg",
     intro:
       "En 3D-versjon av porteføljen som du kan utforske. Alt under finner du også gjennom den vanlige menyen.",
     shelfHeading: "Prosjekter i hylla",
@@ -80,9 +80,9 @@ export async function generateMetadata({ params }: LangParams): Promise<Metadata
     description: t.description,
     alternates: {
       canonical: path(lang),
-      languages: { en: "/fun/", nb: "/no/fun/", "x-default": "/fun/" },
+      languages: { en: "/place/", nb: "/no/place/", "x-default": "/place/" },
       // The Markdown copy is English.
-      ...(lang === "en" ? { types: { "text/markdown": "/fun.md" } } : {}),
+      ...(lang === "en" ? { types: { "text/markdown": "/place.md" } } : {}),
     },
     openGraph: {
       url: path(lang),
@@ -92,7 +92,7 @@ export async function generateMetadata({ params }: LangParams): Promise<Metadata
   };
 }
 
-export default async function FunPage({ params }: LangParams) {
+export default async function PlacePage({ params }: LangParams) {
   const lang = await pageLang(params);
   const t = text[lang];
   const { certs, education, experience } = lang === "no" ? noResume : enResume;
@@ -192,7 +192,7 @@ export default async function FunPage({ params }: LangParams) {
         </p>
       </section>
 
-      <FunRoomClient lang={lang} shelf={shelf} career={career} source={sourceExcerpt()} />
+      <PlaceClient lang={lang} shelf={shelf} career={career} source={sourceExcerpt()} />
     </>
   );
 }

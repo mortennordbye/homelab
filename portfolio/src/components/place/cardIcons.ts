@@ -75,7 +75,7 @@ export function techIcon(label: string): Brand | null {
   return brandOf(label) ?? EXTRA.find(([re]) => re.test(label))?.[1] ?? null;
 }
 
-// Each pattern also matches the Norwegian kicker, so /no/fun/ gets the same icons.
+// Each pattern also matches the Norwegian kicker, so /no/place/ gets the same icons.
 const KICKERS: [RegExp, LucideIcon][] = [
   [/how this room|rommet/i, Hammer],
   [/certification|sertifikat/i, Award],

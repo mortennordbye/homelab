@@ -12,16 +12,16 @@ export const pinnedRepos: readonly string[] = [
 
 export type ProjectRepo = {
   name: string;
-  /** What stands for it on the /fun shelf. Shown under the name. */
+  /** What stands for it on the /place shelf. Shown under the name. */
   object: string;
   /** Used only when GitHub has no description or cannot be reached. */
   about: string;
 };
 
 /**
- * Every repo that is a project rather than a script, in /fun shelf order: top
+ * Every repo that is a project rather than a script, in /place shelf order: top
  * row left to right, then down. Each name needs an object in
- * `components/fun/repo-objects/` (the repo's icon, made physical), or it gets
+ * `components/place/repo-objects/` (the repo's icon, made physical), or it gets
  * a plain box. The shelf holds 12.
  */
 export const projectRepos: readonly ProjectRepo[] = [

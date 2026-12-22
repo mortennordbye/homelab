@@ -15,7 +15,7 @@ export const siteNo = {
     { label: "Prosjekter", href: "/#portfolio" },
     { label: "Infrastruktur", href: "/#infrastructure" },
     { label: "Blogg", href: "/blog/" },
-    { label: "Rommet", href: "/fun" },
+    { label: "Hjemme", href: "/place" },
     { label: "Kontakt", href: "/#contact" },
   ],
 } satisfies {

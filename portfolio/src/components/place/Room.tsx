@@ -97,7 +97,7 @@ export const ROOM = FLAT;
 
 /** The four switchable sources in the living room, each with its own switch.
  *  The point lights that are not fittings — the lantern's ceiling bounce and
- *  the per-room fills — are not keys here. See the rig in FunRoom. */
+ *  the per-room fills — are not keys here. See the rig in PlaceScene. */
 export type LightKey = "lantern" | "desk" | "stove";
 export type Lights = Record<LightKey, boolean>;
 

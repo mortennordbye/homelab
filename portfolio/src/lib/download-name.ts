@@ -3,7 +3,7 @@
 import { site } from "../content/site";
 
 // One stem, derived from site.ts, for every file the site serves for download
-// (contact card, resume, /fun printer) — so the name cannot drift per call site.
+// (contact card, resume, /place printer) — so the name cannot drift per call site.
 const STEM = `${site.firstName}-${site.lastName}`.replace(/\s+/g, "-");
 
 export const VCARD_FILENAME = `${STEM}.vcf`;

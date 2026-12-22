@@ -3,7 +3,7 @@
  * Keep this in step with the Hardware tables there; it is the same estate
  * described twice and the render is the copy that can go stale unnoticed.
  *
- * Both the /infrastructure bench and the /fun room read this file. Every entry
+ * Both the /infrastructure bench and the /place room read this file. Every entry
  * here must have a README row: /infrastructure lists them all as checkable
  * claims, so a device the README does not carry does not belong in it.
  */
@@ -141,7 +141,7 @@ export const DEVICES: Device[] = [
     id: "sonos",
     label: "Sonos",
     model: "Sonos Era 100",
-    role: "The speaker on the bench. Grouped and triggered from Home Assistant, which is also what plays the obvious thing in the room at /fun.",
+    role: "The speaker on the bench. Grouped and triggered from Home Assistant, which is also what plays the obvious thing in the room at /place.",
     tag: "Smart speaker",
     facts: [["type", "Smart speaker"], ["control", "Home Assistant"], ["monitored", "No"]],
     live: false,
@@ -206,12 +206,12 @@ export const DEVICE = Object.fromEntries(
   ALL_DEVICES.map((d) => [d.id, d]),
 ) as Record<DeviceId, Device>;
 
-/** What the /fun room needs to name and card a device. `Device` satisfies it. */
+/** What the /place room needs to name and card a device. `Device` satisfies it. */
 export type HouseDevice = Pick<Device, "model" | "tag" | "facts">;
 
 /**
  * README devices that live around the flat rather than in the cabinet. The
- * /fun room places them; the /infrastructure bench models the cabinet only, so
+ * /place room places them; the /infrastructure bench models the cabinet only, so
  * they stay out of ALL_DEVICES, which it renders one chip per entry.
  */
 export const HOUSE = {

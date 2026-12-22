@@ -7,20 +7,20 @@
 // and the shelf is populated the moment the room mounts.
 
 import dynamic from "next/dynamic";
-import type { CareerData, ShelfData } from "@/components/fun/shelf";
+import type { CareerData, ShelfData } from "@/components/place/shelf";
 import type { SourceExcerpt } from "@/lib/source-excerpt";
 import type { Lang } from "@/lib/i18n";
-import { RoomLoading } from "@/components/fun/RoomLoading";
-import { RoomLangContext } from "@/components/fun/lang";
+import { RoomLoading } from "@/components/place/RoomLoading";
+import { RoomLangContext } from "@/components/place/lang";
 
-const FunRoom = dynamic(() => import("@/components/fun/FunRoom"), {
+const PlaceScene = dynamic(() => import("@/components/place/PlaceScene"), {
   ssr: false,
   // Same screen the room shows once it has mounted, so the handover from
   // "chunk loading" to "assets loading" is not a visible cut.
   loading: () => <RoomLoading />,
 });
 
-export default function FunRoomClient({
+export default function PlaceClient({
   lang,
   shelf,
   career,
@@ -31,10 +31,10 @@ export default function FunRoomClient({
   career: CareerData;
   source: SourceExcerpt;
 }) {
-  // The provider also covers the loading screen, which renders in FunRoom's place.
+  // The provider also covers the loading screen, which renders in PlaceScene's place.
   return (
     <RoomLangContext value={lang}>
-      <FunRoom shelf={shelf} career={career} source={source} />
+      <PlaceScene shelf={shelf} career={career} source={source} />
     </RoomLangContext>
   );
 }

@@ -11,7 +11,7 @@ type Freq = "weekly" | "monthly" | "yearly";
 
 // trailingSlash is on, so every path needs the slash the site actually
 // serves or the sitemap points at a redirect.
-const STATIC_PATHS = ["/fun/", "/api/", "/infrastructure/", "/brand/"] as const;
+const STATIC_PATHS = ["/place/", "/api/", "/infrastructure/", "/brand/"] as const;
 
 /** A page, plus its Norwegian version and the hreflang pair when it has one. */
 function entries(path: string, changeFrequency: Freq, priority: number, lastModified: Date) {

@@ -104,7 +104,7 @@ export const theme = {
     {
       rule: "One room, two modes",
       detail:
-        "The portfolio is the guided version, on rails. /fun is the same geometry with the rails off. The room is built for the portfolio first, because that is where it has to look expensive, and /fun inherits it.",
+        "The portfolio is the guided version, on rails. /place is the same geometry with the rails off. The room is built for the portfolio first, because that is where it has to look expensive, and /place inherits it.",
     },
     {
       rule: "Two faces, no sans",

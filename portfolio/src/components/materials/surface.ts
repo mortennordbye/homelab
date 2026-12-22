@@ -6,7 +6,7 @@ import * as THREE from "three";
 
 /**
  * CC0 PBR surfaces from Poly Haven, downscaled to 1K WebP, shared by the
- * portfolio shelf, the infrastructure bench and the room at /fun.
+ * portfolio shelf, the infrastructure bench and the room at /place.
  *
  * The ARM map packs AO/roughness/metalness into R/G/B; three.js reads
  * roughness from green and metalness from blue, so one file serves both slots.
@@ -23,11 +23,11 @@ export type SurfaceSlug =
 /** Where each surface lives and whether it ships an ARM map. `book_pattern`
  *  has none. The `shelf` directory predates the room reading from it, so the
  *  name is narrower than its contents; renaming it would 404 cached paths. */
-const SOURCES: Record<SurfaceSlug, { dir: "shelf" | "fun"; arm: boolean }> = {
+const SOURCES: Record<SurfaceSlug, { dir: "shelf" | "place"; arm: boolean }> = {
   black_oak_veneer: { dir: "shelf", arm: true },
   wooden_panels: { dir: "shelf", arm: true },
   book_pattern: { dir: "shelf", arm: false },
-  plastered_wall_04: { dir: "fun", arm: true },
+  plastered_wall_04: { dir: "place", arm: true },
 };
 
 const files = (slug: SurfaceSlug) => {

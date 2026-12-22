@@ -30,7 +30,7 @@ const nextConfig: NextConfig = {
       { source: "/:path*", headers: security },
       {
         // Long-cache immutable build assets. gltf/glb/bin must stay in the list
-        // or the fun room's models fall back to the edge's short default.
+        // or the /place models fall back to the edge's short default.
         source:
           "/:path*.:ext(png|jpg|jpeg|gif|webp|avif|svg|ico|woff|woff2|ttf|pdf|gltf|glb|bin)",
         headers: [{ key: "Cache-Control", value: "public, max-age=2592000" }],
@@ -62,7 +62,7 @@ const nextConfig: NextConfig = {
   async rewrites() {
     return [
       { source: "/index.md", destination: "/md/index" },
-      { source: "/:page(infrastructure|api|fun|brand).md", destination: "/md/:page" },
+      { source: "/:page(infrastructure|api|place|brand).md", destination: "/md/:page" },
       { source: "/work/:slug.md", destination: "/md/work/:slug" },
     ];
   },
@@ -102,6 +102,10 @@ const nextConfig: NextConfig = {
         permanent: true,
       })),
       { source: "/index.html", destination: "/", permanent: true },
+      // The former address of /place/, still indexed and linked from outside.
+      { source: "/fun", destination: "/place/", permanent: true },
+      { source: "/no/fun", destination: "/no/place/", permanent: true },
+      { source: "/fun.md", destination: "/place.md", permanent: true },
       // The scanned certificates were replaced by their Credly badges. Both old
       // paths are still indexed and linked from outside, so they must not 404.
       ...[

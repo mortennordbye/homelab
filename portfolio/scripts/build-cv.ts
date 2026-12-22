@@ -80,7 +80,7 @@ function writeManifest(variants: Variant[]) {
       flags: v.flags!,
       url: `/${v.id}.pdf`,
       // Page one as an image, rendered next to the PDF in the Dockerfile's
-      // pdfbuild stage. The /fun printer prints it onto its sheet.
+      // pdfbuild stage. The /place printer prints it onto its sheet.
       preview: `/${v.id}.jpg`,
     }));
 

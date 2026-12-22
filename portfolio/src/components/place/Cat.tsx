@@ -8,7 +8,7 @@ import { NO_MERGE } from "./StaticMerge";
 
 /** "Maxwell The cat with bones animation" by Zhuier, CC BY 4.0. Credited in
  *  the room's corner; provenance in docs/apps/portfolio/brand/assets.md. */
-const URL = "/models/fun/maxwell/maxwell.glb";
+const URL = "/models/place/maxwell/maxwell.glb";
 
 /** Longest side, so he fits the drum (radius 0.185) standing. */
 const LENGTH = 0.26;

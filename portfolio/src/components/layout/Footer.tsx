@@ -106,7 +106,7 @@ export function Footer({ lang }: { lang: Lang }) {
           </h2>
           <p className="mt-4 max-w-md text-fg-2">
             {t.note}{" "}
-            <Link href={localePath(lang, "/fun")} className={linkClass}>
+            <Link href={localePath(lang, "/place")} className={linkClass}>
               {t.room}
             </Link>
             .

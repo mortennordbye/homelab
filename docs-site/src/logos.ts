@@ -59,7 +59,7 @@ export const pageMarks: Record<string, Mark> = {
   "/apps/reelsmith/": { app: "reelsmith.svg" },
   "/apps/verksted/": { app: "verksted.svg" },
   "/apps/portfolio/certs/": { logo: "credly.svg" },
-  "/apps/portfolio/fun-room/": { logo: "threejs.svg" },
+  "/apps/portfolio/place/": { logo: "threejs.svg" },
   "/apps/media-stack/": { logo: "plex.svg" },
   "/apps/isponsorblocktv/": { logo: "youtube.svg" },
 };

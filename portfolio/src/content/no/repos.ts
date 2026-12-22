@@ -1,4 +1,4 @@
-// Norwegian twin of ../repos, for the /fun shelf. Same repos in the same order.
+// Norwegian twin of ../repos, for the /place shelf. Same repos in the same order.
 import type * as En from "../repos";
 
 export const projectRepos: typeof En.projectRepos = [

@@ -10,14 +10,14 @@ shipped; the rest of the room is still a shopping list.
 
 ## 1. The pipeline already exists
 
-This is the most useful thing on the page. `/fun` already loads CC0 PBR surfaces
+This is the most useful thing on the page. `/place` already loads CC0 PBR surfaces
 and glTF models through a working helper, so none of this needs building:
 
 `portfolio/src/components/materials/surface.ts` holds `useSurface(slug, repeat)`, which loads a
-three-map set and returns cloned, tiled textures. `portfolio/src/components/fun/props.tsx`
+three-map set and returns cloned, tiled textures. `portfolio/src/components/place/props.tsx`
 holds `useGLTF`-based prop loading with per-instance cloning. Assets live at
-`portfolio/public/textures/{shelf,fun}/<name>_{diff,nor,arm}.webp` and
-`portfolio/public/models/fun/<name>/<name>.gltf`.
+`portfolio/public/textures/{shelf,place}/<name>_{diff,nor,arm}.webp` and
+`portfolio/public/models/place/<name>/<name>.gltf`.
 
 The ARM convention is already handled: ambient occlusion, roughness and metalness
 packed into R/G/B of one file, with three.js reading roughness from green and
@@ -37,7 +37,7 @@ here needs a licence row in `brand.ts`, unlike the fonts.
 
 ## 3. The diagnosis, before the shopping list
 
-`/fun` already uses this pipeline and already looks, in your words, lackluster
+`/place` already uses this pipeline and already looks, in your words, lackluster
 and too modern. That is not because assets do not help. It is because the
 specific assets currently loaded describe a different room:
 
@@ -165,14 +165,14 @@ A full re-skin at those rates:
 | 3 to 4 models with textures | 1.2 to 2.4 MB |
 | Total | 3.2 to 4.6 MB |
 
-`/fun` currently ships 3.3 MB of models and 3.2 MB of textures, about 6.5 MB. So
+`/place` currently ships 3.3 MB of models and 3.2 MB of textures, about 6.5 MB. So
 a well chosen re-skin is a swap that comes out smaller than what is already
 there, not an addition. That is the number to hold on to.
 
 ## 9. Two existing wins worth taking regardless
 
 `env_studio_1k.hdr` is 1.65 MB and is shipped as a raw `.hdr`, which is half of
-the fun room's entire texture budget. Image based lighting for a soft interior
+the 3D room's entire texture budget. Image based lighting for a soft interior
 does not need 1K; 256 to 512 pixels is enough for the diffuse and specular
 convolution, and nobody has ever seen the difference in a lit room. Downsampling
 it is the single largest byte saving available in the project right now.
@@ -198,7 +198,7 @@ and it will arrive one defensible texture at a time.
 
 ## 11. The bedroom easter egg
 
-The two files under `portfolio/public/fun/` are not Poly Haven.
+The two files under `portfolio/public/place/` are not Poly Haven.
 
 `goggins.webp` is a US Navy photo, `US Navy 070723-N-6138R-001` on Wikimedia
 Commons (Badwater Ultra Marathon, 2007, Mass Communication Specialist Seaman
@@ -213,12 +213,12 @@ public site before it ships. The caption timings in `Sleep.tsx` are read off
 this file, so a re-cut has to re-time them.
 
 Public domain covers copyright only. A real person's likeness is a separate
-right, and this stays a joke inside `/fun`: it must never be used to suggest he
+right, and this stays a joke inside `/place`: it must never be used to suggest he
 endorses the site or anything on it.
 
 ## 12. The visitor's body
 
-`portfolio/public/models/fun/man/man.glb` is "Man" by Quaternius, from the
+`portfolio/public/models/place/man/man.glb` is "Man" by Quaternius, from the
 Animated Men pack, taken from Poly Pizza (`poly.pizza/m/HMnuH5geEG`). Licence
 CC0 1.0, checked on both the Poly Pizza page and quaternius.com rather than
 assumed. Cut down to the Idle, Walk, Run, Sitting and Jump clips with gltf-transform
@@ -227,7 +227,7 @@ assumed. Cut down to the Idle, Walk, Run, Sitting and Jump clips with gltf-trans
 
 ## 13. Maxwell, in the washing machine
 
-`portfolio/public/models/fun/maxwell/maxwell.glb` is "Maxwell The cat with bones animation" by
+`portfolio/public/models/place/maxwell/maxwell.glb` is "Maxwell The cat with bones animation" by
 Zhuier (sketchfab.com/Zhuier), from Sketchfab
 (`sketchfab.com/3d-models/maxwell-the-cat-with-bones-animation-4175776146ba4550a8dd643363b7b0aa`).
 Licence CC BY 4.0, read from the `license.txt` shipped in the download: commercial use allowed,

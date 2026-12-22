@@ -172,11 +172,11 @@ Other clients: \`${mcp.jsonConfig}\`
 ${list(mcp.tools.map((t) => `\`${t.name}\`: ${t.description}`))}`;
 }
 
-function funMarkdown(): string {
+function placeMarkdown(): string {
   const work = getAllWork();
-  return `# ${pageMeta.fun.title}
+  return `# ${pageMeta.place.title}
 
-> ${pageMeta.fun.description}
+> ${pageMeta.place.description}
 
 The room is a WebGL scene, and it holds the same content as the rest of the site. Each object below has a plain page.
 
@@ -318,7 +318,7 @@ export function getMarkdownPages(): MarkdownPage[] {
     ),
     page(["infrastructure"], "/infrastructure/", "/infrastructure.md", pageMeta.infrastructure.title, infrastructureMarkdown),
     page(["api"], "/api/", "/api.md", pageMeta.api.title, apiMarkdown),
-    page(["fun"], "/fun/", "/fun.md", pageMeta.fun.title, funMarkdown),
+    page(["place"], "/place/", "/place.md", pageMeta.place.title, placeMarkdown),
     page(["brand"], "/brand/", "/brand.md", pageMeta.brand.title, brandMarkdown),
   ];
 }

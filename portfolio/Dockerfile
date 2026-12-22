@@ -34,7 +34,7 @@ RUN mkdir -p output && \
         || { tail -n 40 "output/${f%.tex}.log"; exit 1; }; \
     done
 
-# Page one of each CV as a JPEG, for the sheet the /fun printer feeds out.
+# Page one of each CV as a JPEG, for the sheet the /place printer feeds out.
 # 96 dpi is A4 at 794x1123: headings legible on a 0.21m sheet up close.
 # gs reads the PDF on stdin and writes to /tmp: GitHub's runners deny gs opening files under /work.
 RUN for f in output/cv-*.pdf; do \
