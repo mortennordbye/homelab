@@ -1,13 +1,16 @@
 import type { WorkMeta } from "@/lib/work";
 import { pickBrand } from "@/components/work/brand-icons";
 import { coverSrc } from "@/lib/work-cover";
+import type { Dict, Lang } from "@/lib/i18n";
+
+const CLIENT: Dict<string> = { en: "client", no: "kunde" };
 
 /**
  * Cover for portfolio cards: the project's own architecture as a small
  * blueprint (src/lib/work-cover.ts). A project with no diagram falls back to the
  * dominant stack tech's icon. Ground stays neutral, never green-on-green.
  */
-export function WorkCardCover({ work }: { work: WorkMeta }) {
+export function WorkCardCover({ work, lang }: { work: WorkMeta; lang: Lang }) {
   const { brand } = pickBrand(work.stack);
   const isHomelab = work.kind === "homelab";
   const Icon = brand.Icon;
@@ -93,7 +96,7 @@ export function WorkCardCover({ work }: { work: WorkMeta }) {
               : "bg-accent shadow-[0_0_6px_var(--accent)]")
           }
         />
-        {isHomelab ? "homelab" : "client"}
+        {isHomelab ? "homelab" : CLIENT[lang]}
       </span>
 
       <span className="absolute bottom-2 left-2 font-display text-[9px] uppercase tracking-[0.2em] text-fg-3">
