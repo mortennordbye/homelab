@@ -35,14 +35,10 @@ import { ACCENT, PANELS, panelsFor, type PanelProps } from "./Panels";
 import {
   DESK_SCREEN,
   DESK_TERMINAL,
-  DESK_X,
-  DESK_Z,
-  LANTERN,
   ROOM,
   Room,
   SEATS,
   SEAT_LABELS,
-  STOVE,
   TV_SCREEN,
   type LightKey,
   type Lights,
@@ -74,7 +70,7 @@ import { LeaderLabel } from "./LeaderLabel";
 import { SleepOverlay, useSleep } from "./Sleep";
 import { Visitor } from "./Visitor";
 import { useInfraFeed } from "./feed";
-import { at, px } from "./flat";
+import { DESK_X, DESK_Z, LANTERN, STOVE, at, px } from "./flat";
 import { preloadProps } from "./props";
 import { preloadSurfaces, type SurfaceSlug } from "@/components/materials/surface";
 import { StudyEnvironment } from "@/components/materials/StudyEnvironment";

@@ -32,33 +32,31 @@ import { Prop } from "./props";
 import { useSurface, type Surface } from "@/components/materials/surface";
 import { OAK } from "@/components/materials/oak";
 import type { Box } from "./flat";
-import { FLAT, MARKS, at, centreOf, doorOpenings, px, pz, wallBoxes } from "./flat";
+import {
+  CHAIR_Z,
+  DESK,
+  DESK_X,
+  DESK_Z,
+  LANTERN,
+  TABLE,
+  FLAT,
+  MARKS,
+  at,
+  centreOf,
+  doorOpenings,
+  px,
+  pz,
+  wallBoxes,
+} from "./flat";
 import { MERGE_STATIC, StaticMerge } from "./StaticMerge";
 import { MyStuff } from "./Contents";
 import { Duck } from "./Duck";
 import { Painting } from "./Paintings";
 import type { RemotePlace } from "./HeldRemote";
 import {
-  BathMat,
-  Bed,
-  Curtains,
   DiningTable,
   WALNUT,
-  Extractor,
-  FridgeColumn,
   HighShelf,
-  Hob,
-  KitchenRun,
-  Microwave,
-  MirrorWardrobe,
-  Oven,
-  OverbedUnits,
-  HallRunner,
-  JuteRug,
-  PleatedBlind,
-  SINK_HOLE,
-  Shower,
-  Sink,
   SOFA,
   Sofa,
   TV_GLASS,
@@ -66,15 +64,31 @@ import {
   TallBookcase,
   TaskChair,
   TvRemote,
+  WoodChair,
+  WoodStove,
+} from "./furniture/living";
+import {
+  Extractor,
+  FridgeColumn,
+  Hob,
+  KitchenRun,
+  Microwave,
+  Oven,
+  SINK_HOLE,
+  Sink,
+  WallUnits,
+} from "./furniture/kitchen";
+import {
+  BathMat,
+  Shower,
   Towels,
   Toilet,
   Vanity,
   WallCabinet,
-  WallUnits,
   WashingMachine,
-  WoodChair,
-  WoodStove,
-} from "./Furniture";
+} from "./furniture/bathroom";
+import { Bed, MirrorWardrobe, OverbedUnits } from "./furniture/bedroom";
+import { Curtains, HallRunner, JuteRug, PleatedBlind } from "./furniture/textiles";
 
 // The flat, not a single room. Geometry and collision are both built from the
 // plan in flat.ts, so a wall you can walk through cannot happen by editing one
@@ -526,60 +540,16 @@ function RoomDoor({
   );
 }
 
-/** Where the lantern stands, in plan metres: on the west wall just south of
- *  the cabinet. The rig hangs its sources off this so the fitting and the
- *  light it casts cannot drift apart. */
-export const LANTERN = { x: px(0.5), z: pz(2.9) };
-
-/**
- * The wood stove, mid-way along the west wall between the cabinet and the
- * desk, and the small table in the corner between the stove and the desk,
- * where the flat has it. Both are exported because the rig hangs the firelight
- * off `STOVE.fire` and `FirstPerson` blocks the two footprints: a fire that
- * glows off its own stove, or a table you walk through, is what writing these
- * numbers out twice buys.
- *
- * The stove sits 0.13 north of the middle of its wall run, and that offset is
- * the table's: it is what makes the clear wall between the chimney breast and
- * the desk 1.14m instead of 1.01m, which is the difference between a table two
- * chairs fit at and a side table two chairs crowd. Move the stove back to the
- * middle and the table has to shrink with it.
- */
-export const STOVE = {
-  x: px(0.42),
-  z: pz(3.77),
-  fire: { x: px(0.56), y: 0.62, z: pz(3.77) },
-};
-export const TABLE = { x: px(0.51), z: pz(4.495) };
-
 /** Which bay of the kitchen run the sink stands over, in the run's own x.
  *  Shared by the bowl and by the hole cut for it: two numbers that have to
  *  agree is one number. */
 const SINK_X = -0.9075;
-
-/**
- * The desk, on the blue mark: against the south wall in the south-west corner.
- *
- * The visitor sits north of it and faces the wall, so the whole assembly is
- * turned to face south and every offset below is written in the desk's own
- * frame and mapped out through `deskWorld`. Writing them as world coordinates
- * instead means remembering to flip two signs at every call site.
- */
-export const DESK = { x: 0.95, z: 5.7, w: 1.6, d: 0.72 };
-export const DESK_X = px(DESK.x);
-export const DESK_Z = pz(DESK.z);
-export const DESK_D = DESK.d;
 
 /** Desk-local offset to world. The desk is turned 180 degrees, so both the x
  *  and the z of a local offset change sign. */
 export function deskWorld(dx: number, y: number, dz: number): [number, number, number] {
   return [DESK_X - dx, y, DESK_Z - dz];
 }
-
-/** Where the chair is tucked in. Exported because FirstPerson has to put a
- *  collision box in the same place, and a chair you can walk through is worse
- *  than no chair. */
-export const CHAIR_Z = pz(DESK.z - 0.62);
 
 /**
  * Where the camera goes when the visitor takes the chair. Pulled in from

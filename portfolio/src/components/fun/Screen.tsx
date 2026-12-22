@@ -3,7 +3,7 @@
 import { Html } from "@react-three/drei";
 import { RoundedBox } from "@/components/scene/RoundedBox";
 import type { Dict } from "@/lib/i18n";
-import { TV_GLASS } from "./Furniture";
+import { TV_GLASS } from "./furniture/living";
 import { RoomLangContext, useRoomLang } from "./lang";
 import type { PanelDef, PanelProps } from "./Panels";
 import {

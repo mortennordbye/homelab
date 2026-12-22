@@ -3,11 +3,26 @@
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
-import { SOFA } from "./Furniture";
+import { SOFA } from "./furniture/living";
 import { HALL_SOLIDS } from "./Hallway";
-import { CHAIR_Z, DESK, DESK_D, DESK_X, DESK_Z, LANTERN, ROOM, STOVE, TABLE } from "./Room";
 import { REPO_SHELF } from "./RepoShelf";
-import { MARKS, px, pz, rectBox, wallBoxes, type Box } from "./flat";
+import {
+  CHAIR_Z,
+  DESK,
+  DESK_D,
+  DESK_X,
+  DESK_Z,
+  FLAT,
+  LANTERN,
+  MARKS,
+  STOVE,
+  TABLE,
+  px,
+  pz,
+  rectBox,
+  wallBoxes,
+  type Box,
+} from "./flat";
 
 export const EYE = 1.66;
 /** Held C. Low enough to look under the wall units and into the shelves. */
@@ -100,8 +115,8 @@ function resolve(x: number, z: number, px: number, pz: number) {
   let nz = z;
 
   // room bounds
-  const bx = ROOM.w / 2 - 0.4;
-  const bz = ROOM.d / 2 - 0.4;
+  const bx = FLAT.w / 2 - 0.4;
+  const bz = FLAT.d / 2 - 0.4;
   nx = THREE.MathUtils.clamp(nx, -bx, bx);
   nz = THREE.MathUtils.clamp(nz, -bz, bz);
 

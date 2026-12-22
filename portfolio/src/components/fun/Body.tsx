@@ -5,7 +5,7 @@ import { createPortal, useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { EYE } from "./FirstPerson";
-import { RemoteModel } from "./Furniture";
+import { RemoteModel } from "./furniture/living";
 
 /** Quaternius "Man", CC0. Provenance in docs/apps/portfolio/brand/assets.md. */
 const URL = "/models/fun/man/man.glb";
