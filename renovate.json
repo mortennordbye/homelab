@@ -16,7 +16,9 @@
   "automergeStrategy": "squash",
   "prConcurrentLimit": 20,
   "osvVulnerabilityAlerts": true,
-  "dependencyDashboardOSVVulnerabilitySummary": "unresolved",
+  "dependencyDashboard": {
+    "osvVulnerabilitySummary": "unresolved"
+  },
   "vulnerabilityAlerts": {
     "description": "Security fixes bypass group stability windows and the nightly schedule. groupName null keeps each CVE on its own branch, so one stuck fix can't hold up the rest.",
     "enabled": true,
@@ -37,6 +39,14 @@
   },
   "terraform": {
     "managerFilePatterns": ["/terraform/.*\\.tf$/"]
+  },
+  "npm": {
+    "lockFileMaintenance": {
+      "description": "Indirect npm packages have no PR of their own. No automerge: minimumReleaseAge does not cover this refresh.",
+      "enabled": true,
+      "schedule": ["before 5am on the first day of the month"],
+      "automerge": false
+    }
   },
   "customManagers": [
     {
@@ -509,6 +519,12 @@
       "groupSlug": "playwright",
       "minimumReleaseAge": "3 days",
       "schedule": ["before 5am on monday"]
+    },
+    {
+      "description": "mcr.microsoft.com gives no release dates, so minimumReleaseAge holds the image and the npm package moves alone.",
+      "matchDatasources": ["docker"],
+      "matchPackageNames": ["mcr.microsoft.com/playwright"],
+      "minimumReleaseAgeBehaviour": "timestamp-optional"
     },
     {
       "description": "Disable: texlive pinned intentionally",
