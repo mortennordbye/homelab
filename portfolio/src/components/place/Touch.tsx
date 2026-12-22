@@ -126,6 +126,8 @@ export function TouchLook({ enabled }: { enabled: boolean }) {
       if (g.id === null) return;
       const t = Array.from(e.changedTouches).find((x) => x.identifier === g.id);
       if (!t) return;
+      // Before activating: a throw in there must not leave the drag held for good.
+      g.id = null;
       const quick = e.timeStamp - g.startT < TAP_MS;
       if (g.moved < TAP_SLOP_PX && quick && activateAt) {
         const r = el.getBoundingClientRect();
@@ -135,7 +137,6 @@ export function TouchLook({ enabled }: { enabled: boolean }) {
         );
         activateAt(ndc.current);
       }
-      g.id = null;
     };
 
     // Non-passive because `move` calls preventDefault.
