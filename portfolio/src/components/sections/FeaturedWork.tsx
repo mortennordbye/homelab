@@ -19,6 +19,7 @@ const SHELVES = ["professional", "homelab"] as const;
 const text: Dict<{
   heading: string;
   description: string;
+  shelfHint: string;
   shelves: Record<(typeof SHELVES)[number], string>;
   more: (n: number) => string;
   fewer: string;
@@ -26,7 +27,8 @@ const text: Dict<{
   en: {
     heading: "Portfolio.",
     description:
-      "Selected case studies from client engagements and the homelab. Each one carries the design rationale, the trade-offs, and what shipped. Pull a volume off the shelf to open it.",
+      "Selected case studies from client engagements and the homelab. Each one carries the design rationale, the trade-offs, and what shipped.",
+    shelfHint: "Pull a volume off the shelf to open it.",
     shelves: { professional: "Client engagements", homelab: "Homelab" },
     more: (n) => `Show ${n} more projects`,
     fewer: "Show fewer",
@@ -34,7 +36,8 @@ const text: Dict<{
   no: {
     heading: "Prosjekter.",
     description:
-      "Et utvalg fra kundeoppdrag og fra homelaben min. Hvert prosjekt viser hvorfor løsningen ble som den ble, hva som ble valgt bort og hva som ble levert. Ta et bind ut av hylla for å åpne det.",
+      "Et utvalg fra kundeoppdrag og fra homelaben min. Hvert prosjekt viser hvorfor løsningen ble som den ble, hva som ble valgt bort og hva som ble levert.",
+    shelfHint: "Ta et bind ut av hylla for å åpne det.",
     shelves: { professional: "Kundeoppdrag", homelab: "Homelab" },
     more: (n) => `Vis ${n} prosjekter til`,
     fewer: "Vis færre",
@@ -57,7 +60,7 @@ function entries(items: WorkMeta[], lang: Lang, from = 0) {
             paper border, contact shadow, no bounding card. */}
         <figure className="print relative w-full shrink-0 md:w-64">
           <div className="relative aspect-[16/9] overflow-hidden">
-            <WorkCardCover work={w} />
+            <WorkCardCover work={w} lang={lang} />
           </div>
         </figure>
 
@@ -87,7 +90,13 @@ export function FeaturedWork({ items, lang }: { items: WorkMeta[]; lang: Lang })
     <Section
       id="portfolio"
       heading={t.heading}
-      description={t.description}
+      description={
+        <>
+          {t.description}
+          {/* Only where the shelf itself is shown; see `bleed`. */}
+          <span className="hidden lg:inline motion-reduce:lg:hidden"> {t.shelfHint}</span>
+        </>
+      }
       bleed={
         <>
           <div className="hidden lg:block motion-reduce:lg:hidden">

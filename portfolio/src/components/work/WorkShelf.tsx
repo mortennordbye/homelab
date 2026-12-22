@@ -64,9 +64,23 @@ const STUCK_MS = 8000;
  */
 const workHref = (lang: Lang, slug: string) => localePath(lang, `/work/${slug}`);
 
-const text: Dict<{ homelab: string; client: string; opening: string; open: string }> = {
-  en: { homelab: "Homelab", client: "Client engagement", opening: "Opening…", open: "Open the volume" },
-  no: { homelab: "Homelab", client: "Kundeoppdrag", opening: "Åpner…", open: "Åpne bindet" },
+const text: Dict<{ homelab: string; client: string; opening: string; open: string; pick: string; hint: string }> = {
+  en: {
+    homelab: "Homelab",
+    client: "Client engagement",
+    opening: "Opening…",
+    open: "Open the volume",
+    pick: "Pick a volume from the shelf.",
+    hint: "click a spine to pick it · double-click to open",
+  },
+  no: {
+    homelab: "Homelab",
+    client: "Kundeoppdrag",
+    opening: "Åpner…",
+    open: "Åpne bindet",
+    pick: "Velg et bind fra hylla.",
+    hint: "klikk på en bokrygg for å velge · dobbeltklikk for å åpne",
+  },
 };
 
 export function WorkShelf({ items, lang }: { items: WorkMeta[]; lang: Lang }) {
@@ -181,7 +195,7 @@ export function WorkShelf({ items, lang }: { items: WorkMeta[]; lang: Lang }) {
             </Link>
           </div>
         ) : (
-          <p className="text-sm text-fg-3">Pick a volume from the shelf.</p>
+          <p className="text-sm text-fg-3">{t.pick}</p>
         )}
       </div>
 
@@ -235,7 +249,7 @@ export function WorkShelf({ items, lang }: { items: WorkMeta[]; lang: Lang }) {
           }}
         />
         <p className="pointer-events-none absolute bottom-3 right-4 font-mono text-[0.58rem] uppercase tracking-[0.14em] text-white/25">
-          {mode === "webgl" && !opening ? "click a spine to pick it · double-click to open" : ""}
+          {mode === "webgl" && !opening ? t.hint : ""}
         </p>
       </div>
 
