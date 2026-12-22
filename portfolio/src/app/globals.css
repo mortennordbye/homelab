@@ -169,7 +169,8 @@ body {
   display: inline-flex;
   animation: fold-nod 3.6s var(--ease-in-out) infinite;
 }
-details[open] .fold-arrow {
+details[open] .fold-arrow,
+[aria-expanded="true"] .fold-arrow {
   animation: none;
 }
 
