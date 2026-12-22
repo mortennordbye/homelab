@@ -197,6 +197,17 @@ test("every post and its images load", async ({ page, request }) => {
   }
 });
 
+test("every project cover on the front page is an SVG file", async ({ page, request }) => {
+  await page.goto("/");
+  const srcs = await page.locator('#portfolio img[src^="/covers/"]').evaluateAll((imgs) => imgs.map((i) => i.getAttribute("src")!));
+  expect(srcs.length).toBeGreaterThan(0);
+  for (const src of srcs) {
+    const res = await request.get(src);
+    expect(res.status(), src).toBe(200);
+    expect(res.headers()["content-type"], src).toContain("image/svg+xml");
+  }
+});
+
 test("/blog/index.xml is a feed with every post", async ({ request }) => {
   const res = await request.get("/blog/index.xml");
   expect(res.status()).toBe(200);
