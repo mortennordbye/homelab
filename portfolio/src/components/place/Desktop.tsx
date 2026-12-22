@@ -482,6 +482,10 @@ function FilesApp({
   );
 }
 
+// U+FE0E asks for the text glyph: without it iOS draws these two as emoji.
+const UP_RIGHT = "↗\uFE0E";
+const HEART = "♥\uFE0E";
+
 type Page = "argocd" | "grafana";
 
 function WebApp({ page, onPage, data }: { page: Page; onPage: (p: Page) => void; data: PanelProps }) {
@@ -491,8 +495,8 @@ function WebApp({ page, onPage, data }: { page: Page; onPage: (p: Page) => void;
   const marks: [string, () => void][] = [
     ["Argo CD", () => onPage("argocd")],
     ["Grafana", () => onPage("grafana")],
-    ["nordbye.it ↗", () => open(localePath(lang, "/"))],
-    ["GitHub ↗", () => open(`https://github.com/${site.github}`)],
+    [`nordbye.it ${UP_RIGHT}`, () => open(localePath(lang, "/"))],
+    [`GitHub ${UP_RIGHT}`, () => open(`https://github.com/${site.github}`)],
   ];
   return (
     <div className="flex h-full flex-col">
@@ -538,7 +542,7 @@ function ArgoPage({ data }: { data: PanelProps }) {
           <span style={{ fontSize: 18, fontWeight: 600 }}>Applications</span>
           <span className="flex gap-2" style={{ fontSize: 12 }}>
             <span className="rounded px-2 py-0.5" style={{ background: "#fff" }}>
-              <span style={{ color: ARGO_OK }}>♥</span> Healthy {healthy}
+              <span style={{ color: ARGO_OK }}>{HEART}</span> Healthy {healthy}
             </span>
             <span className="rounded px-2 py-0.5" style={{ background: "#fff" }}>
               <span style={{ color: ARGO_OK }}>✓</span> Synced {synced}
@@ -553,7 +557,7 @@ function ArgoPage({ data }: { data: PanelProps }) {
                 <div className="truncate" style={{ fontSize: 14, fontWeight: 600 }}>{a.name}</div>
                 <div className="mt-1" style={{ fontSize: 11, color: "#6d7f8b" }}>Project: default</div>
                 <div className="mt-2 flex gap-3" style={{ fontSize: 12 }}>
-                  <span style={{ color: a.health === "Healthy" ? ARGO_OK : ARGO_WARN }}>♥ {a.health}</span>
+                  <span style={{ color: a.health === "Healthy" ? ARGO_OK : ARGO_WARN }}>{HEART} {a.health}</span>
                   <span style={{ color: a.sync === "Synced" ? ARGO_OK : ARGO_WARN }}>✓ {a.sync}</span>
                 </div>
                 <div className="mt-1 truncate" style={{ fontSize: 11, color: "#6d7f8b" }}>k8s/talos/apps/{a.name}</div>
