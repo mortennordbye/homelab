@@ -23,8 +23,6 @@ spec:
           values:
             - portfolio
             - stage-portfolio
-            - blog
-            - stage-blog
     resourceRules:
       - apiGroups:
           - ""
@@ -36,7 +34,6 @@ spec:
           - pods
   matchImageReferences:
     - glob: ghcr.io/mortennordbye/homelab/portfolio*
-    - glob: ghcr.io/mortennordbye/homelab/blog*
   validationConfigurations:
     mutateDigest: false
     verifyDigest: false
@@ -51,7 +48,7 @@ spec:
         keyless:
           # One identity only: Kyverno rejects a list with "multiple identities are not supported".
           identities:
-            - subjectRegExp: ^https://github\.com/mortennordbye/homelab/\.github/workflows/build-(portfolio|blog)\.yaml@refs/heads/main$
+            - subjectRegExp: ^https://github\.com/mortennordbye/homelab/\.github/workflows/build-portfolio\.yaml@refs/heads/main$
               issuer: https://token.actions.githubusercontent.com
         ctlog:
           url: https://rekor.sigstore.dev

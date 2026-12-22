@@ -63,7 +63,7 @@ ports:
     port: 8000
     exposedPort: 80
     protocol: TCP
-    # Cloudflare proxies blog.nordbye.it, so requests arrive from an
+    # Cloudflare proxies nordbye.it, so requests arrive from an
     # edge address. Without trustedIPs the entrypoint strips X-Forwarded-For, and
     # the per-client limits downstream key on the edge IP, not the visitor.
     # Ranges from cloudflare.com/ips-v4 and /ips-v6, fetched 2026-08-21.

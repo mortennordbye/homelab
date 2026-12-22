@@ -10,9 +10,6 @@ spec:
       namespace: stage-portfolio
     - group: gateway.networking.k8s.io
       kind: HTTPRoute
-      namespace: stage-blog
-    - group: gateway.networking.k8s.io
-      kind: HTTPRoute
       namespace: omni-tools
     - group: gateway.networking.k8s.io
       kind: HTTPRoute

@@ -712,8 +712,8 @@ redrawn in the four materials; the studies are `blog-map-study.html`,
 `blog-gallery-study.html`, `blog-timeline-study.html` and `blog-live-study.html` in
 `.inspiration/`. The covers stay the ones authored to `portfolio/branding/blog/IMAGE-STYLE.md`, at 1200/630,
 and come alive in the page: the index fetches each cover's SVG and runs light along its
-own connectors. The SVGs in `public/blog/<slug>/cover.svg` are copies of the Hugo
-`source.svg` files and move with the posts when the Hugo blog is retired. The exception
+own connectors. The SVGs in `public/blog/<slug>/cover.svg` are the
+sources. The exception
 covers `/blog` only; a post page is a sheet and follows §2.
 
 **2026-11-06.** The repo shelf in `/fun` breaks §2 on purpose. Its twelve objects first

@@ -44,7 +44,6 @@ const sidebar = [
   {
     label: "Apps",
     items: [
-      area("apps/blog", "Blog"),
       area("apps/headroom", "Headroom"),
       area("apps/innestemme", "Innestemme"),
       area("apps/linkgraph", "Linkgraph"),

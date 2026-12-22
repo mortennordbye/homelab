@@ -64,18 +64,16 @@ manifest therefore does not fight KEDA.
 | headroom | `headroom` | `headroom.local.bigd.no` | 0 / 1 | cron, HTTP |
 | open-webui | `open-webui` | `open-webui.local.bigd.no` | 0 / 1 | cron, HTTP |
 | portfolio-stage | `stage-portfolio` | `portfolio-stage.local.bigd.no` | 0 / 1 | HTTP |
-| blog-stage | `stage-blog` | `blog-stage.local.bigd.no` | 0 / 1 | HTTP |
 | ollama | `ollama` | `ollama-wake` (in-cluster only) | 0 / 1 | HTTP |
 | portfolio | `portfolio` | none | 1 / 3 | cron |
-| blog | `blog` | none | 1 / 3 | cron |
 
-The first five are on `traefik-gateway-public`. headroom, open-webui and the two stage
-apps are on `traefik-gateway-private`. Each app's files are `scaledobject.yaml` and,
+The first five are on `traefik-gateway-public`. headroom, open-webui and
+portfolio-stage are on `traefik-gateway-private`. Each app's files are `scaledobject.yaml` and,
 for the HTTP-triggered ones, `interceptorroute.yaml` under `k8s/talos/apps/<app>/`.
 
-portfolio and blog prod do not go through the interceptor. Their ScaledObjects
+portfolio prod does not go through the interceptor. Its ScaledObject
 ([`portfolio/scaledobject.yaml`](../../../k8s/talos/apps/portfolio/scaledobject.yaml))
-only use cron: 3 replicas from 07:00 to 23:00 Europe/Oslo, 1 outside that window.
+only uses cron: 3 replicas from 07:00 to 23:00 Europe/Oslo, 1 outside that window.
 
 ## Cron warm plus HTTP wake
 
@@ -174,5 +172,5 @@ when Traefik routed it to the interceptor.
 The network policy rule is easy to miss. Without it, the interceptor can wake the pod,
 but Cilium drops the request it forwards.
 
-portfolio and blog prod keep `minReplicaCount: 1` and bypass the interceptor, so the
-public sites never cold-start.
+portfolio prod keeps `minReplicaCount: 1` and bypasses the interceptor, so the public
+site never cold-starts.

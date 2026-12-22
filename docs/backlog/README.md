@@ -120,10 +120,10 @@ Known gaps that the team agreed to leave for later. Each entry has four parts: *
 - **Unblock:** a smart plug or meter on the three hosts, read for one week that includes night transcodes. The formula is in `docs/platform/observability/costs.md`.
 - **Where:** `k8s/talos/infra/opencost/values.yaml` (`customPricing`), `docs/platform/observability/costs.md`.
 
-### Image provenance beyond the portfolio and blog
-- **What:** `verify-first-party-images` audits the portfolio and blog images in stage and prod. Extend attestation to the headroom, innestemme, logeverylift, reelsmith and verksted builds, widen the policy to them with each repo's workflow as an identity, then decide on `Deny`.
+### Image provenance beyond the portfolio
+- **What:** `verify-first-party-images` audits the portfolio image in stage and prod. Extend attestation to the headroom, innestemme, logeverylift, reelsmith and verksted builds, widen the policy to them with each repo's workflow as an identity, then decide on `Deny`.
 - **Why deferred:** each matched Pod takes 4 to 5 seconds to verify, about 5 of the 26 seconds of a wake from zero. Whether a KEDA app accepts that under `Deny` is a decision per app. reelsmith turns provenance off on purpose, because its GHCR prune deletes untagged versions and the attestation with them.
-- **Unblock:** add the attest step from `build-blog.yaml` to each app repo's build. For reelsmith, first teach the prune to keep attestations. Decide `Deny` per app. Before `Deny`, test what a GHCR or Sigstore outage does to a wake.
+- **Unblock:** add the attest step from `build-portfolio.yaml` to each app repo's build. For reelsmith, first teach the prune to keep attestations. Decide `Deny` per app. Before `Deny`, test what a GHCR or Sigstore outage does to a wake.
 - **Where:** `k8s/talos/infra/kyverno/policies/verify-first-party-images.yaml`, each app repo's build workflow, `docs/platform/policy/README.md`.
 
 ### Rootless images for the media stack
@@ -174,11 +174,11 @@ Known gaps that the team agreed to leave for later. Each entry has four parts: *
 
 ## Portfolio
 
-### Retire the Hugo blog app
-- **What:** delete the Hugo deploy that serves no public traffic since the blog moved to nordbye.it/blog: `k8s/talos/apps/blog/`, `k8s/talos/apps/blog-stage/`, the Kargo project `k8s/talos/infra/kargo-projects/blog.yaml`, `.github/workflows/build-blog.yaml`, the blog Web Analytics site in `terraform/cloudflare/nordbye-it/web-analytics.tf`, the blog tiles in `k8s/talos/apps/homepage/values.yaml` and the blog rows in `docs/platform/delivery/kargo.md` and `docs/platform/network/traefik.md`. Keep the `blog` DNS record and `redirect.tf`.
-- **Why deferred:** step 9 of the blog move. The plan waits at least two weeks after the switch (2026-12-20) with clean redirects, so a rollback stays cheap. Deletes need the owner's yes.
-- **Unblock:** from 2027-01-03, when every old URL still answers 301 to the right new URL and Search Console shows no crawl errors for blog.nordbye.it. Then the owner says yes.
-- **Where:** the paths above, `docs/apps/blog/README.md`.
+### Last leftovers of the Hugo blog
+- **What:** remove the blog Web Analytics site in `terraform/cloudflare/nordbye-it/web-analytics.tf` and the `blog-stage` name in `terraform/unifi/dns/records.tf`, and delete the GHCR package `homelab/blog`. Keep the `blog` DNS record and `redirect.tf`: old links depend on them.
+- **Why deferred:** the Terraform changes need a reviewed plan and an apply. The image makes a rollback of the Hugo app possible.
+- **Unblock:** the owner's yes to each apply. For the image, 2027-01-03 with no crawl errors for blog.nordbye.it in Search Console.
+- **Where:** the paths above, `docs/platform/network/cloudflare.md`.
 
 ### SEO: the content-shaped half of the 2026-09-16 audit
 - **What:** A 132-finding search/AI-visibility audit of nordbye.it was acted on for metadata only. The content and component findings were left out on purpose, except the case-study byline. The gaps are these. No direct-answer paragraph under the "How it went." heading: the first extractable block is the case-study title card on all 13 pages. No key-facts summary near the top of the 3,262-word homepage, which also has zero question-shaped headings. No outbound links to third-party authorities: every external link on the site is self-owned, while the pages state facts about GDPR, Microsoft's WAF Application Landing Zone and Norsk Helsenett. No figures on `healthcare-rhel-migration` or `postgres-tls-healthcare`: they carry zero numbers, while their siblings on the same template carry 7-8 substantive numbers each.

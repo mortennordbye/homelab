@@ -352,18 +352,6 @@
       "addLabels": ["npm", "portfolio"]
     },
     {
-      "description": "npm - blog theme. Weekly, like portfolio: every merge builds an image and queues a prod promotion PR.",
-      "matchManagers": ["npm"],
-      "matchFileNames": ["blog/**"],
-      "matchUpdateTypes": ["minor", "patch"],
-      "groupName": "npm Blog",
-      "groupSlug": "npm-blog",
-      "automerge": true,
-      "minimumReleaseAge": "3 days",
-      "schedule": ["before 5am on monday"],
-      "addLabels": ["npm", "blog"]
-    },
-    {
       "description": "Python - Jarvis AI project",
       "matchManagers": ["pip_requirements"],
       "matchFileNames": ["ai/**"],
@@ -441,16 +429,6 @@
       "addLabels": ["npm", "major-update"]
     },
     {
-      "description": "npm Blog major updates",
-      "matchManagers": ["npm"],
-      "matchFileNames": ["blog/**"],
-      "matchUpdateTypes": ["major"],
-      "groupName": "npm Blog (major)",
-      "groupSlug": "npm-blog-major",
-      "automerge": false,
-      "addLabels": ["npm", "blog", "major-update"]
-    },
-    {
       "description": "Terraform providers: group and automerge non-major. Nothing applies Terraform automatically, so a merged bump is a code change only — the plan still runs by hand.",
       "matchManagers": ["terraform"],
       "groupName": "Terraform",
@@ -509,7 +487,6 @@
       "matchDatasources": ["docker"],
       "matchPackageNames": [
         "ghcr.io/mortennordbye/homelab/portfolio",
-        "ghcr.io/mortennordbye/homelab/blog",
         "ghcr.io/mortennordbye/headroom",
         "ghcr.io/mortennordbye/verksted",
         "ghcr.io/mortennordbye/reelsmith-gateway",

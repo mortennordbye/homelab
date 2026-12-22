@@ -75,12 +75,12 @@ the allow list goes first and compression last.
 | Middleware | Used by | What it does |
 | --- | --- | --- |
 | `<app>-cloudflare-only` | every proxied public route | `ipAllowList` of the Cloudflare ranges, so the origin only answers the edge |
-| `<app>-ratelimit` | blog, portfolio | `rateLimit` token bucket per client (blog 25/s burst 100, portfolio 50/s burst 200) |
-| `<app>-inflight` | blog, portfolio | `inFlightReq` concurrency cap per client (blog 30, portfolio 60) |
-| `<app>-compress` | blog, blog-stage, portfolio, portfolio-stage, headroom-demo | `compress` with br, zstd, gzip on text types over 1 KiB |
+| `<app>-ratelimit` | portfolio | `rateLimit` token bucket per client, 50/s with burst 200 |
+| `<app>-inflight` | portfolio | `inFlightReq` concurrency cap per client, 60 |
+| `<app>-compress` | portfolio, portfolio-stage, headroom-demo | `compress` with br, zstd, gzip on text types over 1 KiB |
 | `<app>-authentik` | homepage, reelsmith admin route | `forwardAuth` to `authentik-server.identity` |
 
-Templates: [`blog/httproute.yaml`](../../../k8s/talos/apps/blog/httproute.yaml) and the
+Templates: [`portfolio/httproute.yaml`](../../../k8s/talos/apps/portfolio/httproute.yaml) and the
 `*-middleware.yaml` files beside it, and
 [`homepage/httproute.yaml`](../../../k8s/talos/apps/homepage/httproute.yaml) for forward auth.
 

@@ -3,7 +3,7 @@
 How changes reach the cluster. Argo CD runs two ApplicationSets
 (`k8s/talos/infra/argocd/{apps.yaml,infra.yaml}`). They turn every directory under
 `k8s/talos/apps/` and `k8s/talos/infra/` into an Application synced from `main`. Argo CD
-reverts a direct `kubectl apply`. Kargo promotes images for portfolio, blog, logeverylift,
+reverts a direct `kubectl apply`. Kargo promotes images for portfolio, logeverylift,
 headroom, verksted and reelsmith.
 
 - [`argocd.md`](argocd.md): the ApplicationSets, projects, sync options, SSO and bootstrap.

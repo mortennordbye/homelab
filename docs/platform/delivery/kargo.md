@@ -16,7 +16,6 @@ test of the first one.
 | App | Image | Stages | Smoke test |
 | --- | --- | --- | --- |
 | portfolio | `ghcr.io/mortennordbye/homelab/portfolio` | stage, prod | `https://portfolio-stage.local.bigd.no/`, then `https://nordbye.it/` |
-| blog | `ghcr.io/mortennordbye/homelab/blog` | stage, prod | `https://blog-stage.local.bigd.no`, then `https://blog.nordbye.it` |
 | headroom | `ghcr.io/mortennordbye/headroom` | demo, prod | `https://headroom.nordbye.it` (demo), `https://headroom.local.bigd.no/` (prod) |
 | logeverylift | `ghcr.io/mortennordbye/logeverylift` | prod | `https://logeverylift.com/` |
 | verksted | `ghcr.io/mortennordbye/verksted` | prod | `https://verksted.local.bigd.no/` |
@@ -27,11 +26,11 @@ Every `stage` and `demo` Stage uses `promote-to-argocd`. Every `prod` Stage uses
 `promote-via-pr`, except innestemme's, which uses `promote-to-argocd` too. innestemme
 is a voice assistant in one living room. Its own CI is the gate, and every build is
 deployed. The smoke tests are AnalysisTemplates in each `<app>.yaml` that run a curl
-Job. The ones on `*.local.bigd.no` and on `nordbye.it`, `blog.nordbye.it` and
-`logeverylift.com` pass `-k`. The headroom demo and reelsmith ones verify TLS.
+Job. The ones on `*.local.bigd.no` and on `nordbye.it` and `logeverylift.com`
+pass `-k`. The headroom demo and reelsmith ones verify TLS.
 innestemme's is plain HTTP on its in-cluster Service.
-portfolio and blog prod also purge the Cloudflare cache for `nordbye.it` after
-the sync. They use the `cloudflare-api-token` ExternalSecret in their Project.
+portfolio prod also purges the Cloudflare cache for `nordbye.it` after the sync. It uses
+the `cloudflare-api-token` ExternalSecret in its Project.
 
 ## Promotion tasks
 
@@ -51,7 +50,7 @@ Before it opens the PR, an `http` step queries Prometheus with the Stage's optio
 gets `slo/budget-ok`, or `slo/budget-low` when the budget is below 25 %, when there is
 no data, or when Prometheus is unreachable. `kargo-automerge.yaml` does not merge a
 `slo/budget-low` PR. Stages without the var (apps with no SLO) get `slo/none`.
-Portfolio, blog and logeverylift prod set it. The policy is in
+Portfolio and logeverylift prod set it. The policy is in
 [slos.md](../observability/slos.md#error-budget-policy).
 
 argocd-wait blocks until the Application is Synced and Healthy. argocd-update does not
@@ -104,7 +103,7 @@ triggers a build. Inspect a pipeline with
 
 ## Onboard an app
 
-In-repo app with stage and prod, like portfolio or blog:
+In-repo app with stage and prod, like portfolio:
 
 1. Add an `images:` block to the prod and stage kustomizations with
    `name: ghcr.io/mortennordbye/homelab/<app>` and `newTag` set to the tag running now.

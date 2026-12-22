@@ -8,7 +8,7 @@
 
 [![Kubernetes](https://img.shields.io/badge/Kubernetes-378144?style=flat-square&logo=kubernetes&logoColor=white&labelColor=0f1410)](https://kubernetes.io) [![Talos](https://img.shields.io/badge/Talos-378144?style=flat-square&logo=linux&logoColor=white&labelColor=0f1410)](https://www.talos.dev) [![ArgoCD](https://img.shields.io/badge/ArgoCD-GitOps-378144?style=flat-square&logo=argo&logoColor=white&labelColor=0f1410)](https://argoproj.github.io/cd/) [![Terraform](https://img.shields.io/badge/Terraform-IaC-378144?style=flat-square&logo=terraform&logoColor=white&labelColor=0f1410)](https://www.terraform.io)
 
-[![Blog](https://github.com/mortennordbye/homelab/actions/workflows/build-blog.yaml/badge.svg)](https://github.com/mortennordbye/homelab/actions/workflows/build-blog.yaml) [![Portfolio](https://github.com/mortennordbye/homelab/actions/workflows/build-portfolio.yaml/badge.svg)](https://github.com/mortennordbye/homelab/actions/workflows/build-portfolio.yaml) [![Container Security](https://github.com/mortennordbye/homelab/actions/workflows/container-vulnerability-scan.yaml/badge.svg)](https://github.com/mortennordbye/homelab/actions/workflows/container-vulnerability-scan.yaml)
+[![Portfolio](https://github.com/mortennordbye/homelab/actions/workflows/build-portfolio.yaml/badge.svg)](https://github.com/mortennordbye/homelab/actions/workflows/build-portfolio.yaml) [![Container Security](https://github.com/mortennordbye/homelab/actions/workflows/container-vulnerability-scan.yaml/badge.svg)](https://github.com/mortennordbye/homelab/actions/workflows/container-vulnerability-scan.yaml)
 
 [![License](https://img.shields.io/github/license/mortennordbye/homelab?style=flat-square&labelColor=0f1410&color=378144)](LICENSE) [![Last Commit](https://img.shields.io/github/last-commit/mortennordbye/homelab?style=flat-square&labelColor=0f1410&color=378144)](https://github.com/mortennordbye/homelab/commits/main) [![Issues](https://img.shields.io/github/issues/mortennordbye/homelab?style=flat-square&labelColor=0f1410&color=378144)](https://github.com/mortennordbye/homelab/issues) [![Stars](https://img.shields.io/github/stars/mortennordbye/homelab?style=flat-square&labelColor=0f1410&color=378144)](https://github.com/mortennordbye/homelab/stargazers)
 
@@ -74,7 +74,7 @@ Terraform builds the Talos VMs on Proxmox. Everything after that comes through g
 
 ```
 push to main
-   ├─ GitHub Actions builds portfolio and blog, pushes to GHCR
+   ├─ GitHub Actions builds the portfolio, pushes to GHCR
    │     └─ Kargo promotes stage to prod as a pull request you merge
    └─ Argo CD reconciles k8s/talos/** onto the cluster
          ├─ External Secrets fetches credentials at runtime, so none are committed
@@ -103,7 +103,6 @@ homelab
 ├── k8s/talos/
 │   ├── apps/                            # Application deployments
 │   │   ├── arr-stack/
-│   │   ├── blog/
 │   │   └── plex-media-stack/
 │   └── infra/                           # Infrastructure components
 │       ├── argocd/
@@ -115,12 +114,7 @@ homelab
 │   └── proxmox/                         # Proxmox cluster IaC
 │       └── hyper-cluster/
 │           └── k8s/
-├── blog/                                # Hugo blog source
-│   ├── Dockerfile
-│   ├── config/
-│   ├── content/
-│   └── themes/
-├── portfolio/                           # Portfolio site source
+├── portfolio/                           # Portfolio site and blog source
 │   ├── Dockerfile
 │   ├── nginx/
 │   └── src/
@@ -144,7 +138,7 @@ homelab
 
 | Category | Components |
 | --- | --- |
-| GitOps | [Argo CD](https://argoproj.github.io/cd/) (ApplicationSets), [Kargo](https://kargo.io/) (stage to prod promotion for blog, headroom, linkgraph, logeverylift, portfolio, reelsmith and verksted), [Argo Rollouts](https://argoproj.github.io/rollouts/) (installed, no workload uses it yet) |
+| GitOps | [Argo CD](https://argoproj.github.io/cd/) (ApplicationSets), [Kargo](https://kargo.io/) (stage to prod promotion for headroom, linkgraph, logeverylift, portfolio, reelsmith and verksted), [Argo Rollouts](https://argoproj.github.io/rollouts/) (installed, no workload uses it yet) |
 | Networking | [Cilium](https://cilium.io/) (CNI, eBPF, L2 announcements and LB IPAM), [Traefik](https://traefik.io/) via [Gateway API](https://gateway-api.sigs.k8s.io/), [external-dns](https://github.com/kubernetes-sigs/external-dns) (Cloudflare) |
 | Security | [Falco](https://falco.org/) (runtime, modern eBPF probe), [Authentik](https://goauthentik.io/) (SSO), [cert-manager](https://cert-manager.io/), [External Secrets Operator](https://external-secrets.io/) (Bitwarden Secrets Manager, [pattern](docs/platform/secrets/README.md)) |
 | Observability | [Prometheus and Alertmanager](https://prometheus.io/), [Grafana](https://grafana.com/), [Loki](https://grafana.com/oss/loki/) (logs), [Tempo](https://grafana.com/oss/tempo/) (traces), [Alloy](https://grafana.com/oss/alloy/) (log shipping, trace filtering), [Pyrra](https://github.com/pyrra-dev/pyrra) (SLOs and error budgets), [metrics-server](https://github.com/kubernetes-sigs/metrics-server) |
@@ -160,7 +154,7 @@ homelab
 
 ### Container Vulnerability Scanning
 
-Trivy scans the containers every week and on every Dockerfile change. The scans detect CRITICAL and HIGH severity vulnerabilities in the blog and portfolio containers. The workflow uploads the results to the GitHub Security tab for tracking and remediation.
+Trivy scans the containers every week and on every Dockerfile change. The scans detect CRITICAL and HIGH severity vulnerabilities in the portfolio container. The workflow uploads the results to the GitHub Security tab for tracking and remediation.
 
 ### Runtime Security
 
@@ -172,9 +166,8 @@ Trivy scans the containers every week and on every Dockerfile change. The scans 
 
 | Workflow                                                                                | Trigger                                   | Purpose                                                |
 | --------------------------------------------------------------------------------------- | ----------------------------------------- | ------------------------------------------------------ |
-| [**Build and Deploy Blog**](.github/workflows/build-blog.yaml)                          | Push to `main` and pull request (blog changes) | Lints and builds the Hugo blog; on `main` pushes to GHCR ([Kargo](https://kargo.io/) promotes stage → prod) |
 | [**Build and Deploy Portfolio**](.github/workflows/build-portfolio.yaml)                | Push to `main` and pull request (portfolio changes) | Lints, typechecks and builds the image; smoke tests it on PRs, pushes to GHCR on `main` ([Kargo](https://kargo.io/) promotes stage → prod) |
-| [**Container Vulnerability Scan**](.github/workflows/container-vulnerability-scan.yaml) | Sundays, prod promotion, manual | Scans the blog and portfolio images prod runs with Trivy, CRITICAL and HIGH with a fix available |
+| [**Container Vulnerability Scan**](.github/workflows/container-vulnerability-scan.yaml) | Sundays, prod promotion, manual | Scans the portfolio image prod runs with Trivy, CRITICAL and HIGH with a fix available |
 | [**Render Assets**](.github/workflows/render-assets.yaml)                               | Push to `main` (`docs/assets/diagrams/*.d2`, `docs/assets/logo/source.jpg`), manual | Renders D2 sources to SVG + PNG and re-crops the logo, commits the result |
 | [**Reminders**](.github/workflows/reminders.yml)                                        | Monthly (1st, 8th, 15th), manual | Discord reminders for Kubernetes upkeep, backups, and server updates |
 | [**Dependency Review**](.github/workflows/dependency-review.yml)                        | PR                                             | Blocks pull requests that add known-vulnerable dependencies |

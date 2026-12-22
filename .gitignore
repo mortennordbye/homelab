@@ -45,10 +45,6 @@ k8s/**/charts/
 # ──────────────────────────────────────────────────────────────
 # Build output
 # ──────────────────────────────────────────────────────────────
-# Hugo (blog) — rendered in CI, never committed
-blog/public/
-blog/resources/
-.hugo_build.lock
 # Root-level Node tooling must never be committed (apps keep their own node_modules)
 /node_modules/
 /package.json
