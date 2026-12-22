@@ -51,7 +51,7 @@ is the slug, and the build fails when they differ. The frontmatter schema is
   as the next post, without a link.
 
 Covers live in `public/blog/<slug>/`: `cover.svg` is the source, and `featured.png` is that
-SVG rendered with librsvg at 2400x1260 (the command is in `blog/IMAGE-STYLE.md`). `/blog`
+SVG rendered with librsvg at 2400x1260 (the command is in `portfolio/branding/blog/IMAGE-STYLE.md`). `/blog`
 fetches `cover.svg` and animates it, so the two must match. The post page shows
 `featured.webp`, and `featured.png` stays the share image. Run `make covers` in `portfolio/`
 after you add or change a cover. Post images are in `public/blog/images/`, and `Img` and

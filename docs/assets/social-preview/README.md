@@ -13,7 +13,7 @@ place that unfurls a URL. It is not used on the site or in the README.
 
 ## Canvas
 
-GitHub asks for 1280x640, a true 2:1. Blog covers use 1200x630 (`blog/IMAGE-STYLE.md`).
+GitHub asks for 1280x640, a true 2:1. Blog covers use 1200x630 (`portfolio/branding/blog/IMAGE-STYLE.md`).
 GitHub letterboxes a blog cover rendered into its slot.
 
 ## Style
