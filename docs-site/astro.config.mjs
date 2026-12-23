@@ -48,6 +48,7 @@ const sidebar = [
       area("apps/innestemme", "Innestemme"),
       area("apps/linkgraph", "Linkgraph"),
       area("apps/logeverylift", "logeverylift"),
+      area("apps/mindland", "Mindland"),
       area("apps/portfolio", "Portfolio"),
       area("apps/reelsmith", "Reelsmith"),
       area("apps/verksted", "Verksted"),

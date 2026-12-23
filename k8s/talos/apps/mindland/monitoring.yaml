@@ -1,0 +1,236 @@
+# None of these alerts show as a restart or a 500, so the generic workload alerts miss them. The metrics and the alerts
+# keep the name raccoon from the app. Every severity reaches Discord: the route is in kube-prometheus-stack/values.yaml.
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: mindland
+  namespace: mindland
+  labels:
+    # Matches the serviceMonitorSelector of Prometheus.
+    release: kube-prometheus-stack
+spec:
+  selector:
+    matchLabels:
+      app: mindland
+  endpoints:
+    - port: metrics
+      path: /metrics
+      interval: 30s
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: mindland-alerts
+  namespace: mindland
+  labels:
+    # Matches the Prometheus ruleSelector.
+    release: kube-prometheus-stack
+spec:
+  groups:
+    - name: mindland.life
+      rules:
+        # A missing metric covers all cases: no pod, a pod that hangs, a target
+        # that is gone. An update of the app takes less than 10 minutes.
+        - alert: RaccoonWorldIsDown
+          expr: absent(raccoon_up == 1)
+          for: 10m
+          labels:
+            severity: critical
+            namespace: mindland
+          annotations:
+            runbook_url: https://docs.nordbye.it/apps/mindland/#alerts
+            summary: 'His world is down'
+            description: |
+              Nobody has seen the raccoon for 10 minutes. The program is stopped, or Prometheus cannot reach it. He does not live on in this time. When it starts again, he feels that he slept.
+              Check: kubectl --context admin@genesis -n mindland get pods, then the logs of the pod.
+
+        # Thoughts are 2 minutes apart, a rest can take 4 hours and a sleep 3.
+        # free_to_think is 1 only when no sleep, rest or walk keeps him, so the
+        # long times without a thought are not in here. The 15 minutes of "for"
+        # begin again after each sleep.
+        - alert: RaccoonDoesNotThink
+          expr: |
+            raccoon_free_to_think == 1
+              and raccoon_alive == 1
+              and raccoon_mind_on == 1
+              and raccoon_limit_reached == 0
+              and time() - raccoon_last_thought_time_seconds > 900
+          for: 15m
+          keep_firing_for: 15m
+          labels:
+            severity: critical
+          annotations:
+            runbook_url: https://docs.nordbye.it/apps/mindland/#alerts
+            summary: 'He is awake but he does not think'
+            description: |
+              He stands still, and his body waits, so he takes no harm. For more than 15 minutes no thought worked, although he is awake and there is money left for today. The usual causes: the Claude API does not answer, the key is not valid, or the hidden browser that makes his view does not start.
+              Check: kubectl --context admin@genesis -n mindland logs deploy/mindland | grep "thought failed"
+
+        # A world that never had a mind has no last thought, so it is not in here.
+        # A start with MIND=on and no key ends at once: that is WorldIsDown.
+        - alert: RaccoonHasNoMind
+          expr: |
+            raccoon_mind_on == 0
+              and raccoon_alive == 1
+              and raccoon_last_thought_time_seconds > 0
+          for: 15m
+          labels:
+            severity: critical
+          annotations:
+            runbook_url: https://docs.nordbye.it/apps/mindland/#alerts
+            summary: 'He runs without his mind'
+            description: |
+              He has thought before, but the program runs without a mind now. His body moves by simple rules, and what it does is not what he decided. The usual cause: MIND=on is not set.
+              Check: kubectl --context admin@genesis -n mindland logs deploy/mindland | grep -i "mind"
+
+        - alert: RaccoonMoneyLimitReached
+          expr: raccoon_limit_reached == 1
+          for: 2m
+          labels:
+            severity: warning
+          annotations:
+            runbook_url: https://docs.nordbye.it/apps/mindland/#alerts
+            summary: 'The money for today is used'
+            description: |
+              He reached the most that one day may cost, so he rests until midnight in Oslo and then goes on by himself. A normal day costs much less. Look for the reason: many visitors, or many long answers.
+              Check: the page behind the scenes shows the cost of each thought.
+
+        # 24 of his hours are 8 hours outside.
+        - alert: RaccoonIsUnhappy
+          expr: raccoon_low_mood_hours >= 24 and raccoon_alive == 1
+          for: 10m
+          keep_firing_for: 15m
+          labels:
+            severity: warning
+          annotations:
+            runbook_url: https://docs.nordbye.it/apps/mindland/#alerts
+            summary: 'His mood has been very low for a whole day of his'
+            description: |
+              For more than 24 of his hours (8 hours for us) his mood was under 30 of 100. Something in his life may be wrong: he may be alone, cold or ill, or he may do the same thing again and again. A visit helps.
+              Check: the page behind the scenes shows how he feels and why.
+
+        # raccoon_in_danger is 1 when his health is under 20 of 100, and while he
+        # is dying (inDanger in src/server/metrics.ts). One of his hours is 20
+        # minutes. From here he has at least about 6 of his hours, often a day.
+        # While his body waits, no time goes on for him. Old age has its own
+        # alert, because it stays for days and would hide a real thirst.
+        - alert: RaccoonIsInDanger
+          expr: |
+            raccoon_in_danger == 1
+              and raccoon_alive == 1
+              and raccoon_cannot_act == 0
+              and raccoon_near_end_by_age == 0
+          for: 5m
+          keep_firing_for: 15m
+          labels:
+            severity: critical
+          annotations:
+            runbook_url: https://docs.nordbye.it/apps/mindland/#alerts
+            summary: 'He is in danger'
+            description: |
+              His body is very weak. If he does not get what he lacks, he can die in some hours. The cold is the fastest: about 2 hours of ours. He can still save himself, and it goes slowly back. You can visit him or write to him, but he decides what he does.
+              Check: the page behind the scenes shows what he lacks.
+
+        # The last step. A message of its own, because he can be in danger for
+        # days before it. The shortest dying takes 80 minutes.
+        - alert: RaccoonIsDying
+          expr: |
+            raccoon_dying == 1
+              and raccoon_alive == 1
+              and raccoon_cannot_act == 0
+          for: 2m
+          labels:
+            severity: critical
+          annotations:
+            runbook_url: https://docs.nordbye.it/apps/mindland/#alerts
+            summary: 'He is dying'
+            description: |
+              His strength is at its end. The shortest time from here to his death is a little more than one hour of ours, and it is longer when the reason is slow. If he gets what he lacks, he comes back slowly. When it is his age, nobody can change it.
+              Check: the page behind the scenes shows the reason.
+
+        - alert: RaccoonIsNearTheEndOfHisLife
+          expr: |
+            raccoon_near_end_by_age == 1
+              and raccoon_alive == 1
+              and raccoon_cannot_act == 0
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            runbook_url: https://docs.nordbye.it/apps/mindland/#alerts
+            summary: 'He is very old, and his life ends soon'
+            description: |
+              He lacks nothing, but his body is very old and gets weaker each day. He has some days of ours left at most. Nobody can change that. It is a good time for a visit or a letter.
+
+        # It is final, so this would never end. After 2 days it ends by itself.
+        - alert: RaccoonDied
+          expr: |
+            raccoon_alive == 0
+              and time() - raccoon_died_time_seconds < 2 * 86400
+          for: 1m
+          keep_firing_for: 15m
+          labels:
+            severity: critical
+          annotations:
+            runbook_url: https://docs.nordbye.it/apps/mindland/#alerts
+            summary: 'He died'
+            description: |
+              His life has ended. It came from his own life, not from a fault here. He lies where he died, and after 8 hours there is a grave. His diary, his drawings and all his days stay, and you can look back at them. The world goes on without him, he has no thoughts any more, and nothing costs money. No copy brings him back by itself.
+              Look: the window says of what he died. A new life comes only if you decide it: npm run new-life.
+        # A restart loses what waits for the disk.
+        - alert: RaccoonIsNotSaved
+          expr: raccoon_saved == 0
+          for: 5m
+          keep_firing_for: 15m
+          labels:
+            severity: critical
+          annotations:
+            runbook_url: https://docs.nordbye.it/apps/mindland/#alerts
+            summary: 'His life cannot be saved'
+            description: |
+              For 5 minutes the disk has not taken all of his files. His body waits, so he takes no harm, and no copy of him is made. All of it is tried again every few minutes, and he goes on by himself when the disk is good. Do not restart the program: it still has what is not on the disk. The usual causes: the disk is full, or a folder can only be read.
+              Check: kubectl --context admin@genesis -n mindland logs deploy/mindland | grep "could not be written"
+
+        # One is kept every 2 hours and at each start, so this is three misses.
+        - alert: RaccoonNoGoodRevision
+          expr: time() - raccoon_last_revision_time_seconds > 6 * 3600
+          for: 10m
+          keep_firing_for: 15m
+          labels:
+            severity: critical
+          annotations:
+            runbook_url: https://docs.nordbye.it/apps/mindland/#alerts
+            summary: 'His life was not saved for 6 hours'
+            description: |
+              No good copy of him was kept for more than 6 hours. He lives on, but if his files break now, these hours are lost. The usual causes: the disk is full, or one of his files is broken.
+              Check: kubectl --context admin@genesis -n mindland logs deploy/mindland | grep "No revision"
+
+        - alert: RaccoonNoSecondCopy
+          expr: |
+            raccoon_backup_on == 1
+              and time() - raccoon_last_backup_time_seconds > 6 * 3600
+          for: 30m
+          keep_firing_for: 15m
+          labels:
+            severity: warning
+          annotations:
+            runbook_url: https://docs.nordbye.it/apps/mindland/#alerts
+            summary: 'The second copy of him is old'
+            description: |
+              For more than 6 hours no copy of him reached the other disk. He lives on, and the copies next to him are good. The usual causes: the share is not there, or it is full. When the log says that there are two ways of his life, you must choose one: the log tells how.
+              Check: kubectl --context admin@genesis -n mindland logs deploy/mindland | grep "No second copy"
+
+        # He goes on by himself after this, so it ends after a day.
+        - alert: RaccoonCameBackFromACopy
+          expr: |
+            raccoon_last_healed_time_seconds > 0
+              and time() - raccoon_last_healed_time_seconds < 86400
+          for: 1m
+          labels:
+            severity: critical
+          annotations:
+            runbook_url: https://docs.nordbye.it/apps/mindland/#alerts
+            summary: 'His files were broken, and he came back from a copy'
+            description: |
+              At a start one of his files was broken or lost, so he got the newest good copy. He lives on, but what happened after that copy is gone for him. When raccoon_healed_from_older is 1, the newest copy was broken too, and he lost more: he came from the one before it. The usual causes: a bad disk, or a power cut.
+              Check: kubectl --context admin@genesis -n mindland logs deploy/mindland, the first lines after the start, and the health of the disk.

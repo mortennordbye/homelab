@@ -5,7 +5,8 @@ SLO alerts that Pyrra generates have sections too. The chart's etcd and Alertman
 groups have one section each. Every rule's `runbook_url` points at its section here. The
 Discord message carries the link.
 [`../../apps/reelsmith/README.md`](../../apps/reelsmith/README.md#alerts) documents
-Reelsmith's alerts.
+Reelsmith's alerts, and
+[`../../apps/mindland/README.md`](../../apps/mindland/README.md#alerts) the `Raccoon*` alerts.
 
 All commands assume the Homelab kubeconfig:
 `export KUBECONFIG=~/Documents/Code/github/Homelab/terraform/proxmox/hyper-cluster/k8s/talos/kubeconfig`.

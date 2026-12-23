@@ -166,6 +166,11 @@
       "addLabels": ["k8s-apps"]
     },
     {
+      "description": "mindland is updated by hand: an update restarts him and can change his saved life.",
+      "matchPackageNames": ["ghcr.io/mortennordbye/mindland"],
+      "enabled": false
+    },
+    {
       "description": "K8s Docker - arr-stack segment",
       "matchDatasources": ["docker"],
       "matchFileNames": ["k8s/talos/apps/arr-stack/**"],

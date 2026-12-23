@@ -104,7 +104,8 @@ the exception, because VolSync builds their pod spec.
   host: the arr-stack, qbittorrent and prowlarr, Plex and Tautulli, audiobookshelf, trek,
   Loki and Tempo.
 - `syno-nfs-csi` for data that should follow the pod to any node: the logeverylift Postgres,
-  Prometheus, Alertmanager and Grafana, mealie, open-webui, headroom, verksted, reelsmith,
+  Prometheus, Alertmanager and Grafana, mealie, open-webui, headroom, mindland, verksted,
+  reelsmith,
   seerr, the Ollama model cache, and the VolSync cache volumes.
 - A static PV when the data must outlive the claim or is at a fixed NAS path.
 

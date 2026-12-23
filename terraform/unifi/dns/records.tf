@@ -42,6 +42,7 @@ locals {
     "kargo",
     "linkgraph",
     "mealie",
+    "mindland",
     "open-webui",
     "opencost",
     "portfolio-stage",

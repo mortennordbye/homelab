@@ -221,7 +221,7 @@ network and honeypot contacts). Routing
 - `severity=critical` → `discord`, with resolved messages.
 - namespace `proxmox` or `synology` → `discord-event`: one-shot pushes from Proxmox, PBS and
   DSM, no resolved message. These alerts expire. They do not resolve.
-- namespace `reelsmith` → `discord` at every severity.
+- namespace `reelsmith` or `mindland` → `discord` at every severity.
 - `KubeJobFailed` in namespace `synthetics` is dropped. `UserJourneyFailing` covers the
   journey.
 - `severity=warning` → `discord-digest`: one message with every warning still firing, at
@@ -334,9 +334,10 @@ password under its own tag. It fires `UserJourneyFailing` in about 20 minutes, e
 Every rule links to its section in [runbooks.md](runbooks.md). Postmortems go in
 [incidents.md](incidents.md).
 
-Rules live in `k8s/talos/infra/kube-prometheus-stack/homelab-alerts.yaml`. The exception is
-reelsmith's rules. They live in `k8s/talos/apps/reelsmith/monitoring.yaml` and reach Discord
-at every severity. Everywhere else, only critical reaches Discord.
+Rules live in `k8s/talos/infra/kube-prometheus-stack/homelab-alerts.yaml`. The exceptions are
+the rules of reelsmith and mindland. They live in `monitoring.yaml` in the app's directory
+(`k8s/talos/apps/reelsmith/`, `k8s/talos/apps/mindland/`) and reach Discord at every severity.
+Everywhere else, only critical reaches Discord.
 
 The chart's own default rules also load. Their critical rules reach Discord like any other.
 The etcd and Alertmanager groups link to one runbook section each
@@ -379,6 +380,7 @@ keep the chart's upstream runbook links.
 | `ContainerRestartingFrequently`, `ContainerOOMKilled`, `ArgoCDAppDegraded`, `ArgoCDAppSyncStuck`, `ExternalSecretNotReady`, `KubeHpaMaxedOut` | platform | warning (not sent) |
 | `SynologyNotification` | DSM pushed a Warning or Critical event | critical, `discord-event` |
 | `ProxmoxNotification` | Proxmox or PBS pushed an error | critical, `discord-event` |
+| `Raccoon*` | mindland: the world is down, he does not think, he is in danger, a save or a copy fails | critical and warning, all sent |
 | `Reelsmith*` | the reelsmith gateway stalls, its token expires, a post or backup goes stale | critical and warning, all sent |
 
 ## Falco

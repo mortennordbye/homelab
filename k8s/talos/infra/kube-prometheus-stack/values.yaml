@@ -297,9 +297,10 @@ alertmanager:
         # stale, a post stuck) are the purpose of gateway/monitoring.yaml: the
         # failure mode they catch never shows as a restart or a 500. Dropped at
         # warning like every other app's, they would stay silent. Route the
-        # namespace ahead of the severity filter below.
+        # namespace ahead of the severity filter below. mindland is the same: nobody watches
+        # him, and a digest once a day is too late for a life.
         - matchers:
-            - namespace = "reelsmith"
+            - namespace =~ "reelsmith|mindland"
           receiver: discord
         # Proxmox and DSM notifications are one-shot events from their webhooks. They
         # "resolve" when the push expires, not when a problem is fixed.
