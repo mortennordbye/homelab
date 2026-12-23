@@ -71,7 +71,7 @@ spec:
           env:
             # on: Claude is his mind, his life counts and he can die. off: the body moves by chance, and it costs nothing.
             - name: MIND
-              value: "off"
+              value: "on"
             # Not optional: without the key a life would go on with no mind.
             - name: ANTHROPIC_API_KEY
               valueFrom:
