@@ -1,0 +1,173 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mindland
+  namespace: mindland
+  annotations:
+    # Reloader restarts the pod when the key changes.
+    reloader.stakater.com/auto: "true"
+spec:
+  # Only one world may live from one folder. A second pod ends by itself ("A world runs already with these files").
+  replicas: 1
+  strategy:
+    # Recreate: RollingUpdate would start the new pod while the old one still has the folder.
+    type: Recreate
+  selector:
+    matchLabels:
+      app: mindland
+  template:
+    metadata:
+      labels:
+        app: mindland
+    spec:
+      # He asks nothing of the cluster.
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      # A name with a dot is asked as it is. The network policy lets no other name out, so a search domain in front of it would only fail.
+      dnsConfig:
+        options:
+          - name: ndots
+            value: "1"
+      # The control planes have no room for 2 GiB. hyper1 has the most free processor, and he draws what he sees on it.
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: node-role.kubernetes.io/control-plane
+                    operator: DoesNotExist
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              preference:
+                matchExpressions:
+                  - key: topology.kubernetes.io/zone
+                    operator: In
+                    values:
+                      - hyper1
+      # He is saved at SIGTERM, and the hidden browser gets at most 10 seconds to end.
+      terminationGracePeriodSeconds: 60
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        fsGroupChangePolicy: OnRootMismatch
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: mindland
+          image: ghcr.io/mortennordbye/mindland:0.0.0 # the tag comes from images: in kustomization.yaml
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: window
+              containerPort: 8940
+            - name: metrics
+              containerPort: 9464
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          env:
+            # on: Claude is his mind, his life counts and he can die. off: the body moves by chance, and it costs nothing.
+            - name: MIND
+              value: "off"
+            # Not optional: without the key a life would go on with no mind.
+            - name: ANTHROPIC_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: mindland-secret
+                  key: ANTHROPIC_API_KEY
+            # The most that one day may cost, in US dollars. After that he rests until midnight in Oslo.
+            - name: DAILY_LIMIT_USD
+              value: "1"
+            # The number of his land. It counts only at the first start of a life.
+            - name: SEED
+              value: "33"
+            # A folder inside the volume, because the root of the disk has a "lost+found" that is not his.
+            - name: DATA_DIR
+              value: /data/life
+            - name: HOST
+              value: 0.0.0.0
+            - name: PORT
+              value: "8940"
+            # Listens only on 127.0.0.1 of the pod, so the only way in is:
+            #   kubectl --context admin@genesis -n mindland port-forward deploy/mindland 8941   then http://localhost:8941/?admin
+            - name: ADMIN_PORT
+              value: "8941"
+            # "on" gives everybody who can open the window all his thoughts and the tools of the admin page, with no
+            # sign-in. Only for a private route.
+            - name: ADMIN_IN_WINDOW
+              value: "on"
+            - name: METRICS_PORT
+              value: "9464"
+            # The names under which people open the window. Under any other name it does not open.
+            - name: WINDOW_HOSTS
+              value: mindland.local.bigd.no
+            # The pod network, where Traefik runs. Without it all visitors share the limits of one visitor.
+            - name: TRUSTED_PROXY
+              value: 10.244.0.0/16
+          volumeMounts:
+            - name: data
+              mountPath: /data
+            # The hidden browser keeps its profile here.
+            - name: tmp
+              mountPath: /tmp
+          # On the port of the numbers, because visitors can take all places at the window. So METRICS_PORT must stay.
+          # After a crash the start first waits 25 seconds to be sure that no other world has the folder.
+          startupProbe:
+            httpGet:
+              path: /healthz
+              port: metrics
+            periodSeconds: 5
+            failureThreshold: 60
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: metrics
+            periodSeconds: 10
+            timeoutSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: metrics
+            periodSeconds: 30
+            timeoutSeconds: 10
+            failureThreshold: 5
+          # No CPU limit: the first picture after a start takes much of one processor, and he cannot think before it is
+          # done. The hidden browser grows up to 1 GiB before it starts again, so the memory limit leaves room.
+          resources:
+            requests:
+              cpu: 250m
+              memory: 1Gi
+            limits:
+              memory: 2Gi
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: mindland-data
+        - name: tmp
+          emptyDir:
+            medium: Memory
+            sizeLimit: 512Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: mindland
+  namespace: mindland
+  # The ServiceMonitor selects by this label.
+  labels:
+    app: mindland
+spec:
+  type: ClusterIP
+  selector:
+    app: mindland
+  ports:
+    - name: window
+      port: 8940
+      targetPort: window
+    # Only for Prometheus. No route may point here.
+    - name: metrics
+      port: 9464
+      targetPort: metrics

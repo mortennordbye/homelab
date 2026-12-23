@@ -39,7 +39,7 @@ Everything in this repo is documented at [docs.nordbye.it](https://docs.nordbye.
 
 - [Architecture](https://docs.nordbye.it/architecture/): what runs where and how the parts depend on each other
 - Platform: [cluster](https://docs.nordbye.it/platform/cluster/), [network](https://docs.nordbye.it/platform/network/), [storage](https://docs.nordbye.it/platform/storage/), [identity](https://docs.nordbye.it/platform/identity/), [delivery](https://docs.nordbye.it/platform/delivery/), [backups](https://docs.nordbye.it/platform/backups/), [data](https://docs.nordbye.it/platform/data/), [observability](https://docs.nordbye.it/platform/observability/), [secrets](https://docs.nordbye.it/platform/secrets/)
-- Apps that need more than their manifests: [media stack](https://docs.nordbye.it/apps/media-stack/), [portfolio](https://docs.nordbye.it/apps/portfolio/), [linkgraph](https://docs.nordbye.it/apps/linkgraph/), [reelsmith](https://docs.nordbye.it/apps/reelsmith/), [verksted](https://docs.nordbye.it/apps/verksted/)
+- Apps that need more than their manifests: [media stack](https://docs.nordbye.it/apps/media-stack/), [portfolio](https://docs.nordbye.it/apps/portfolio/), [linkgraph](https://docs.nordbye.it/apps/linkgraph/), [mindland](https://docs.nordbye.it/apps/mindland/), [reelsmith](https://docs.nordbye.it/apps/reelsmith/), [verksted](https://docs.nordbye.it/apps/verksted/)
 
 Every push to `main` builds the site from [`docs/`](docs/architecture/README.md). The site always matches this repo.
 

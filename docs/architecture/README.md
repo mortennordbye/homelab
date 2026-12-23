@@ -200,6 +200,9 @@ Other apps, one directory each under `k8s/talos/apps/`:
   `jarvis.local.bigd.no`
   ([`../apps/innestemme/README.md`](../apps/innestemme/README.md)).
 - mealie: recipe manager on `mealie.local.bigd.no`, private gateway, SQLite, sign-up off.
+- mindland: a small world with one raccoon whose mind is Claude, on `mindland.local.bigd.no`,
+  private gateway. One pod, one volume on the NAS. It is updated by hand
+  ([`../apps/mindland/README.md`](../apps/mindland/README.md)).
 - outline: notes wiki on `docs.local.bigd.no`, private gateway. Sign-in is Authentik
   OIDC only, limited to the `outline-users` group. Postgres in `outline-db`, Valkey with no
   persistence, attachments on an NFS PVC. Its MCP endpoint is `/mcp`.
@@ -232,6 +235,7 @@ each area is its current state. Runbooks sit beside it.
 | [`apps/innestemme`](../apps/innestemme/README.md) | the voice assistant for the Voice PE |
 | [`apps/isponsorblocktv`](../apps/isponsorblocktv/README.md) | SponsorBlock for the TVs, pairing a screen |
 | [`apps/media-stack`](../apps/media-stack/README.md) | requests, storage, 4K, seeding, subtitles, re-encoding |
+| [`apps/mindland`](../apps/mindland/README.md) | the world of the raccoon, updates, a new life |
 | [`apps/portfolio`](../apps/portfolio/README.md) | the portfolio site, brand decisions, My place |
 | [`apps/reelsmith`](../apps/reelsmith/README.md) | the reelsmith publishing gateway |
 | [`apps/verksted`](../apps/verksted/README.md) | the agent session sandbox |

@@ -37,7 +37,7 @@ discord: "Discord\n#homelab-alerts" {class: card; icon: ${di}/discord.svg}
 
 prometheus -> alertmanager
 hooks -> alertmanager
-alertmanager -> discord: "critical, events, reelsmith"
+alertmanager -> discord: "critical, events, reelsmith, mindland"
 alertmanager -> watchdog: "Watchdog heartbeat, 5 min"
 watchdog -> sites: {style.stroke-dash: 4}
 watchdog -> discord: "DOWN / UP"

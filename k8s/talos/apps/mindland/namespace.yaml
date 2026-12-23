@@ -1,0 +1,12 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: mindland
+  # The image runs as uid 10001 with no capabilities, so the strictest profile fits.
+  labels:
+    pod-security.kubernetes.io/enforce: restricted
+    pod-security.kubernetes.io/audit: restricted
+    pod-security.kubernetes.io/warn: restricted
+  annotations:
+    # The volumes go away with the namespace.
+    argocd.argoproj.io/sync-options: Prune=false,Delete=false

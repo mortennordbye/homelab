@@ -1,0 +1,16 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+commonAnnotations:
+  argocd.argoproj.io/sync-wave: "0"
+resources:
+- namespace.yaml
+- externalsecret.yaml
+- data-pvc.yaml
+- deployment.yaml
+- httproute.yaml
+- ciliumnetworkpolicy.yaml
+- monitoring.yaml
+# Changed by hand, not by Kargo or Renovate: an update restarts him and can change his saved life.
+images:
+- name: ghcr.io/mortennordbye/mindland
+  newTag: 0.0.1

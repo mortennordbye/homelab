@@ -78,6 +78,7 @@ spec:
         - https://kargo.local.bigd.no
         - https://linkgraph.local.bigd.no
         - https://mealie.local.bigd.no
+        - https://mindland.local.bigd.no/healthz
         - https://opencost.local.bigd.no
         - https://prometheus.local.bigd.no
         - https://prowlarr.local.bigd.no

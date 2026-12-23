@@ -1,0 +1,56 @@
+# In: visitors only through the gateway, and Prometheus only to the numbers. Out: DNS and the Claude API, nothing else.
+# The admin port needs no rule: it listens on 127.0.0.1, and port-forward goes there directly.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: mindland-policy
+  namespace: mindland
+spec:
+  endpointSelector:
+    matchLabels:
+      app: mindland
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: traefik
+            k8s:app.kubernetes.io/instance: traefik-traefik
+      toPorts:
+        - ports:
+            - port: "8940"
+              protocol: TCP
+    # The probes of the kubelet. They use the port of the numbers.
+    - fromEntities:
+        - host
+        - health
+      toPorts:
+        - ports:
+            - port: "9464"
+              protocol: TCP
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: monitoring
+            k8s:app.kubernetes.io/name: prometheus
+      toPorts:
+        - ports:
+            - port: "9464"
+              protocol: TCP
+  egress:
+    # The DNS rule is what lets toFQDNs below know the addresses. Only the one name, because data can also leave in the names
+    # that somebody asks for. "ndots" in deployment.yaml belongs to it.
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s:k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: ANY
+          rules:
+            dns:
+              - matchName: api.anthropic.com
+    - toFQDNs:
+        - matchName: api.anthropic.com
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: TCP

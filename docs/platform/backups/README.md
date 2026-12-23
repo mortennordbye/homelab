@@ -40,7 +40,7 @@ trek (data, uploads), mealie, open-webui, outline (data), headroom, verksted, in
 (data).
 
 Not backed up by design: Loki, Tempo, Prometheus, Alertmanager, the Ollama model cache, innestemme's models,
-flaresolverr, reelsmith (keeps its own copies), the media itself.
+flaresolverr, reelsmith (keeps its own copies), mindland (copies on its own volume only), the media itself.
 
 ## Secrets needed to restore
 

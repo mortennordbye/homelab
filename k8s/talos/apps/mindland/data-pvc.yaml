@@ -1,0 +1,16 @@
+# His life, on the NAS, so he can run on any worker.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: mindland-data
+  namespace: mindland
+  annotations:
+    # The class deletes the disk with the claim, so Argo CD must never delete the claim.
+    argocd.argoproj.io/sync-options: Prune=false,Delete=false
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: syno-nfs-csi
+  resources:
+    requests:
+      storage: 5Gi

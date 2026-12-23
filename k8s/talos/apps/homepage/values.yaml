@@ -183,6 +183,11 @@ config:
             icon: mealie.png
             href: https://mealie.local.bigd.no
             description: Recipe manager and meal planner
+        - Mindland:
+            icon: mdi-paw
+            href: https://mindland.local.bigd.no
+            siteMonitor: https://mindland.local.bigd.no/healthz
+            description: The world of the raccoon
         - Outline:
             icon: outline.png
             href: https://docs.local.bigd.no
