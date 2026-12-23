@@ -84,6 +84,9 @@ spec:
             # His name. It counts only while he has none. After that the name is his.
             - name: RACCOON_NAME
               value: "Kåre"
+            # The rest between two thoughts. At 60 a day costs about twice as many thoughts as at 120, so watch the daily limit.
+            - name: THOUGHT_GAP_SECONDS
+              value: "60"
             # The number of his land. It counts only at the first start of a life.
             - name: SEED
               value: "33"
