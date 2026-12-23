@@ -81,6 +81,9 @@ spec:
             # The most that one day may cost, in US dollars. After that he rests until midnight in Oslo.
             - name: DAILY_LIMIT_USD
               value: "1"
+            # His name. It counts only while he has none. After that the name is his.
+            - name: RACCOON_NAME
+              value: "Kåre"
             # The number of his land. It counts only at the first start of a life.
             - name: SEED
               value: "33"
