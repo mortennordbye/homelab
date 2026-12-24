@@ -4,7 +4,7 @@ terraform {
   required_providers {
     restapi = {
       source  = "Mastercard/restapi"
-      version = "3.0.0"
+      version = "3.0.1"
     }
   }
 
