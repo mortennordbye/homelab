@@ -42,7 +42,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: ollama
-          image: ollama/ollama:0.40.22
+          image: ollama/ollama:0.40.23
           imagePullPolicy: IfNotPresent
           securityContext:
             allowPrivilegeEscalation: false
