@@ -87,6 +87,10 @@ spec:
             # The number of his land. It counts only at the first start of a life.
             - name: SEED
               value: "33"
+            # The new parts that are on: boredom, raw materials and what they become, and changed ground. "drive" and "ground"
+            # belong together. Without a part he lives as before it. When "ground" goes off, his holes and laid stones wait.
+            - name: GROW
+              value: drive,matter,laws,ground
             # A folder inside the volume, because the root of the disk has a "lost+found" that is not his.
             - name: DATA_DIR
               value: /data/life
