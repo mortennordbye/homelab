@@ -12,7 +12,7 @@ helmCharts:
 
   - name: loki
     repo: https://grafana-community.github.io/helm-charts
-    version: 22.1.1
+    version: 22.2.0
     releaseName: loki
     namespace: monitoring
     valuesFile: values.yaml
