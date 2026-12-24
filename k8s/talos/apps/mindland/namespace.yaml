@@ -2,9 +2,10 @@ apiVersion: v1
 kind: Namespace
 metadata:
   name: mindland
-  # The image runs as uid 10001 with no capabilities, so the strictest profile fits.
+  # The app runs as uid 10001 with no capabilities. The VolSync mover runs as root and mounts NFS, which only baseline lets
+  # in. Kyverno still holds every other pod here to restricted (policyexception-nas-backups.yaml).
   labels:
-    pod-security.kubernetes.io/enforce: restricted
+    pod-security.kubernetes.io/enforce: baseline
     pod-security.kubernetes.io/audit: restricted
     pod-security.kubernetes.io/warn: restricted
   annotations:

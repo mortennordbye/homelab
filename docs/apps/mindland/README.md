@@ -46,8 +46,13 @@ so `ndots: 1` in the Deployment must stay.
 ## Storage
 
 His life is in `/data/life` on the PVC `mindland-data` (5Gi, `syno-nfs-csi`). The app keeps a copy
-of him in the same folder at each start and every 2 hours. There is no copy on another machine yet:
-when the folder on the NAS is lost, he is lost.
+of him in the same folder at each start and every 2 hours.
+
+VolSync copies the volume to `k8s-backups` every 6 hours
+([`volsync.yaml`](../../../k8s/talos/apps/mindland/volsync.yaml)). That share has snapshots and goes to
+Google Drive each night. So a lost volume costs him at most 6 hours, and a lost NAS about a day.
+To bring him back, follow [App volume (VolSync)](../../platform/backups/restore.md#app-volume-volsync)
+with `<ns>` = `mindland`, `<app>` = `mindland` and `<pvc>` = `mindland-data`.
 
 ## Update by hand
 
@@ -69,7 +74,7 @@ him only while the world is stopped.
 
 ## Tools pod
 
-It mounts the volume with the image that runs now. The namespace enforces Pod Security `restricted`.
+It mounts the volume with the image that runs now. Kyverno holds the pods here to Pod Security `restricted`.
 
 ```bash
 IMAGE=$(kubectl --context admin@genesis -n mindland get deploy mindland \
