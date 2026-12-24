@@ -6,7 +6,7 @@
 # supported modern shape — older monolithic imports still work but emit
 # deprecation warnings.
 
-langchain==1.7.0
+langchain==1.7.1
 langchain-classic==1.1.0
 langchain-community==0.4.2
 langchain-text-splitters==1.2.0
@@ -27,7 +27,7 @@ tiktoken==0.14.0
 
 # Web UI — FastAPI + Jinja templates served by uvicorn. Started by `make web`,
 # not pulled in by the CLI path. python-multipart is required for form posts.
-fastapi==0.168.3
+fastapi==0.168.4
 uvicorn[standard]==0.58.0
 jinja2==3.1.6
 python-multipart==0.0.37
