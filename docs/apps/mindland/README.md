@@ -150,6 +150,7 @@ Discord at once, the warnings too.
 | `RaccoonIsInDanger`, `RaccoonIsDying` | his body is very weak | look at the admin page |
 | `RaccoonIsNearTheEndOfHisLife` | he is very old | nothing |
 | `RaccoonDied` | his life ended | nothing breaks: the world goes on without him |
+| `RaccoonPartOfHisWorldBroke` | a fault in a side part. He lives on, but that part can be quiet until the next start | look for `side part` in the logs. When it began with a new word in `GROW`, take that word away |
 | `RaccoonIsNotSaved` | the disk does not take his files | do not restart the pod. Check the space on the volume |
 | `RaccoonNoGoodRevision` | no good copy for 6 hours | look for `No revision` in the logs |
 | `RaccoonNoSecondCopy` | no copy on the second volume for 6 hours | look for `No second copy` in the logs |
