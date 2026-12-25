@@ -191,6 +191,25 @@ spec:
             description: |
               His life has ended. It came from his own life, not from a fault here. He lies where he died, and after 8 hours there is a grave. His diary, his drawings and all his days stay, and you can look back at them. The world goes on without him, he has no thoughts any more, and nothing costs money. No copy brings him back by itself.
               Look: the window says of what he died. A new life comes only if you decide it: npm run new-life.
+
+        # A fault in a side part does not stop his world, so nothing else shows
+        # it. Some parts stay quiet until the next start. The first line covers a
+        # fault at the start, which increase() does not see.
+        - alert: RaccoonPartOfHisWorldBroke
+          expr: |
+            (raccoon_faults_total > 0 and time() - raccoon_start_time_seconds < 6 * 3600)
+              or increase(raccoon_faults_total[6h]) > 0
+          for: 1m
+          keep_firing_for: 15m
+          labels:
+            severity: warning
+          annotations:
+            runbook_url: https://docs.nordbye.it/apps/mindland/#alerts
+            summary: 'A part of his world broke'
+            description: |
+              There was a fault in a side part, for example the animals, his paths or his needs. He lives on, but that part can be quiet until the next start. The log says which part it was and where. When it began with a new switch in GROW, take that word away.
+              Check: kubectl --context admin@genesis -n mindland logs deploy/mindland | grep "side part"
+
         # A restart loses what waits for the disk.
         - alert: RaccoonIsNotSaved
           expr: raccoon_saved == 0
