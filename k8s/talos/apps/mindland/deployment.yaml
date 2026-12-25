@@ -89,8 +89,10 @@ spec:
               value: "33"
             # The new parts that are on: boredom, raw materials and what they become, and changed ground. "drive" and "ground"
             # belong together. Without a part he lives as before it. When "ground" goes off, his holes and laid stones wait.
+            # "needs": hunger, thirst and a bad night take his attention, and he knows his own things. "pace": he thinks sooner
+            # when something happens. Before going back to an image older than 0.0.137, take both words away.
             - name: GROW
-              value: drive,matter,laws,ground
+              value: drive,matter,laws,ground,needs,pace
             # A folder inside the volume, because the root of the disk has a "lost+found" that is not his.
             - name: DATA_DIR
               value: /data/life
