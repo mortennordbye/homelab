@@ -41,6 +41,8 @@ data:
   # is an ordinary one: Instagram refuses Trial Reels for this account
   # ("Application does not have permission for this action", 2026-12-12),
   # while the same app posts them for thenightlybuild.
+  # One a day at 20:00 for the fourth, thehumanfirmware: scary stories in
+  # three parts, made by hand. Evening is a test, not a measured result.
   #
   # kind=trial is a lane of its own: it publishes only trial reposts, which are
   # past winners posted again as Instagram Trial Reels for non-followers. It
@@ -53,6 +55,7 @@ data:
     16:10 Europe/Oslo jitter=15 brand=thenightlybuild kind=trial
     08:10 Europe/Oslo jitter=15 brand=thewholequote
     08:10 Europe/Oslo jitter=15 brand=dumbrenders
+    20:00 Europe/Oslo jitter=15 brand=thehumanfirmware
 
   # Named zone, not an offset, so slots keep their local hour across DST.
   GATEWAY_DEFAULT_TIMEZONE: "Europe/Oslo"
