@@ -59,7 +59,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: qui
-          image: ghcr.io/autobrr/qui:v1.38.0
+          image: ghcr.io/autobrr/qui:v1.39.0
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
