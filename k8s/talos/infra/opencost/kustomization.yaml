@@ -10,7 +10,7 @@ resources:
 helmCharts:
   - name: opencost
     repo: https://opencost.github.io/opencost-helm-chart
-    version: 2.5.36
+    version: 2.5.37
     releaseName: opencost
     namespace: monitoring
     valuesFile: values.yaml
