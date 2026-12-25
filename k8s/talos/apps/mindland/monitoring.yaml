@@ -66,6 +66,20 @@ spec:
               He stands still, and his body waits, so he takes no harm. For more than 15 minutes no thought worked, although he is awake and there is money left for today. The usual causes: the Claude API does not answer, the key is not valid, or the hidden browser that makes his view does not start.
               Check: kubectl --context admin@genesis -n mindland logs deploy/mindland | grep "thought failed"
 
+        # Without pictures he thinks on, so DoesNotThink says nothing of it.
+        - alert: RaccoonDoesNotSee
+          expr: raccoon_failed_pictures_in_a_row > 2 and raccoon_alive == 1 and raccoon_mind_on == 1
+          for: 15m
+          keep_firing_for: 15m
+          labels:
+            severity: warning
+          annotations:
+            runbook_url: https://docs.nordbye.it/apps/mindland/#alerts
+            summary: 'He thinks without a picture'
+            description: |
+              The hidden browser has made no picture of what he sees for more than 15 minutes. He lives and thinks on with what he hears, feels and knows, and he was told that his eyes are tired. It is tried again every 5 minutes, and the next good picture ends it.
+              Check: kubectl -n mindland logs deploy/mindland | grep "no picture"
+
         # A world that never had a mind has no last thought, so it is not in here.
         # A start with MIND=on and no key ends at once: that is WorldIsDown.
         - alert: RaccoonHasNoMind
