@@ -283,14 +283,6 @@ Known gaps that the team agreed to leave for later. Each entry has four parts: *
 - **Unblock:** Pick a store: SQLite on a PVC for a single-writer app, or a plain `postgres:18-alpine` StatefulSet like the one logeverylift uses. Add a route under `src/app/api/v1/` that `requireApiKey` guards. Wire the storage and any CiliumNetworkPolicy egress it needs. Add an Authentik provider and a Traefik forward-auth middleware on the `/api/v1` POST paths, and relax `requireApiKey` to accept the forwarded identity.
 - **Where:** `portfolio/src/app/api/v1/`, `portfolio/src/lib/api.ts`; `portfolio/src/lib/api.ts`, `k8s/talos/apps/portfolio/httproute.yaml`, Authentik config.
 
-## Secrets
-
-### Hue bridge key has no Secrets Manager item
-- **What:** pair a new Hue bridge key into the Bitwarden `Homelab` project and put its UUID in `hue.env`. The Home Assistant and Quafu tokens already moved.
-- **Why deferred:** the current Mac has no Keychain item for the Hue key, so it cannot be copied. A new key needs a press of the bridge link button.
-- **Unblock:** press the round link button while the create command in `docs/platform/secrets/README.md#device-credentials` runs.
-- **Where:** `hue.env` (gitignored), `docs/platform/secrets/README.md`.
-
 ## Cluster / infra
 
 ### Cap CPU turbo on the Proxmox hosts if the fans stay loud
