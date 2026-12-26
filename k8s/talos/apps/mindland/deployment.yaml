@@ -92,8 +92,9 @@ spec:
             # "needs": hunger, thirst and a bad night take his attention, and he knows his own things. "pace": he thinks sooner
             # when something happens. Before going back to an image older than 0.0.137, take both words away.
             # hangs: what hangs under his roof dries. learns: he tastes a crumb and keeps what he found out. lore: he knows where things grew. swift: tools make work faster. Take these out before a way back to an image before 0.0.151.
+            # trails: his own feet make paths. sprout: roots that he puts into the earth grow again. Take these out before a way back to an image before 0.0.151.
             - name: GROW
-              value: drive,matter,laws,ground,needs,pace,hangs,learns,lore,swift
+              value: drive,matter,laws,ground,needs,pace,hangs,learns,lore,swift,trails,sprout
             # A folder inside the volume, because the root of the disk has a "lost+found" that is not his.
             - name: DATA_DIR
               value: /data/life
