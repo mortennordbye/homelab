@@ -7,7 +7,7 @@ import { Interactive } from "./interaction";
 import { useRoomLang } from "./lang";
 import { MERGE_STATIC } from "./StaticMerge";
 import type { ShelfCert } from "./shelf";
-import { useSurface } from "@/components/materials/surface";
+import { useDarkOak } from "@/components/materials/darkOak";
 import { OAK } from "@/components/materials/oak";
 
 const CERT_W = 0.14;
@@ -196,7 +196,7 @@ export function WallCertificates({
   certs: ShelfCert[];
   onOpen: (c: ShelfCert) => void;
 }) {
-  const oak = useSurface("black_oak_veneer", [1.2, 0.3]);
+  const oak = useDarkOak([1.2, 0.3]);
   const len = PER_ROW * (CERT_W + GAP) + GAP;
   const rows = Array.from({ length: Math.ceil(certs.length / PER_ROW) }, (_, r) =>
     certs.slice(r * PER_ROW, (r + 1) * PER_ROW),

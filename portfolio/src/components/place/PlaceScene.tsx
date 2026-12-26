@@ -901,9 +901,12 @@ function Lighting({
         decay={1.5}
         color="#ffe3c2"
         castShadow
-        shadow-mapSize={[1024, 1024]}
+        /* Coarse and blurred on purpose: the shade is a wide source, and its
+           shadows have soft edges. Finer maps bring the hard line back. */
+        shadow-mapSize={[256, 256]}
+        shadow-radius={8}
         shadow-bias={-0.0015}
-        shadow-normalBias={0.03}
+        shadow-normalBias={0.06}
         userData={{ bakeLayer: "lantern" }}
       />
       <FireLight on={lights.stove} />
