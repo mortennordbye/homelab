@@ -74,7 +74,7 @@ All under `portfolio/src/`.
 | `components/place/Contents.tsx` | What stands inside cupboards, drawers and the fridge, as two instanced meshes. |
 | `components/place/Leds.tsx` | The status LEDs, as one instanced mesh. |
 | `components/place/openable.tsx` | Shared motion for doors, drawers and fronts. |
-| `components/place/Outside.tsx` | The view beyond the windows, built as real geometry for parallax and left unlit. |
+| `components/place/Outside.tsx` | The view beyond the windows: spruces at real distances for parallax, over a drawn sky. Unlit. |
 | `components/place/Devices.tsx` | Homelab hardware models, the sideboard, and `HouseDevices`: the smart-home kit placed around the flat. |
 | `components/place/Cctv.tsx` | Looking through the security camera on the TV bench: the lens's render and the feed's overlay. |
 | `content/hardware.ts` | Hardware names and specs, transcribed from the repo README. `DEVICES` is shared with `/infrastructure`; `HOUSE` is the scene's own. Every entry must have a README row. |

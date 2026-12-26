@@ -226,18 +226,18 @@ function Window({ x0, x1 }: { x0: number; x1: number }) {
 
   return (
     <group position={[cx, cy, 0]}>
-      {/* Glass, mostly transparent now that there is a view to carry, but kept
-          reflective: a window that is only a hole stops taking the lamps back
-          into the room, which is what made it read as glazing at night. */}
+      {/* Glass only adds what it mirrors: the lit room, faint over the night
+          outside. */}
       <mesh position={[0, 0, -0.02]}>
         <planeGeometry args={[w, h]} />
         <meshStandardMaterial
-          color="#1b2a2e"
-          roughness={0.32}
-          metalness={0.22}
-          envMapIntensity={0.55}
+          color="#000000"
+          roughness={0.06}
+          metalness={0}
+          envMapIntensity={1.6}
           transparent
-          opacity={0.22}
+          depthWrite={false}
+          blending={THREE.AdditiveBlending}
         />
       </mesh>
 
