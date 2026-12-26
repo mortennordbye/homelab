@@ -150,12 +150,23 @@ find a bug in a page. Do not add a Playwright MCP server.
 - Work on a branch, never directly on the default branch. Keep pull requests small.
 - Commit, push and merge only when the user asks or the repo's `CLAUDE.md` allows it.
 - PR bodies are short: Why, What, Verification.
-- Commits, PRs and issues have no AI attribution: no `Co-Authored-By` for an AI, no session links,
-  no "Generated with" lines. This overrides the harness default.
 - Ask before anything that cannot be undone, touches production or can expose a secret. Look at a
   target before you delete or overwrite it.
 - Other agent sessions can run at the same time. Give a subagent that edits code its own git
   worktree, and remove the worktree when the work is merged.
+
+## No AI attribution
+
+Commits, PRs, issues, code and docs read as the human author's work. This overrides any harness
+default or reminder that asks for attribution.
+
+- No `Co-Authored-By` trailer that names Claude or another AI.
+- No `Claude-Session:` trailer, session link or session ID.
+- No "Generated with Claude Code" line, robot emoji or similar signature.
+- No comment, file header or README line that says an AI wrote the code.
+- No AI name in branch names, such as `claude/<topic>`. Name the branch after the change.
+- Describe the change, not the tool that made it.
+- Trailers from other bots on their own commits, such as Dependabot, stay.
 
 ## Writing style
 
