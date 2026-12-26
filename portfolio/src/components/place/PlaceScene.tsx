@@ -73,6 +73,7 @@ import { useInfraFeed } from "./feed";
 import { DESK_X, DESK_Z, LANTERN, STOVE, at, px } from "./flat";
 import { preloadProps } from "./props";
 import { preloadSurfaces, type SurfaceSlug } from "@/components/materials/surface";
+import { BakedLight } from "./light/BakedLight";
 import { StudyEnvironment } from "@/components/materials/StudyEnvironment";
 
 // Kick both caches at module scope: the route is dynamic-imported behind a
@@ -812,8 +813,24 @@ function FireLight({ on }: { on: boolean }) {
       distance={5.4}
       decay={1.8}
       color="#ff8b3a"
+      userData={{ bakeLayer: "stove" }}
     />
   );
+}
+
+/** Development only: `scripts/bake-room-light.js` calls this to write light.bin. */
+function BakeHook() {
+  const get = useThree((s) => s.get);
+  useEffect(() => {
+    const w = window as unknown as { __bakeRoomLight?: () => Promise<string>; __r3f?: unknown };
+    w.__r3f = get; // TEMP-CAPTURE
+    w.__bakeRoomLight = async () => {
+      const { bakeAll } = await import("./light/bake");
+      const { gl, scene } = get();
+      return bakeAll(gl, scene);
+    };
+  }, [get]);
+  return null;
 }
 
 function Lighting({
@@ -870,8 +887,8 @@ function Lighting({
       {/* With the lamps off these come up rather than staying put, or a visitor
           who switched the light off across the room cannot see the lamp well
           enough to switch it back on. */}
-      <ambientLight intensity={anyOn ? 0.3 : 0.2} color="#f3ebe0" />
-      <hemisphereLight args={["#e6e8e4", "#a39b90", anyOn ? 0.75 : 0.3]} />
+      <ambientLight intensity={anyOn ? 0.1 : 0.16} color="#f3ebe0" />
+      <hemisphereLight args={["#e6e8e4", "#a39b90", anyOn ? 0.26 : 0.24]} />
 
       {/* The lantern. Main light and the only shadow caster, sitting inside
           the shade at the height the shade actually is. A point light this low
@@ -887,17 +904,7 @@ function Lighting({
         shadow-mapSize={[1024, 1024]}
         shadow-bias={-0.0015}
         shadow-normalBias={0.03}
-      />
-      {/* The bounce the lantern throws up the wall and across the ceiling.
-          This is the single detail that makes a warm lamp look like it is in
-          the room rather than pasted over it: without a lit patch above it the
-          ceiling stays flat grey and quietly contradicts the fitting. */}
-      <pointLight
-        position={[LANTERN.x - 0.5, ROOM.h - 0.5, LANTERN.z]}
-        intensity={lights.lantern ? 0.8 : 0}
-        distance={4.4}
-        decay={1.9}
-        color="#ffe3c2"
+        userData={{ bakeLayer: "lantern" }}
       />
       <FireLight on={lights.stove} />
       {/* the mushroom lamp on the desk, the second pool of warm */}
@@ -907,69 +914,21 @@ function Lighting({
         distance={3.6}
         decay={1.9}
         color="#ffdfb8"
+        userData={{ bakeLayer: "desk" }}
       />
-      {/* Low warm fills for the three rooms no fitting stands in: the entré,
-          the bedroom and the bathroom. Weak enough to read as spill from a
-          ceiling fitting rather than as lamps the visitor can never find, and
-          without them those rooms are caves the moment you walk into them. */}
-      <pointLight
-        position={at(5.2, 1.95, 5.4)}
-        intensity={anyOn ? 1.8 : 0}
-        distance={5.6}
-        decay={1.8}
-        color="#ffdfb8"
-      />
-      <pointLight
-        position={at(5.15, 2.05, 1.15)}
-        intensity={anyOn ? 1.3 : 0}
-        distance={4.6}
-        decay={1.9}
-        color="#ffdfb8"
-      />
-      <pointLight
-        position={at(5.15, 2.05, 3.7)}
-        intensity={anyOn ? 1.6 : 0}
-        distance={3.8}
-        decay={1.9}
-        color="#ffecd6"
-      />
-      {/* The strip under the wall units, which is the fitting the worktop is
-          actually lit by and the one part of the living room the lantern at the
-          north end and the desk lamp at the south both fail to reach. */}
-      <pointLight
-        position={at(3.62, 1.4, 4.03)}
-        intensity={anyOn ? 1.3 : 0}
-        distance={2.7}
-        decay={1.6}
-        color="#ffdfb8"
-      />
-      {/* The three north windows, as light rather than as scenery. Dusk over
-          the treeline is a real source and the only one in the flat that is
-          not a lamp, so it is cool, weak, and sits just inside the glass where
-          a window's light actually falls off from. It stays on with the lamps
-          off: the room should never go darker than the sky outside it. */}
-      {([
-        [1.075, 1.3],
-        [2.45, 1.3],
-        [5.1, 1.6],
-      ] as const).map(([x, intensity]) => (
-        <pointLight
-          key={x}
-          position={at(x, 1.68, 0.78)}
-          intensity={intensity}
-          distance={4.8}
-          decay={1.6}
-          color="#8fb4c9"
-        />
-      ))}
-
-      {/* monitor spill */}
-      <pointLight
-        position={[DESK_X, 1.25, DESK_Z - 0.35]}
-        intensity={1.6 * lit}
-        distance={2.8}
-        decay={2}
-        color="#bcd8ef"
+      {/* Everything without a lamp of its own to stand in, and every bounce:
+          the windows, the monitor, the three rooms with a ceiling fitting. A
+          light added to `SOURCES` costs nothing per frame, one added here is
+          paid for by every pixel. */}
+      <BakedLight
+        weights={{
+          window: 1,
+          spill: anyOn ? 1 : 0,
+          lantern: lights.lantern ? 1 : 0,
+          desk: lights.desk ? 1 : 0,
+          stove: lights.stove ? 1 : 0,
+          screen: lit,
+        }}
       />
     </>
   );
@@ -1183,7 +1142,6 @@ function Scene({
     <>
       <color attach="background" args={["#241a12"]} />
       <fog attach="fog" args={["#241a13", 16, 42]} />
-      <Lighting poweredCount={poweredCount} lights={lights} />
       <SayProvider value={onCaption}>
       <InteractionProvider
         enabled={interacting && !paused}
@@ -1195,6 +1153,7 @@ function Scene({
             Without it metal and plastic have nothing to reflect and every
             surface reads as flat paint. */}
         <StudyEnvironment scale={12} />
+        <Lighting poweredCount={poweredCount} lights={lights} />
         <Room
           onCaption={onCaption}
           shelf={shelf}
@@ -1858,6 +1817,7 @@ export default function PlaceScene({
             dragging={sleep.dragging}
           />
           <WorldMatrices />
+          {process.env.NODE_ENV !== "production" && <BakeHook />}
           <ContextGuard onLost={onContextLost} />
           </RoomLangContext>
         </Canvas>

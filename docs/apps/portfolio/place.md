@@ -429,6 +429,23 @@ A fitting must not shadow the room from a light that it encloses. Frame members 
 light source do not cast shadows. The members side-on to it do, like the lantern's corner posts
 that stripe the floor pool.
 
+The bounced light is computed ahead of time. `light/light.bin` holds irradiance probes for the
+whole flat: what each lamp, the windows and the monitor give after they reflect off the walls,
+the floor and the furniture. `BakedLight` adds the layers up by which lamps are on, and three.js
+reads the sum per pixel. Only four lamps are live: the lantern (the one with a shadow), the stove,
+the desk lamp and the cabinet lamp. They are live because they make a sharp pool close by, which
+the probes are too coarse to hold. Every other source is an entry in `SOURCES` in
+`light/grids.ts` and costs nothing per frame.
+
+Run `make -C portfolio room-light` again after a change that moves a wall or a large piece,
+repaints a large surface, or changes a lamp. Nothing fails if you forget: the room only keeps
+the light of the old layout. It takes several minutes and needs the laptop's GPU, so CI does not
+do it. A live lamp takes part in the bake through `userData.bakeLayer`; one without it gives no
+bounced light.
+
+The living room and the hall share one probe grid, because the opening between them has no wall
+to hide a seam. The bedroom and the bathroom have their own, so light does not pass their walls.
+
 ### Body, mirrors and household stuff
 
 The visitor has a body (`Body.tsx`), driven only from the camera. Position, facing and speed
