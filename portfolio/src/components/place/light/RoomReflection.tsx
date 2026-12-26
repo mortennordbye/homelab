@@ -45,12 +45,16 @@ export function RoomReflection({ lamps }: { lamps: string }) {
     const autoClear = gl.autoClear;
     gl.autoClear = true;
     camera.update(gl, scene);
-    const next = pmrem.fromCubemap(camera.renderTarget.texture);
+    // Into the same target: a new texture makes every lit material look up its program again.
+    const next = pmrem.fromCubemap(
+      camera.renderTarget.texture,
+      // Typed as a cube target, which it neither makes nor needs.
+      map.current as THREE.WebGLCubeRenderTarget | null,
+    );
     gl.autoClear = autoClear;
     scene.environment = next.texture;
     scene.environmentIntensity = STRENGTH;
     taken.current = rig.brightness();
-    map.current?.dispose();
     map.current = next;
   }, 0.55);
 

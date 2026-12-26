@@ -1,0 +1,83 @@
+diff --git a/node_modules/n8ao/dist/N8AO.js b/node_modules/n8ao/dist/N8AO.js
+index e87d8ce..88aead3 100644
+--- a/node_modules/n8ao/dist/N8AO.js
++++ b/node_modules/n8ao/dist/N8AO.js
+@@ -2285,14 +2285,19 @@ class $87431ee93b037844$export$2489f9981ab0fa82 extends (0, $5Whe3$Pass1) {
+             }
+         }
+     }
++    // Patched: one walk of the scene instead of four, and no second render when nothing needs it.
+     renderTransparency(renderer) {
+         const oldBackground = this.scene.background;
+         const oldClearColor = renderer.getClearColor(new $5Whe3$Color());
+         const oldClearAlpha = renderer.getClearAlpha();
+-        const oldVisibility = new Map();
+         const oldAutoClearDepth = renderer.autoClearDepth;
++        const shown = [], behind = [], solid = [];
+         this.scene.traverse((obj)=>{
+-            oldVisibility.set(obj, obj.visible);
++            const m = obj.material;
++            if (!m || !obj.visible) return;
++            shown.push(obj);
++            if (m.transparent && !m.depthWrite && !obj.userData.treatAsOpaque || obj.userData.cannotReceiveAO) behind.push(obj);
++            if (m.transparent && m.depthWrite && !obj.userData.treatAsOpaque) solid.push(obj);
+         });
+         // Override the state
+         this.scene.background = null;
+@@ -2300,26 +2305,24 @@ class $87431ee93b037844$export$2489f9981ab0fa82 extends (0, $5Whe3$Pass1) {
+         renderer.setClearColor(new $5Whe3$Color(0, 0, 0), 0);
+         this.depthCopyPass.material.uniforms.depthTexture.value = this.depthTexture;
+         this.depthCopyPass.material.uniforms.reverseDepthBuffer.value = this.configuration.depthBufferType === (0, $05f6997e4b65da14$export$ed4ee5d1e55474a5).Reverse;
++        for (const obj of shown) obj.visible = false;
++        const draw = (target, list)=>{
++            if (!list.length && target.isBlank) return;
++            target.isBlank = !list.length;
++            renderer.setRenderTarget(target);
++            renderer.clear(true, true, true);
++            if (!list.length) return;
++            this.depthCopyPass.render(renderer);
++            for (const obj of list) obj.visible = true;
++            renderer.render(this.scene, this.camera);
++            for (const obj of list) obj.visible = false;
++        };
+         // Render out transparent objects WITHOUT depth write
+-        renderer.setRenderTarget(this.transparencyRenderTargetDWFalse);
+-        this.scene.traverse((obj)=>{
+-            if (obj.material) obj.visible = oldVisibility.get(obj) && (obj.material.transparent && !obj.material.depthWrite && !obj.userData.treatAsOpaque || !!obj.userData.cannotReceiveAO);
+-        });
+-        renderer.clear(true, true, true);
+-        this.depthCopyPass.render(renderer);
+-        renderer.render(this.scene, this.camera);
++        draw(this.transparencyRenderTargetDWFalse, behind);
+         // Render out transparent objects WITH depth write
+-        renderer.setRenderTarget(this.transparencyRenderTargetDWTrue);
+-        this.scene.traverse((obj)=>{
+-            if (obj.material) obj.visible = oldVisibility.get(obj) && obj.material.transparent && obj.material.depthWrite && !obj.userData.treatAsOpaque;
+-        });
+-        renderer.clear(true, true, true);
+-        this.depthCopyPass.render(renderer);
+-        renderer.render(this.scene, this.camera);
++        draw(this.transparencyRenderTargetDWTrue, solid);
+         // Restore
+-        this.scene.traverse((obj)=>{
+-            obj.visible = oldVisibility.get(obj);
+-        });
++        for (const obj of shown) obj.visible = true;
+         renderer.setClearColor(oldClearColor, oldClearAlpha);
+         this.scene.background = oldBackground;
+         renderer.autoClearDepth = oldAutoClearDepth;
+@@ -2650,12 +2653,9 @@ class $87431ee93b037844$export$2489f9981ab0fa82 extends (0, $5Whe3$Pass1) {
+                 this.effectCompositerQuad.material.uniforms["fogDensity"].value = this.scene.fog.density;
+             } else console.error(`Unsupported fog type ${this.scene.fog.constructor.name} in SSAOPass.`);
+         }
+-        renderer.setRenderTarget(/* this.renderToScreen ? null :
+-                 outputBuffer*/ this.outputTargetInternal);
+-        this.effectCompositerQuad.render(renderer);
++        // Patched: straight to the output, saving a copy.
+         renderer.setRenderTarget(this.renderToScreen ? null : outputBuffer);
+-        this.copyQuad.material.uniforms["tDiffuse"].value = this.outputTargetInternal.texture;
+-        this.copyQuad.render(renderer);
++        this.effectCompositerQuad.render(renderer);
+         if (this.debugMode) {
+             gl.endQuery(ext.TIME_ELAPSED_EXT);
+             $87431ee93b037844$var$checkTimerQuery(timerQuery, gl, this);

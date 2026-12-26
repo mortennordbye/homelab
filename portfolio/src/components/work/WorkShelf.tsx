@@ -83,7 +83,10 @@ const text: Dict<{ homelab: string; client: string; opening: string; open: strin
   },
 };
 
-export function WorkShelf({ items, lang }: { items: WorkMeta[]; lang: Lang }) {
+/** What the shelf shows of a case study. It goes to the browser, so not its body. */
+export type ShelfItem = Pick<WorkMeta, "slug" | "title" | "kind" | "client" | "period" | "summary" | "stack" | "arch">;
+
+export function WorkShelf({ items, lang }: { items: ShelfItem[]; lang: Lang }) {
   const t = text[lang];
   const router = useRouter();
   const hostRef = useRef<HTMLDivElement>(null);

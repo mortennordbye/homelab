@@ -92,10 +92,11 @@ const plane = new THREE.Plane();
 const clip = new THREE.Vector4();
 const q = new THREE.Vector4();
 const reflection = new THREE.Matrix4();
+const screen = new THREE.Vector2();
 
 /** The rectangle of the picture the pane covers, in target pixels with one to
  *  spare for filtering, or null when it covers none. */
-function paneRect(m: THREE.Mesh, eye: THREE.PerspectiveCamera, size: number) {
+function paneRect(m: THREE.Mesh, eye: THREE.PerspectiveCamera, across: number, up: number) {
   const { min, max } = m.geometry.boundingBox!;
   let [x0, y0, x1, y1] = [1, 1, -1, -1];
   for (const x of [min.x, max.x]) {
@@ -103,18 +104,18 @@ function paneRect(m: THREE.Mesh, eye: THREE.PerspectiveCamera, size: number) {
       clip.set(x, y, 0, 1).applyMatrix4(m.matrixWorld);
       clip.applyMatrix4(eye.matrixWorldInverse).applyMatrix4(eye.projectionMatrix);
       // A corner beside or behind the eye has no place in the picture: take all of it.
-      if (clip.w < 0.01) return [0, 0, size, size] as const;
+      if (clip.w < 0.01) return [0, 0, across, up] as const;
       x0 = Math.min(x0, clip.x / clip.w);
       x1 = Math.max(x1, clip.x / clip.w);
       y0 = Math.min(y0, clip.y / clip.w);
       y1 = Math.max(y1, clip.y / clip.w);
     }
   }
-  const px = (v: number) => (v * 0.5 + 0.5) * size;
-  const left = Math.max(0, Math.floor(px(x0)) - 1);
-  const low = Math.max(0, Math.floor(px(y0)) - 1);
-  const right = Math.min(size, Math.ceil(px(x1)) + 1);
-  const top = Math.min(size, Math.ceil(px(y1)) + 1);
+  const px = (v: number, size: number) => (v * 0.5 + 0.5) * size;
+  const left = Math.max(0, Math.floor(px(x0, across)) - 1);
+  const low = Math.max(0, Math.floor(px(y0, up)) - 1);
+  const right = Math.min(across, Math.ceil(px(x1, across)) + 1);
+  const top = Math.min(up, Math.ceil(px(y1, up)) + 1);
   return right > left && top > low ? ([left, low, right, top] as const) : null;
 }
 
@@ -134,7 +135,7 @@ function renderMirror(
 ) {
   const material = m.material as MirrorMaterial;
   material.picture.value = target.texture;
-  const size = target.width;
+  const { width: across, height: up } = target;
   if (!m.geometry.boundingBox) m.geometry.computeBoundingBox();
 
   normal.set(0, 0, 1).transformDirection(m.matrixWorld);
@@ -162,7 +163,7 @@ function renderMirror(
     .multiply(eye.matrixWorldInverse)
     .multiply(m.matrixWorld);
 
-  const rect = paneRect(m, eye, size);
+  const rect = paneRect(m, eye, across, up);
   if (!rect) return;
   const [left, low, right, top] = rect;
   const w = right - left;
@@ -170,7 +171,7 @@ function renderMirror(
   target.viewport.set(left, low, w, h);
   target.scissor.set(left, low, w, h);
   const p = eye.projectionMatrix.premultiply(
-    crop.set(size / w, 0, 0, (size - left - right) / w, 0, size / h, 0, (size - low - top) / h, 0, 0, 1, 0, 0, 0, 0, 1),
+    crop.set(across / w, 0, 0, (across - left - right) / w, 0, up / h, 0, (up - low - top) / h, 0, 0, 1, 0, 0, 0, 0, 1),
   ).elements;
 
   /* The near plane moved onto the glass, or the wall behind it fills the
@@ -212,7 +213,8 @@ export function LiveMirror({
   /** A plane facing local +z. */
   geometry: THREE.BufferGeometry;
   position?: [number, number, number];
-  /** Pixels across the whole view, of which the pane takes its share. */
+  /** The most pixels each way for the whole view, of which the pane takes its
+   *  share. Never more than the screen has. */
   resolution?: number;
   /** The stand-in's material, when dim glass is wrong for the frame it sits in. */
   fallback?: React.ReactNode;
@@ -229,7 +231,7 @@ export function LiveMirror({
     return c;
   }, []);
   const target = useMemo(() => {
-    const t = new THREE.WebGLRenderTarget(resolution, resolution, { type: THREE.HalfFloatType, samples: 4 });
+    const t = new THREE.WebGLRenderTarget(resolution, resolution, { type: THREE.HalfFloatType, samples: 4, resolveDepthBuffer: false });
     t.scissorTest = true;
     return t;
   }, [resolution]);
@@ -237,6 +239,10 @@ export function LiveMirror({
 
   useFrame(({ gl, scene, camera }) => {
     if (!live || !pane.current) return;
+    gl.getDrawingBufferSize(screen);
+    const across = Math.min(resolution, screen.x);
+    const up = Math.min(resolution, screen.y);
+    if (target.width !== across || target.height !== up) target.setSize(across, up);
     renderMirror(gl, scene, camera, pane.current, eye, target);
   });
 

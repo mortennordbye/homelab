@@ -38,7 +38,10 @@ export function CctvView({ active }: { active: boolean }) {
     const toneMapping = gl.toneMapping;
     gl.toneMapping = THREE.ACESFilmicToneMapping;
     gl.setRenderTarget(null);
+    const autoClear = gl.autoClear;
+    gl.autoClear = true;
     gl.render(scene, camera);
+    gl.autoClear = autoClear;
     gl.toneMapping = toneMapping;
   }, 2);
   return null;

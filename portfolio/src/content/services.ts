@@ -1,6 +1,7 @@
-import { serviceSchema, type Service } from "./schemas";
+import type { Service } from "./schemas";
 
-const raw: Service[] = [
+// Typed, not parsed: a schema here puts all of zod in the client bundle.
+export const services: Service[] = [
   {
     slug: "azure-engineering-and-architecture",
     title: "Azure Engineering & Architecture",
@@ -65,5 +66,3 @@ const raw: Service[] = [
     ],
   },
 ];
-
-export const services: Service[] = raw.map((s) => serviceSchema.parse(s));

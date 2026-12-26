@@ -209,6 +209,7 @@ function Globe({
      taking pointer events: the whole backdrop is `pointer-events-none` and
      must stay that way, or the empty grid column over it would swallow
      selection and clicks meant for the copy. */
+  const gl = useThree((t) => t.gl);
   const hitRef = useRef({ cx: 0, cy: 0, r: 0 });
   const dragRef = useRef({ active: false, lastX: 0, lastT: 0, vel: SPIN_SPEED, hover: false });
 
@@ -266,8 +267,10 @@ function Globe({
     const inside = (e: PointerEvent) => {
       const { cx, cy, r } = hitRef.current;
       if (r <= 0) return false;
-      const dx = e.clientX - cx;
-      const dy = e.clientY - cy;
+      // The circle is in the canvas, which scrolls with the page.
+      const box = gl.domElement.getBoundingClientRect();
+      const dx = e.clientX - box.left - cx;
+      const dy = e.clientY - box.top - cy;
       return dx * dx + dy * dy <= r * r;
     };
     const setHover = (on: boolean) => {
@@ -332,7 +335,7 @@ function Globe({
       document.body.style.cursor = "";
       document.body.style.userSelect = "";
     };
-  }, []);
+  }, [gl]);
 
   const osloQuat = useMemo(
     () => new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), OSLO_DIR),
@@ -409,10 +412,13 @@ function Globe({
 export default function InlineGlobeScene({
   overlayRef,
   keyRef,
+  running,
   onReady,
 }: {
   overlayRef: React.RefObject<HTMLDivElement | null>;
   keyRef: React.MutableRefObject<number>;
+  /** False while the hero is scrolled out of view. */
+  running: boolean;
   onReady?: () => void;
 }) {
   return (
@@ -420,6 +426,7 @@ export default function InlineGlobeScene({
       shadows
       camera={{ position: [0.1, 0.3, CAM_Z], fov: FOV }}
       dpr={[1, 1.5]}
+      frameloop={running ? "always" : "never"}
       gl={{ antialias: true, powerPreference: "high-performance" }}
       onCreated={({ gl }) => {
         gl.toneMapping = THREE.ACESFilmicToneMapping;

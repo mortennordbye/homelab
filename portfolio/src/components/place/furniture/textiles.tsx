@@ -3,7 +3,7 @@
 import { RoundedBox } from "@/components/scene/RoundedBox";
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
-import { cloth } from "@/components/materials/cloth";
+import { cloth, clothNormal } from "@/components/materials/cloth";
 import { useEase } from "../openable";
 import { Interactive } from "../interaction";
 import type { Dict } from "@/lib/i18n";
@@ -139,7 +139,7 @@ export function JuteRug({
       </mesh>
       <mesh position={[0, 0.0082, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
         <planeGeometry args={[width - BORDER * 2, depth - BORDER * 2]} />
-        <meshStandardMaterial map={field} normalMap={cloth("jute", [width, depth]).normalMap} roughness={0.97} metalness={0} />
+        <meshStandardMaterial map={field} normalMap={clothNormal("jute", [width, depth])} roughness={0.97} metalness={0} />
       </mesh>
       {/* the binding, four strips standing proud of the field the way a
           whipped edge does */}

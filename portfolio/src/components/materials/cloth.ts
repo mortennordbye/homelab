@@ -19,15 +19,21 @@ const seeded = (seed: number) => {
   return () => (s = (s * 16807) % 2147483647) / 2147483647;
 };
 
-/** Low-frequency waves with whole periods, so the sum tiles. Range -1 to 1. */
-function waves(rnd: () => number, count: number, lo: number, hi: number) {
+/** Low-frequency waves with whole periods over `n` pixels, so the sum tiles.
+ *  Range -1 to 1. Whole periods also mean `n` sines are all there are. */
+function waves(n: number, rnd: () => number, count: number, lo: number, hi: number) {
   const list = Array.from({ length: count }, () => {
     const a = rnd() * TAU;
     const f = lo + rnd() * (hi - lo);
-    return [Math.round(Math.cos(a) * f), Math.round(Math.sin(a) * f), rnd() * TAU];
+    const [fx, fy, p] = [Math.round(Math.cos(a) * f), Math.round(Math.sin(a) * f), rnd() * TAU];
+    return { fx, fy, sine: Float64Array.from({ length: n }, (_, i) => Math.sin((TAU * i) / n + p)) };
   });
-  return (u: number, v: number) =>
-    list.reduce((sum, [fx, fy, p]) => sum + Math.sin(TAU * (fx * u + fy * v) + p), 0) / count;
+  // `n` is a power of two, so the mask wraps, negative numbers too.
+  return (x: number, y: number) => {
+    let sum = 0;
+    for (const { fx, fy, sine } of list) sum += sine[(fx * x + fy * y) & (n - 1)];
+    return sum / count;
+  };
 }
 
 /** Plain weave, 4 px a thread. Uneven threads keep it from reading as a grid. */
@@ -35,7 +41,7 @@ function linenHeight(n: number, rnd: () => number) {
   const threads = n / 4;
   const warp = Array.from({ length: threads }, () => 0.55 + rnd() * 0.45);
   const weft = Array.from({ length: threads }, () => 0.55 + rnd() * 0.45);
-  const crease = waves(rnd, 9, 1, 6);
+  const crease = waves(n, rnd, 9, 1, 6);
   const h = new Float32Array(n * n);
   for (let y = 0; y < n; y++) {
     for (let x = 0; x < n; x++) {
@@ -45,7 +51,7 @@ function linenHeight(n: number, rnd: () => number) {
       const along = Math.sin(Math.PI * (((y & 3) + 0.5) / 4));
       const over = (i + j) % 2 === 0;
       const thread = over ? across * (0.6 + 0.4 * along) * warp[i] : along * (0.6 + 0.4 * across) * weft[j];
-      h[y * n + x] = thread + crease(x / n, y / n) * 5;
+      h[y * n + x] = thread + crease(x, y) * 5;
     }
   }
   return h;
@@ -55,13 +61,13 @@ function linenHeight(n: number, rnd: () => number) {
 function cordHeight(n: number, rnd: () => number) {
   const wales = 32;
   const tall = Array.from({ length: wales }, () => 0.8 + rnd() * 0.2);
-  const nap = waves(rnd, 10, 4, 24);
+  const nap = waves(n, rnd, 10, 4, 24);
   const h = new Float32Array(n * n);
   for (let y = 0; y < n; y++) {
     for (let x = 0; x < n; x++) {
       const w = (x / n) * wales;
       const ridge = Math.sqrt(Math.sin(Math.PI * (w % 1)));
-      h[y * n + x] = ridge * tall[Math.floor(w)] * 5 + rnd() * 0.5 + nap(x / n, y / n) * 0.8;
+      h[y * n + x] = ridge * tall[Math.floor(w)] * 5 + rnd() * 0.5 + nap(x, y) * 0.8;
     }
   }
   return h;
@@ -117,7 +123,7 @@ function drawNormal(kind: ClothKind) {
     // Canvas y runs down and v runs up, hence the opposite sign on y.
     const dx = (h[y * n + ((x + n - 1) % n)] - h[y * n + ((x + 1) % n)]) * 0.5 * depth;
     const dy = (h[((y + 1) % n) * n + x] - h[((y + n - 1) % n) * n + x]) * 0.5 * depth;
-    const k = 127.5 / Math.hypot(dx, dy, 1);
+    const k = 127.5 / Math.sqrt(dx * dx + dy * dy + 1);
     out[i * 4] = 127.5 + dx * k;
     out[i * 4 + 1] = 127.5 + dy * k;
     out[i * 4 + 2] = 127.5 + k;
@@ -128,13 +134,13 @@ function drawNormal(kind: ClothKind) {
 function drawColour(kind: ClothKind) {
   const n = 512;
   const rnd = seeded(29);
-  const patch = waves(rnd, 12, 1, 7);
+  const patch = waves(n, rnd, 12, 1, 7);
   const cols = Array.from({ length: n }, () => rnd());
   const rows = Array.from({ length: n }, () => rnd());
   const t = canvasTexture(n, (i, out) => {
     const x = i % n;
     const y = (i - x) / n;
-    let v = 240 + patch(x / n, y / n) * 12;
+    let v = 240 + patch(x, y) * 12;
     if (kind === "cord") v -= 55 * (1 - Math.sin(Math.PI * ((x / 16) % 1))) + rnd() * 18;
     else v -= cols[x] * 12 + rows[y] * 16 + rnd() * 12;
     out[i * 4] = out[i * 4 + 1] = out[i * 4 + 2] = v;
@@ -156,6 +162,12 @@ function tiled(key: string, repeat: [number, number], draw: () => THREE.Texture)
   return t;
 }
 
+/** Only the threads, for cloth with a colour map of its own. */
+export function clothNormal(kind: ClothKind, size: [number, number] = [1, 1]) {
+  const { span } = CLOTHS[kind];
+  return tiled(`${kind}:n`, [size[0] / span, size[1] / span], () => drawNormal(kind));
+}
+
 /**
  * Maps for cloth on geometry whose UVs span `size` metres. RoundedBox UVs are
  * already in metres, so it takes the default. Shared: never dispose or mutate.
@@ -166,7 +178,7 @@ export function cloth(kind: ClothKind, size: [number, number] = [1, 1]) {
   // Cord's valleys must sit on its wales; the others tile wider to hide repeats.
   const wide = kind === "cord" ? span : span * 1.7;
   return {
-    normalMap: tiled(`${kind}:n`, [size[0] / span, size[1] / span], () => drawNormal(kind)),
+    normalMap: clothNormal(kind, size),
     map: tiled(`${kind}:c`, [size[0] / wide, size[1] / wide], () => drawColour(kind)),
   };
 }

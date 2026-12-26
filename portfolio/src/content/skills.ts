@@ -1,7 +1,8 @@
-import { skillSchema, type Skill } from "./schemas";
+import type { Skill } from "./schemas";
 
 // Values match the old portfolio's published skill bars.
-const raw: Skill[] = [
+// Typed, not parsed: a schema here puts all of zod in the client bundle.
+export const skills: Skill[] = [
   { label: "Linux", level: 90, group: "platform" },
   { label: "Kubernetes", level: 80, group: "platform" },
   { label: "Containerization", level: 80, group: "platform" },
@@ -15,5 +16,3 @@ const raw: Skill[] = [
   { label: "Database management", level: 70, group: "ops" },
   { label: "Team leadership", level: 60, group: "soft" },
 ];
-
-export const skills: Skill[] = raw.map((s) => skillSchema.parse(s));

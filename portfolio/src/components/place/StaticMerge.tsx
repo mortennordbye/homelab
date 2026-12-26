@@ -46,8 +46,9 @@ const textureKey = (t: THREE.Texture | null) =>
     ? `${t.source.uuid}:${t.repeat.x},${t.repeat.y}:${t.offset.x},${t.offset.y}:${t.rotation}:${t.wrapS},${t.wrapT}:${t.colorSpace}`
     : "-";
 
-/** Equal for two materials only if they draw identically; null for any
- *  material this does not know how to compare, which is then left alone. */
+/** Equal for two materials only if they draw identically but for their colour,
+ *  which the merge can carry per piece; null for any material this does not know
+ *  how to compare, which is then left alone. */
 function materialKey(m: THREE.Material): string | null {
   // Exact class: drei's shader-patched subclasses must not pass as plain ones.
   if (m.constructor !== THREE.MeshStandardMaterial) return null;
@@ -55,7 +56,7 @@ function materialKey(m: THREE.Material): string | null {
   if (s.transparent || s.alphaTest > 0 || !s.depthWrite || s.polygonOffset) return null;
   if (UNSUPPORTED_MAPS.some((k) => s[k])) return null;
   return [
-    s.color.getHexString(),
+    s.vertexColors && s.color.getHexString(),
     s.emissive.getHexString(),
     s.emissiveIntensity,
     s.roughness,
@@ -120,8 +121,31 @@ function closedRoom(mesh: THREE.Mesh) {
   return CLOSED.findIndex((r) => r.containsBox(bounds));
 }
 
+const paintOf = (m: THREE.Mesh) => (m.material as THREE.MeshStandardMaterial).color;
+
+/** One material for all of `meshes`: their own when they share a colour, or a
+ *  white copy that takes the colour of each piece. A copy, because React and
+ *  other meshes still own the original. */
+function sharedMaterial(meshes: THREE.Mesh[], made: THREE.Material[]) {
+  const first = meshes[0].material as THREE.MeshStandardMaterial;
+  if (meshes.every((m) => paintOf(m).equals(first.color))) return { material: first, mixed: false };
+  const material = first.clone();
+  material.color.set("#ffffff");
+  made.push(material);
+  return { material, mixed: true };
+}
+
+/** The colour of a piece on every one of its vertices. */
+function painted(g: THREE.BufferGeometry, { r, g: green, b }: THREE.Color) {
+  const n = g.getAttribute("position").count;
+  const colours = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) colours.set([r, green, b], i * 3);
+  g.setAttribute("color", new THREE.BufferAttribute(colours, 3));
+  return g;
+}
+
 /**
- * Draws its static children as one mesh per material and room instead of one
+ * Draws its static children as one mesh per finish and room instead of one
  * mesh per piece. The flat was bound by draw-call submission, and almost none of
  * its hundreds of boards, panels and fronts ever change after mount.
  *
@@ -167,16 +191,20 @@ export function StaticMerge({ children }: { children: React.ReactNode }) {
 
     const made: THREE.Mesh[] = [];
     const hidden: THREE.Mesh[] = [];
+    const paints: THREE.Material[] = [];
     const local = new THREE.Matrix4();
     for (const meshes of buckets.values()) {
       if (meshes.length < 2) continue;
-      const parts = meshes.map((m) =>
-        m.geometry.clone().applyMatrix4(local.multiplyMatrices(toRoot, m.matrixWorld)),
-      );
+      const { material, mixed } = sharedMaterial(meshes, paints);
+      if (mixed) material.vertexColors = true;
+      const parts = meshes.map((m) => {
+        const g = m.geometry.clone().applyMatrix4(local.multiplyMatrices(toRoot, m.matrixWorld));
+        return mixed ? painted(g, paintOf(m)) : g;
+      });
       const geometry = mergeGeometries(parts);
       parts.forEach((p) => p.dispose());
       if (!geometry) continue;
-      const merged = new THREE.Mesh(geometry, meshes[0].material);
+      const merged = new THREE.Mesh(geometry, material);
       merged.castShadow = meshes[0].castShadow;
       merged.receiveShadow = meshes[0].receiveShadow;
       group.add(merged);
@@ -190,11 +218,12 @@ export function StaticMerge({ children }: { children: React.ReactNode }) {
     for (const parts of leafBuckets.values()) {
       if (parts.length < 2) continue;
       const geometries = [...new Set(parts.map((p) => p.mesh.geometry))];
+      const { material, mixed } = sharedMaterial(parts.map((p) => p.mesh), paints);
       const batch = new THREE.BatchedMesh(
         parts.length,
         geometries.reduce((n, g) => n + g.getAttribute("position").count, 0),
         geometries.reduce((n, g) => n + (g.getIndex()?.count ?? 0), 0),
-        parts[0].mesh.material as THREE.Material,
+        material,
       );
       const ids = new Map(geometries.map((g) => [g, batch.addGeometry(g)]));
       const instances = parts.map(({ mesh, leaf }) => ({
@@ -203,6 +232,7 @@ export function StaticMerge({ children }: { children: React.ReactNode }) {
         inLeaf: leaf.matrixWorld.clone().invert().multiply(mesh.matrixWorld),
         at: new THREE.Matrix4().makeScale(0, 0, 0),
       }));
+      if (mixed) instances.forEach(({ id }, i) => batch.setColorAt(id, paintOf(parts[i].mesh)));
       /* In onBeforeRender, not useFrame: only there is every matrixWorld
          current, and onBeforeShadow calls it before each shadow pass. It runs
          after the renderer culls the batch as a whole, so that cull stays off
@@ -235,6 +265,7 @@ export function StaticMerge({ children }: { children: React.ReactNode }) {
         if (m instanceof THREE.BatchedMesh) m.dispose();
         else m.geometry.dispose();
       }
+      for (const m of paints) m.dispose();
       for (const m of hidden) m.visible = true;
     };
   }, []);

@@ -43,7 +43,7 @@ const WOODS = {
 } satisfies Record<string, WoodSpec>;
 
 const drawn = new Map<string, Drawn>();
-const sheets = new Map<string, Sheet>();
+const sheets = new Map<string, Record<keyof Sheet, THREE.CanvasTexture>>();
 
 type Sheet = { colour: HTMLCanvasElement; normal: HTMLCanvasElement; rough: HTMLCanvasElement };
 
@@ -70,7 +70,7 @@ function relief(height: HTMLCanvasElement, rough: [low: number, high: number]) {
       const i = y * w + x;
       const dx = src[(y * w + ((x + w - 1) % w)) * 4] - src[(y * w + ((x + 1) % w)) * 4];
       const dy = src[(down + x) * 4] - src[(up + x) * 4];
-      const l = 127 / Math.hypot(dx, dy, 64);
+      const l = 127 / Math.sqrt(dx * dx + dy * dy + 4096);
       const o = i * 4;
       n.data[o] = 128 + dx * l;
       n.data[o + 1] = 128 + dy * l;
@@ -86,13 +86,19 @@ function relief(height: HTMLCanvasElement, rough: [low: number, high: number]) {
   return { normal, rough: roughC };
 }
 
-function texture(c: HTMLCanvasElement, colour: boolean, repeat: [number, number] = [1, 1], turned = false) {
+function texture(c: HTMLCanvasElement, colour: boolean) {
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = colour ? THREE.SRGBColorSpace : THREE.NoColorSpace;
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.anisotropy = 16;
+  return t;
+}
+
+/** A clone shares the canvas, so one upload serves every repeat. */
+function laid(base: THREE.CanvasTexture, repeat: [number, number], turned: boolean) {
+  const t = base.clone();
   t.repeat.set(...repeat);
   if (turned) t.rotation = Math.PI / 2;
-  t.anisotropy = 16;
   return t;
 }
 
@@ -193,13 +199,17 @@ export function lightWood(
   const key = `${kind}:${repeat}:${turned}`;
   let hit = drawn.get(key);
   if (!hit) {
-    const art = sheets.get(kind) ?? drawWood(kind);
-    sheets.set(kind, art);
+    let art = sheets.get(kind);
+    if (!art) {
+      const s = drawWood(kind);
+      art = { colour: texture(s.colour, true), normal: texture(s.normal, false), rough: texture(s.rough, false) };
+      sheets.set(kind, art);
+    }
     const r = WOODS[kind].relief;
     hit = {
-      map: texture(art.colour, true, repeat, turned),
-      normalMap: texture(art.normal, false, repeat, turned),
-      roughnessMap: texture(art.rough, false, repeat, turned),
+      map: laid(art.colour, repeat, turned),
+      normalMap: laid(art.normal, repeat, turned),
+      roughnessMap: laid(art.rough, repeat, turned),
       normalScale: new THREE.Vector2(r, r),
       roughness,
     };

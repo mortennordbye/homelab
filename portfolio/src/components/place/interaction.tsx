@@ -9,6 +9,7 @@ import {
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
 } from "react";
 import * as THREE from "three";
 import { FLAT, sightBoxes } from "./flat";
@@ -113,7 +114,24 @@ type Registry = {
 };
 
 const RegistryCtx = createContext<Registry | null>(null);
-const HoverCtx = createContext<THREE.Object3D | null>(null);
+
+/** What the crosshair is on. A store and not a value in the context, so that a
+ *  look renders the target it left and the one it found, not every one. */
+class Hover {
+  private object: THREE.Object3D | null = null;
+  private readonly listeners = new Set<() => void>();
+  get = () => this.object;
+  set = (o: THREE.Object3D | null) => {
+    if (o === this.object) return;
+    this.object = o;
+    this.listeners.forEach((l) => l());
+  };
+  subscribe = (l: () => void) => {
+    this.listeners.add(l);
+    return () => void this.listeners.delete(l);
+  };
+}
+const HoverCtx = createContext(new Hover());
 
 export type Prompt = { label: string; verb: string; detail?: string } | null;
 
@@ -175,7 +193,7 @@ export function InteractionProvider({
   children: React.ReactNode;
 }) {
   const targets = useRef(new Map<THREE.Object3D, React.RefObject<Target>>());
-  const [hoveredObject, setHoveredObject] = useState<THREE.Object3D | null>(null);
+  const [hover] = useState(() => new Hover());
   const hoveredRef = useRef<THREE.Object3D | null>(null);
   /** Last prompt actually emitted. A switch that flips from "on" to "off" is
    *  the same object with a different label, so tracking the object alone
@@ -203,16 +221,16 @@ export function InteractionProvider({
     targets.current.delete(obj);
     if (hoveredRef.current === obj) {
       hoveredRef.current = null;
-      setHoveredObject(null);
+      hover.set(null);
     }
-  }, []);
+  }, [hover]);
 
   useFrame(() => {
     if (!enabled) {
       if (hoveredRef.current || lastPrompt.current !== null) {
         hoveredRef.current = null;
         lastPrompt.current = null;
-        setHoveredObject(null);
+        hover.set(null);
         onPrompt(null);
       }
       return;
@@ -239,7 +257,7 @@ export function InteractionProvider({
     const next = best?.root ?? null;
     if (next !== hoveredRef.current) {
       hoveredRef.current = next;
-      setHoveredObject(next);
+      hover.set(next);
     }
 
     const t = next ? targets.current.get(next)?.current : null;
@@ -317,7 +335,7 @@ export function InteractionProvider({
 
   return (
     <RegistryCtx.Provider value={registry}>
-      <HoverCtx.Provider value={hoveredObject}>{children}</HoverCtx.Provider>
+      <HoverCtx.Provider value={hover}>{children}</HoverCtx.Provider>
     </RegistryCtx.Provider>
   );
 }
@@ -346,7 +364,7 @@ export function Interactive({
   // hover can be compared during render without reading `.current` mid-render.
   const [group, setGroup] = useState<THREE.Group | null>(null);
   const registry = useContext(RegistryCtx);
-  const hoveredObject = useContext(HoverCtx);
+  const hover = useContext(HoverCtx);
   const lang = useRoomLang();
   const verb = verbProp ?? DEFAULT_VERB[lang];
 
@@ -365,7 +383,7 @@ export function Interactive({
     return () => registry.unregister(group);
   }, [registry, group]);
 
-  const hovered = hoveredObject !== null && hoveredObject === group;
+  const hovered = useSyncExternalStore(hover.subscribe, () => group !== null && hover.get() === group);
 
   return (
     <group ref={setGroup} userData={NO_MERGE}>

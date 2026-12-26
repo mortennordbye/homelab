@@ -1,5 +1,6 @@
 "use client";
 
+import { memo } from "react";
 import { RoundedBox } from "@/components/scene/RoundedBox";
 import * as THREE from "three";
 import { ShelvedBooks } from "./Bookshelf";
@@ -980,7 +981,7 @@ function FrontDoor({
 }
 
 
-export function Room({
+export const Room = memo(function Room({
   onCaption,
   shelf,
   career,
@@ -1011,7 +1012,7 @@ export function Room({
   onOpenPrinter: () => void;
   printerOpen: boolean;
   onClosePrinter: () => void;
-  lights: Lights;
+  lights: Pick<Lights, LightKey>;
   onToggleLight: (k: LightKey) => void;
   seated: SeatId | null;
   onSit: (seat: SeatId) => void;
@@ -1609,4 +1610,4 @@ export function Room({
       </group>
     </StaticMerge>
   );
-}
+});

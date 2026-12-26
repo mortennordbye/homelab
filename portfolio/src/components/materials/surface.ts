@@ -1,6 +1,6 @@
 "use client";
 
-import { useTexture } from "@react-three/drei";
+import { useLoader } from "@react-three/fiber";
 import { useMemo } from "react";
 import * as THREE from "three";
 
@@ -59,7 +59,8 @@ export function useSurface(
   opts: { metalnessFromArm?: boolean } = {},
 ): Surface {
   const { metalnessFromArm = false } = opts;
-  const loaded = useTexture(files(slug)) as THREE.Texture[];
+  // Not drei's useTexture: that also uploads the originals, which only the clones here are drawn from.
+  const loaded = useLoader(THREE.TextureLoader, files(slug));
 
   return useMemo(() => {
     const prep = (src: THREE.Texture, colour: boolean) => {
@@ -83,14 +84,14 @@ export function useSurface(
   }, [loaded, repeat[0], repeat[1], metalnessFromArm]); // eslint-disable-line react-hooks/exhaustive-deps
 }
 
-/** The loaded bitmaps, for callers that tile them by hand. Shares useTexture's
+/** The loaded bitmaps, for callers that tile them by hand. Shares the loader's
  *  cache with useSurface, so naming the same slug twice costs no extra fetch.
  *  Kept off `Surface` because that is spread straight onto a material. */
 export function useSurfaceImages(slug: SurfaceSlug): THREE.Texture[] {
-  return useTexture(files(slug)) as THREE.Texture[];
+  return useLoader(THREE.TextureLoader, files(slug));
 }
 
 /** Preload so a scene does not pop in surface by surface. */
 export function preloadSurfaces(slugs: SurfaceSlug[]) {
-  slugs.forEach((slug) => useTexture.preload(files(slug)));
+  slugs.forEach((slug) => useLoader.preload(THREE.TextureLoader, files(slug)));
 }

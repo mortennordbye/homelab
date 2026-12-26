@@ -23,10 +23,11 @@ import {
   Pass,
   ToneMappingMode,
   type EffectComposer as EffectComposerImpl,
+  CopyPass,
 } from "postprocessing";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { RoomLoading, type LoadStage } from "@/components/place/RoomLoading";
 import { WallCull } from "./Mirror";
 import { RoomIntro } from "./RoomIntro";
@@ -75,6 +76,7 @@ import { preloadProps } from "./props";
 import { preloadSurfaces, type SurfaceSlug } from "@/components/materials/surface";
 import { RoomReflection } from "./light/RoomReflection";
 import { SHARPNESS, Sharpness } from "./Sharpness";
+import "./light/skipUnlit";
 import { BakedLight } from "./light/BakedLight";
 import { FillLight, Lamp, LightRig } from "./light/Rig";
 import { EVENING, type LightKey, type Lights } from "./light/scenes";
@@ -116,7 +118,6 @@ function hasWebGL(): boolean {
  *  in one wall at a time. */
 const ROOM_SURFACES: SurfaceSlug[] = [
   "black_oak_veneer",
-  "wooden_panels",
   "plastered_wall_04",
 ];
 
@@ -475,13 +476,12 @@ function compilePost(gl: THREE.WebGLRenderer, composer: EffectComposerImpl): Pro
   const tri = new THREE.BufferGeometry();
   tri.setAttribute("position", new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3));
   tri.setAttribute("uv", new THREE.Float32BufferAttribute([0, 0, 2, 0, 0, 2], 2));
-  const last = composer.passes.slice(-1);
   const target = new THREE.WebGLRenderTarget(1, 1);
   const prev = gl.getRenderTarget();
   gl.setRenderTarget(target);
-  const buffered = compileQuads(gl, postMaterials(composer.passes.slice(0, -1)), tri);
+  const buffered = compileQuads(gl, postMaterials(composer.passes), tri);
   gl.setRenderTarget(null);
-  const screen = compileQuads(gl, postMaterials(last), tri);
+  const screen = compileQuads(gl, [(composer.passes.at(-1) as Pass).fullscreenMaterial], tri);
   gl.setRenderTarget(prev);
   return Promise.all([buffered, screen]).finally(() => {
     target.dispose();
@@ -513,6 +513,9 @@ function SceneReady({
         const c = composer.current;
         if (c && c.passes.length > 1) {
           post = c;
+          // The wrapper ends with a copy to the screen. Without it the last effect draws there itself.
+          const last = c.passes.at(-1);
+          if (last instanceof CopyPass) c.removePass(last);
           return compilePost(gl, c);
         }
         await new Promise((r) => setTimeout(r, 0));
@@ -525,9 +528,9 @@ function SceneReady({
     gl.setRenderTarget(sceneTarget);
     const sceneCompiled = gl.compileAsync(scene, camera).finally(() => sceneTarget.dispose());
     gl.setRenderTarget(prev);
-    Promise.all([sceneCompiled, postReady().catch(() => undefined)]).then(async () => {
-      /* Upload every texture here, one per task, or the first frame uploads
-         them all in one blocking call. */
+    /* Upload every texture here, a few milliseconds per task, or the first
+       frame uploads them all in one blocking call. */
+    const uploadTextures = async () => {
       const textures = new Set<THREE.Texture>();
       scene.traverse((o) => {
         const m = (o as THREE.Mesh).material;
@@ -537,11 +540,16 @@ function SceneReady({
           }
         }
       });
+      let since = performance.now();
       for (const t of textures) {
         if (!live) return;
         gl.initTexture(t);
+        if (performance.now() - since < 8) continue;
         await new Promise((r) => setTimeout(r, 0));
+        since = performance.now();
       }
+    };
+    Promise.all([sceneCompiled, postReady().catch(() => undefined), uploadTextures()]).then(async () => {
       /* One frame through the composer while the loading screen still covers
          it, so the shadow-map programs and the composer's buffers are made here
          rather than on the first frame the visitor sees. World matrices first:
@@ -920,11 +928,12 @@ function Lighting({
    and the eye reads the whole room as decals on a backdrop. AO is what makes
    objects look like they are resting on things. It costs no download, which
    is why it belongs ahead of any asset work. */
-function Post({ composer }: { composer: React.RefObject<EffectComposerImpl | null> }) {
+/** Off while the security camera is on, which draws over the whole picture. */
+function Post({ composer, enabled }: { composer: React.RefObject<EffectComposerImpl | null>; enabled: boolean }) {
   return (
     /* No multisampling: at full sharpness it cost 3ms a frame, and SMAA on the
        finished picture gives the same clean edges for a tenth of that. */
-    <EffectComposer ref={composer} multisampling={0} enableNormalPass={false}>
+    <EffectComposer ref={composer} enabled={enabled} multisampling={0} enableNormalPass={false}>
       <N8AO
         aoRadius={0.55}
         intensity={2.6}
@@ -953,7 +962,12 @@ function Post({ composer }: { composer: React.RefObject<EffectComposerImpl | nul
   );
 }
 
-function Scene({
+/** One element for good: it draws its light again whenever it renders. */
+const STUDY = <StudyEnvironment scale={12} />;
+
+/** Memoised, as the HUD beside it renders again with every look and caption. A
+ *  prop made afresh in the parent undoes that without a sign. */
+const Scene = memo(function Scene({
   data,
   source,
   phase,
@@ -1077,6 +1091,10 @@ function Scene({
 
   const lang = useRoomLang();
   const upNext = (tvChannel + 1) % TV_CHANNELS;
+  const held = holdingRemote || thrown !== null;
+  const remote = useMemo(() => ({ held, place: remotePlace, onPickUp: pickUpRemote }), [held, remotePlace, pickUpRemote]);
+  const { lantern, desk, stove } = lights;
+  const fittings = useMemo(() => ({ lantern, desk, stove }), [lantern, desk, stove]);
   const remoteDetail = text[lang].toChannel(upNext + 1, channelName(upNext, lang));
   const stopSnake = useCallback(() => setPlayingSnake(false), [setPlayingSnake]);
   /* P starts Snake while its channel is up and the remote is in hand. */
@@ -1132,7 +1150,7 @@ function Scene({
         {/* Image-based lighting, the same one the shelf and the bench use.
             Without it metal and plastic have nothing to reflect and every
             surface reads as flat paint. */}
-        <StudyEnvironment scale={12} />
+        {STUDY}
         <LightRig lights={lights} screens={poweredCount / POWER_STEPS}>
         <RoomReflection lamps={JSON.stringify(lights)} />
         <Lighting poweredCount={poweredCount} lights={lights} />
@@ -1149,13 +1167,13 @@ function Scene({
           onOpenPrinter={onOpenPrinter}
           printerOpen={printerOpen}
           onClosePrinter={onClosePrinter}
-          lights={lights}
+          lights={fittings}
           onToggleLight={onToggleLight}
           seated={seated}
           onSit={onSit}
-          remote={{ held: holdingRemote || thrown !== null, place: remotePlace, onPickUp: pickUpRemote }}
+          remote={remote}
         />
-        <Post composer={composer} />
+        <Post composer={composer} enabled={!watching} />
         <CctvView active={watching} />
         {/* Fires only once everything above has resolved, which is the honest
             "the room is ready" signal. Progress percentage alone is not: it
@@ -1277,7 +1295,7 @@ function Scene({
       )}
     </>
   );
-}
+});
 
 type Phase = "loading" | "exploring";
 
@@ -1371,6 +1389,12 @@ export default function PlaceScene({
     setThrown(null);
   }, []);
 
+  const remoteHand = useMemo(
+    () => ({ holdingRemote, remotePlace, pickUpRemote, putDownRemote, thrown, throwRemote, landRemote }),
+    [holdingRemote, remotePlace, pickUpRemote, putDownRemote, thrown, throwRemote, landRemote],
+  );
+  const tv = useMemo(() => ({ channel: tvChannel, next: nextChannel, playingSnake, setPlayingSnake }), [tvChannel, nextChannel, playingSnake]);
+
   const [showBinds, setShowBinds] = useState(true);
   /* Read during the first render rather than in an effect. It gates whether
      the Canvas mounts at all, and a Canvas that mounts for one frame before the
@@ -1423,6 +1447,9 @@ export default function PlaceScene({
     setTerminalActive(false);
     controlsRef.current?.unlock();
   }, []);
+  const openHardware = useCallback((hw: Parameters<typeof hardwareCard>[0]) => openCard(hardwareCard(hw, lang)), [openCard, lang]);
+  const openBook = useCallback((b: Parameters<typeof bookCard>[0]) => openCard(bookCard(b, lang)), [openCard, lang]);
+  const openCert = useCallback((c: Parameters<typeof certCard>[0]) => openCard(certCard(c, lang)), [openCard, lang]);
 
   /* The terminal needs the cursor released to take keystrokes, same as a card,
      but it stays in the room rather than opening an overlay. */
@@ -1791,9 +1818,9 @@ export default function PlaceScene({
             onCaption={setCaption}
             shelf={shelf}
             career={career}
-            onInspect={(hw) => openCard(hardwareCard(hw, lang))}
-            onOpenBook={(b) => openCard(bookCard(b, lang))}
-            onOpenCert={(c) => openCard(certCard(c, lang))}
+            onInspect={openHardware}
+            onOpenBook={openBook}
+            onOpenCert={openCert}
             onOpenCard={openCard}
             onExitRoom={exitRoom}
             watching={watching}
@@ -1809,8 +1836,8 @@ export default function PlaceScene({
             onTerminalEnter={enterTerminal}
             onTerminalExit={exitTerminal}
             onCrash={crash}
-            remoteHand={{ holdingRemote, remotePlace, pickUpRemote, putDownRemote, thrown, throwRemote, landRemote }}
-            tv={{ channel: tvChannel, next: nextChannel, playingSnake, setPlayingSnake }}
+            remoteHand={remoteHand}
+            tv={tv}
             paused={paused}
             lights={lights}
             onToggleLight={toggleLight}

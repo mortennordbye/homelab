@@ -68,6 +68,13 @@ export function InlineGlobe() {
   // under it: the scene draws an opaque backdrop box, so once it paints there
   // is nothing to see through it and fading the poster would change nothing.
   const [painted, setPainted] = useState(false);
+  const hostRef = useRef<HTMLDivElement>(null);
+  const [visible, setVisible] = useState(true);
+  useEffect(() => {
+    const seen = new IntersectionObserver(([e]) => setVisible(e.isIntersecting));
+    seen.observe(hostRef.current!);
+    return () => seen.disconnect();
+  }, []);
   // The OSLO label lives in this overlay — HTML rather than 3D text, so it
   // stays crisp at any size. The scene writes its transform and opacity each
   // frame from the pin's projected position.
@@ -110,7 +117,7 @@ export function InlineGlobe() {
   }, [mode, activated]);
 
   useEffect(() => {
-    if (!activated) return;
+    if (!activated || !visible) return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
     let i = 0;
@@ -129,10 +136,10 @@ export function InlineGlobe() {
       if (timer) clearTimeout(timer);
       keyRef.current = 0.55;
     };
-  }, [activated]);
+  }, [activated, visible]);
 
   return (
-    <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
+    <div ref={hostRef} aria-hidden className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
       {/* A real frame of the scene, not a drawing of it. It renders for every
           visitor with no JavaScript involved, which is what finally gives
           phones the globe: under 768px the WebGL scene never mounts, because
@@ -178,6 +185,7 @@ export function InlineGlobe() {
             <InlineGlobeScene
               overlayRef={osloOverlayRef}
               keyRef={keyRef}
+              running={visible}
               onReady={() => setPainted(true)}
             />
           </div>

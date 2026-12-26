@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Section } from "@/components/primitives/Section";
 import { Reveal } from "@/components/primitives/Reveal";
 import { WorkCardCover } from "@/components/work/WorkCardCover";
-import { WorkShelf } from "@/components/work/WorkShelf";
+import { WorkShelf, type ShelfItem } from "@/components/work/WorkShelf";
 import { ShelfStamp } from "@/components/work/ShelfStamp";
 import type { WorkMeta } from "@/lib/work";
 import { localePath, type Dict, type Lang } from "@/lib/i18n";
@@ -43,6 +43,13 @@ const text: Dict<{
     fewer: "Vis færre",
   },
 };
+
+function shelfItem({ slug, title, kind, client, period, summary, stack, arch }: WorkMeta): ShelfItem {
+  return {
+    slug, title, kind, client, period, summary, stack,
+    arch: arch && { ...arch, nodes: arch.nodes.map((n) => ({ ...n, detail: undefined })) },
+  };
+}
 
 /** The list entries of one shelf. `from` continues the numbering past the fold. */
 function entries(items: WorkMeta[], lang: Lang, from = 0) {
@@ -100,7 +107,7 @@ export function FeaturedWork({ items, lang }: { items: WorkMeta[]; lang: Lang })
       bleed={
         <>
           <div className="hidden lg:block motion-reduce:lg:hidden">
-            <WorkShelf items={items} lang={lang} />
+            <WorkShelf items={items.map(shelfItem)} lang={lang} />
           </div>
           <div className="px-6 lg:mt-10 motion-reduce:lg:mt-0">
             <div className="mx-auto max-w-[var(--container-wide)]">
