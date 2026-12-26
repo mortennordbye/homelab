@@ -161,7 +161,7 @@ function EntryCloset({
       <group position={[hangX, 0, 0]}>
         <mesh position={[0, SHELF_Y, mid]} castShadow receiveShadow>
           <boxGeometry args={[hangW, 0.032, depth * 0.84]} />
-          <meshStandardMaterial map={lightWood("oakVeneer", [1, 1], true)} roughness={0.55} metalness={0} />
+          <meshStandardMaterial {...lightWood("oakVeneer", [1, 1], true, 0.55)} metalness={0} />
         </mesh>
         <MyStuff>
           <group userData={MERGE_STATIC}>
@@ -213,7 +213,7 @@ function EntryCloset({
             reveals. No legs. */}
         <mesh position={[0, 0.153, mid]} castShadow receiveShadow>
           <boxGeometry args={[width + 0.02, 0.04, depth * 0.74]} />
-          <meshStandardMaterial map={lightWood("oakVeneer", [1, 1], true)} roughness={0.5} metalness={0} />
+          <meshStandardMaterial {...lightWood("oakVeneer", [1, 1], true, 0.5)} metalness={0} />
         </mesh>
         <MyStuff>
           <group userData={MERGE_STATIC}>
@@ -406,7 +406,7 @@ function Reeding({ width, height, count }: { width: number; height: number; coun
       {/* Half-round, opening toward +z: three sweeps theta from +z through +x,
           so the front-facing half starts a quarter turn back. */}
       <cylinderGeometry args={[step * 0.42, step * 0.42, 1, 8, 1, false, -Math.PI / 2, Math.PI]} />
-      <meshStandardMaterial map={lightWood("oakVeneer", [0.2, 1])} roughness={0.6} metalness={0} />
+      <meshStandardMaterial {...lightWood("oakVeneer", [0.2, 1], false, 0.6)} metalness={0} />
     </instancedMesh>
   );
 }
@@ -433,7 +433,7 @@ function TallCabinet({
   const T = CABINET_T;
   const DOOR_W = W / 2 - 0.015;
   const DOOR_H = H - 0.08;
-  const carcass = <meshStandardMaterial map={lightWood("oakVeneer", [1, 1])} roughness={0.6} metalness={0} />;
+  const carcass = <meshStandardMaterial {...lightWood("oakVeneer", [1, 1], false, 0.6)} metalness={0} />;
 
   return (
     <group position={position} rotation={rotation}>
@@ -445,7 +445,7 @@ function TallCabinet({
             rotation={[0.04 * sz, 0, -0.04 * sx]}
           >
             <cylinderGeometry args={[0.014, 0.019, LEG, 8]} />
-            <meshStandardMaterial map={lightWood("oakVeneer", [1, 1])} roughness={0.6} />
+            <meshStandardMaterial {...lightWood("oakVeneer", [1, 1], false, 0.6)} />
           </mesh>
         )),
       )}
@@ -462,7 +462,7 @@ function TallCabinet({
         castShadow
         receiveShadow
       >
-        <meshStandardMaterial map={lightWood("oakVeneer", [1, 1], true)} roughness={0.6} metalness={0} />
+        <meshStandardMaterial {...lightWood("oakVeneer", [1, 1], true, 0.6)} metalness={0} />
       </RoundedBox>
 
       {/* The upright between the halves, and the boards of the open half. Only
@@ -581,13 +581,13 @@ function ShoeBench({
           width={W}
           height={H - LIFT}
           depth={D}
-          material={<meshStandardMaterial map={lightWood("oakVeneer", [1, 1])} roughness={0.6} metalness={0} />}
+          material={<meshStandardMaterial {...lightWood("oakVeneer", [1, 1], false, 0.6)} metalness={0} />}
         />
       </group>
       {[-1, 1].map((s) => (
         <mesh key={s} position={[s * W * 0.165, H / 2, D / 2]}>
           <boxGeometry args={[0.018, H - 0.03, D - 0.02]} />
-          <meshStandardMaterial map={lightWood("oakVeneer", [1, 1])} roughness={0.6} />
+          <meshStandardMaterial {...lightWood("oakVeneer", [1, 1], false, 0.6)} />
         </mesh>
       ))}
       {/* what lives in the cubbies */}

@@ -15,6 +15,8 @@ import {
   N8AO,
   ToneMapping,
   Vignette,
+  EffectGroup,
+  SMAA,
 } from "@react-three/postprocessing";
 import {
   BlendFunction,
@@ -73,6 +75,8 @@ import { useInfraFeed } from "./feed";
 import { DESK_X, DESK_Z, LANTERN, STOVE, at, px } from "./flat";
 import { preloadProps } from "./props";
 import { preloadSurfaces, type SurfaceSlug } from "@/components/materials/surface";
+import { RoomReflection } from "./light/RoomReflection";
+import { SHARPNESS, Sharpness } from "./Sharpness";
 import { BakedLight } from "./light/BakedLight";
 import { StudyEnvironment } from "@/components/materials/StudyEnvironment";
 
@@ -948,17 +952,16 @@ function Lighting({
    is why it belongs ahead of any asset work. */
 function Post({ composer }: { composer: React.RefObject<EffectComposerImpl | null> }) {
   return (
-    /* multisampling 2, down from 4. Measured at 1.8ms a frame for the step
-       from 4 to 0 at 8 Mpx, and half of that comes back for free at 2 — which
-       still resolves the room's many straight edges (door stiles, shelf
-       boards, bezels) without the shimmer that 0 would bring. */
-    <EffectComposer ref={composer} multisampling={2} enableNormalPass={false}>
+    /* No multisampling: at full sharpness it cost 3ms a frame, and SMAA on the
+       finished picture gives the same clean edges for a tenth of that. */
+    <EffectComposer ref={composer} multisampling={0} enableNormalPass={false}>
       <N8AO
         aoRadius={0.55}
         intensity={2.6}
         distanceFalloff={0.9}
         color="#2b2a26"
         halfRes
+        aoSamples={10}
       />
       {/* Threshold lowered so the lamp shades bloom, not just the screens.
           The glow around a warm shade is doing real work here — it is what
@@ -971,6 +974,11 @@ function Post({ composer }: { composer: React.RefObject<EffectComposerImpl | nul
       />
       <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />
       <Vignette offset={0.34} darkness={0.28} blendFunction={BlendFunction.NORMAL} />
+      {/* Its own pass: merged with the others it would read the picture from
+          before the tone mapping. */}
+      <EffectGroup>
+        <SMAA />
+      </EffectGroup>
     </EffectComposer>
   );
 }
@@ -1155,6 +1163,7 @@ function Scene({
             Without it metal and plastic have nothing to reflect and every
             surface reads as flat paint. */}
         <StudyEnvironment scale={12} />
+        <RoomReflection lamps={Object.values(lights).join()} />
         <Lighting poweredCount={poweredCount} lights={lights} />
         <Room
           onCaption={onCaption}
@@ -1403,6 +1412,8 @@ export default function PlaceScene({
   const [entered, setEntered] = useState(false);
   /** Desktop reads the intro while the room loads behind it. Touch skips it:
    *  its opt-in screen already explains the room. */
+  // Phones start a step down: they have the pixels but not the speed.
+  const [sharpness, setSharpness] = useState(coarse ? 1 : 0);
   const [introOpen, setIntroOpen] = useState(!coarse);
   const touchMove = useRef<MoveInput>({ x: 0, y: 0 });
   const [contextLost, setContextLost] = useState(false);
@@ -1752,13 +1763,9 @@ export default function PlaceScene({
           /* PCF, set explicitly: "soft" asks for PCFSoftShadowMap, which three.js
              r185 no longer has and replaces with PCF plus a warning. */
           shadows="percentage"
-          /* Capped at 1.5, down from 1.8. The room is fill-rate bound and this
-             is the cheapest frame time in the build: on a Retina display at a
-             2056x1202 window, 1.8 renders 8.0 Mpx against 5.6 at 1.5, for a
-             sharpness difference that is very hard to see and 1.9ms a frame
-             that is not. Measured 74 -> 91fps together with the multisampling
-             change below. */
-          dpr={[1, 1.5]}
+          /* The largest cost in the scene is pixels, so this is what gives way
+             on a slow machine. See Sharpness. */
+          dpr={[1, SHARPNESS[sharpness]]}
           frameloop={compiled ? "always" : "never"}
           gl={{
             antialias: false, // the composer multisamples instead
@@ -1819,6 +1826,7 @@ export default function PlaceScene({
             dragging={sleep.dragging}
           />
           <WorldMatrices />
+          {sharpness < SHARPNESS.length - 1 && <Sharpness onSlow={() => setSharpness((s) => s + 1)} />}
           {process.env.NODE_ENV !== "production" && <BakeHook />}
           <WallCull />
           <ContextGuard onLost={onContextLost} />

@@ -1107,7 +1107,7 @@ export function HighShelf({
     <group position={position} rotation={rotation}>
       <mesh position={[0, T / 2, D / 2]} castShadow receiveShadow>
         <boxGeometry args={[length, T, D]} />
-        <meshStandardMaterial map={lightWood("oakVeneer", [1, 1], true)} roughness={0.55} metalness={0} />
+        <meshStandardMaterial {...lightWood("oakVeneer", [1, 1], true, 0.55)} metalness={0} />
       </mesh>
         <MyStuff>
           <group userData={MERGE_STATIC}>

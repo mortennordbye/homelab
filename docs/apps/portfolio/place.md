@@ -65,7 +65,7 @@ All under `portfolio/src/`.
 | `app/place/page.tsx` | Server component. Reads case studies, certs and career from disk and passes them down. |
 | `app/place/PlaceClient.tsx` | Thin client wrapper: `next/dynamic` with `ssr:false` is illegal in a Server Component. |
 | `components/place/PlaceScene.tsx` | The root: scene composition, lighting, post-processing, HUD, all card state, the loading flow. |
-| `components/place/light/` | The bounced light: `grids.ts` (probe volumes and baked sources), `bake.ts` (development only), `light.bin` (the result) and `BakedLight.tsx` (loads and mixes it). |
+| `components/place/light/` | The bounced light: `grids.ts` (probe volumes and baked sources), `bake.ts` (development only), `light.bin` (the result) and `BakedLight.tsx` (loads and mixes it). `RoomReflection.tsx` photographs the flat after each lamp change: what metal, glass and glaze mirror. |
 | `components/place/Room.tsx` | Room shell and furniture: walls, floor, desk, door, lantern, sideboard placement, object placement. Also owns `DESK_SCREEN` / `DESK_TERMINAL`, because the stands have to agree with them. |
 | `components/place/flat.ts` | The floor plan: zones, wall runs with door openings, the positions of the desk, chair, stove, table and lantern that the collision boxes also read, and the plan-to-world helpers (`at`, `px`, `pz`). Placements are written in plan metres so they can be checked against the drawing. |
 | `components/place/furniture/` | One file per room (`living`, `kitchen`, `bathroom`, `bedroom`), `textiles` for rugs, curtains and the blind, and `shared` for what more than one room uses. |
@@ -520,7 +520,10 @@ each size once. The crease pass stays: it gives the large wood tops their soft h
 
 Profile before you fix. Bisect with the component removed (verify that it is gone). N8AO is the
 dominant post cost. It stays, because it is what makes objects look like they rest on things.
-The dpr cap (`[1, 1.5]`) and `multisampling={2}` are the chosen trade-offs. Shadow caster count,
+Pixels are the largest cost, so resolution is what gives way: `Sharpness.tsx` starts at dpr 2
+(1.5 on a phone) and steps down to 1 when a typical frame is slower than 48 a second. It never
+steps up again. Edges are smoothed by SMAA in its own `EffectGroup`, not by multisampling, which
+costs more than the whole colour pass at dpr 2. Shadow caster count,
 live DOM layers and the interaction raycast have measured free. Do not "optimise" them without a
 measurement first. Always state the pixel count, not the window size. Read the true figure from
 `gl.domElement.width * height`.

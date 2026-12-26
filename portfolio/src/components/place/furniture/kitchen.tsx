@@ -96,7 +96,7 @@ function TopSlice({
 
   return (
     <mesh geometry={geo} position={[x, y, z]} receiveShadow>
-      <meshStandardMaterial map={lightWood("lightOak", [1, 2])} roughness={0.5} metalness={0} />
+      <meshStandardMaterial {...lightWood("lightOak", [1, 2], false, 0.5)} metalness={0} />
     </mesh>
   );
 }
@@ -131,7 +131,7 @@ function Worktop({
         castShadow={false}
         receiveShadow
       >
-        <meshStandardMaterial map={lightWood("lightOak", [1, 2])} roughness={0.5} metalness={0} />
+        <meshStandardMaterial {...lightWood("lightOak", [1, 2], false, 0.5)} metalness={0} />
       </RoundedBox>
     );
   }

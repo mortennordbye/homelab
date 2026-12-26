@@ -1048,7 +1048,7 @@ export function Room({
         receiveShadow
       >
         <planeGeometry args={[ALCOVE.d, ALCOVE.z1 - ALCOVE.z0]} />
-        <meshStandardMaterial map={lightWood("greyFloor", [ALCOVE.d / 1.6, (ALCOVE.z1 - ALCOVE.z0) / 2.4])} roughness={0.72} metalness={0} />
+        <meshStandardMaterial {...lightWood("greyFloor", [ALCOVE.d / 1.6, (ALCOVE.z1 - ALCOVE.z0) / 2.4], false, 0.72)} metalness={0} />
       </mesh>
       <mesh
         rotation={[Math.PI / 2, 0, 0]}
@@ -1063,7 +1063,7 @@ export function Room({
       <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
         <planeGeometry args={[FLAT.w, FLAT.d]} />
         <meshStandardMaterial
-          map={floorWood}
+          {...floorWood}
           roughness={0.72}
           metalness={0}
         />

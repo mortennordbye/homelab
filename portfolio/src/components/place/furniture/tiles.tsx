@@ -28,7 +28,7 @@ export function Tiled({
   useEffect(() => () => geo.dispose(), [geo]);
   return (
     <mesh geometry={geo} position={position} rotation={rotation} receiveShadow>
-      <meshStandardMaterial map={tile(kind)} roughness={kind === "beigeWall" ? 0.42 : 0.6} metalness={0} />
+      <meshStandardMaterial {...tile(kind)} metalness={0} />
     </mesh>
   );
 }

@@ -602,7 +602,7 @@ export function Sideboard({
   const floorY = LEG + 0.02;
 
   // The worktop's oak, grain along the bench.
-  const oak = { map: lightWood("oakVeneer", [1, 1], true), roughness: 0.6, metalness: 0 };
+  const oak = { ...lightWood("oakVeneer", [1, 1], true, 0.6), metalness: 0 };
 
   return (
     <group position={position} rotation={rotation}>
