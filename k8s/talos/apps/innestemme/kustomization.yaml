@@ -15,4 +15,4 @@ resources:
 - ciliumnetworkpolicy.yaml
 images:
 - name: ghcr.io/mortennordbye/innestemme
-  newTag: 0.0.1797953054
+  newTag: 0.0.1798285474
