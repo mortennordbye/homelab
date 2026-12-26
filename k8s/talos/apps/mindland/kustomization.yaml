@@ -14,4 +14,4 @@ resources:
 # Changed by hand, not by Kargo or Renovate: an update restarts him and can change his saved life.
 images:
 - name: ghcr.io/mortennordbye/mindland
-  newTag: 0.0.216
+  newTag: 0.0.219
