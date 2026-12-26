@@ -36,7 +36,6 @@ import { ACCENT, PANELS, panelsFor, type PanelProps } from "./Panels";
 import {
   DESK_SCREEN,
   DESK_TERMINAL,
-  ROOM,
   Room,
   SEATS,
   SEAT_LABELS,

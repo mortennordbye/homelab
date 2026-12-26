@@ -118,7 +118,11 @@ function fillBuried(g: LightProbeGridWebGL, sh: Float32Array, solid: THREE.Mesh[
   });
   const sides = new Map<THREE.Material, THREE.Side>();
   for (const m of solid)
-    for (const mat of [m.material].flat()) if (!sides.has(mat)) (sides.set(mat, mat.side), (mat.side = THREE.DoubleSide));
+    for (const mat of [m.material].flat())
+      if (!sides.has(mat)) {
+        sides.set(mat, mat.side);
+        mat.side = THREE.DoubleSide;
+      }
   const open: boolean[] = [];
   const p = new THREE.Vector3();
   for (let i = 0; i < nx * ny * nz; i++) {
