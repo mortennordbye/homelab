@@ -4,6 +4,8 @@ import { RoundedBox } from "@/components/scene/RoundedBox";
 import { useEffect, useMemo } from "react";
 import * as THREE from "three";
 import { OAK } from "@/components/materials/oak";
+import { PAINT } from "@/components/materials/paint";
+import { ZONES, at } from "../flat";
 import type { Surface } from "@/components/materials/surface";
 import { Door, Drawer, OpenBox } from "../openable";
 import { Occluder } from "../interaction";
@@ -141,7 +143,8 @@ export function MirrorWardrobe({
 
   return (
     <group position={position} rotation={rotation}>
-      <group position={[0, H / 2, 0]}>
+      {/* 4mm up: a base on the floor plane flickers. */}
+      <group position={[0, H / 2 + 0.004, 0]}>
         <OpenBox
           width={width}
           height={H}
@@ -195,13 +198,11 @@ export function OverbedUnits({
   position,
   rotation = [0, 0, 0],
   width,
-  oak,
   cols = 3,
 }: {
   position: [number, number, number];
   rotation?: [number, number, number];
   width: number;
-  oak: Surface;
   cols?: number;
 }) {
   const txt = text[useRoomLang()];
@@ -223,7 +224,7 @@ export function OverbedUnits({
             width={width}
             height={rowH}
             depth={D}
-            material={<meshStandardMaterial {...oak} color={OAK.carcass} roughness={0.72} metalness={0} />}
+            material={<meshStandardMaterial color={PAINT.kitchen} roughness={0.72} metalness={0} />}
           />
         </group>
       ))}
@@ -232,7 +233,7 @@ export function OverbedUnits({
       {Array.from({ length: cols - 1 }, (_, k) => (
         <mesh key={k} position={[-width / 2 + w * (k + 1), bottom + H / 2, -0.01]} receiveShadow>
           <boxGeometry args={[0.016, H - 0.004, D - 0.02]} />
-          <meshStandardMaterial {...oak} color={OAK.carcass} roughness={0.72} metalness={0} />
+          <meshStandardMaterial color={PAINT.kitchen} roughness={0.72} metalness={0} />
         </mesh>
       ))}
       <Items items={stock} />
@@ -256,17 +257,33 @@ export function OverbedUnits({
           >
             <mesh position={[cx, cy, D / 2 + 0.005]} castShadow>
               <boxGeometry args={[w - 0.016, rowH - 0.016, 0.018]} />
-              <meshStandardMaterial {...oak} color={OAK.case} roughness={0.6} metalness={0} />
+              <meshStandardMaterial color={PAINT.kitchen} roughness={0.6} metalness={0} />
             </mesh>
           </Door>
         );
       })}
+    </group>
+  );
+}
 
-      {/* The ledge under the units: where the tissues, the tape and the pen
-          live in the real room, and the reason the bed needs no headboard. */}
-      <mesh position={[0, 1.02, -D / 2 + 0.08]} receiveShadow>
-        <boxGeometry args={[width, 0.04, 0.16]} />
-        <meshStandardMaterial {...oak} color={OAK.case} roughness={0.58} metalness={0} />
+/** The built-out lower half of the bedroom's south wall. Its top is the shelf
+ *  beside the bed, so the bed and anything on the wall start from its face. */
+export const BED_LEDGE = { d: 0.1, h: 1.04 };
+
+export function BedLedge() {
+  const { x0, x1, z1 } = ZONES.bedroom;
+  const { d, h } = BED_LEDGE;
+  const L = x1 - x0;
+  return (
+    <group position={at((x0 + x1) / 2, 0, z1)}>
+      {/* 20mm into the wall, so no face is shared with it */}
+      <mesh position={[0, h / 2, (0.02 - d) / 2]} castShadow receiveShadow>
+        <boxGeometry args={[L, h, d + 0.02]} />
+        <meshStandardMaterial color={PAINT.white} roughness={0.96} metalness={0} />
+      </mesh>
+      <mesh position={[0, 0.05, -d - 0.006]} receiveShadow>
+        <boxGeometry args={[L, 0.1, 0.012]} />
+        <meshStandardMaterial color={PAINT.trim} roughness={0.7} metalness={0} />
       </mesh>
     </group>
   );

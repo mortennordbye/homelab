@@ -4,6 +4,7 @@ import { RoundedBox } from "@/components/scene/RoundedBox";
 import { useEffect, useMemo } from "react";
 import * as THREE from "three";
 import { OAK } from "@/components/materials/oak";
+import { PAINT, lightWood } from "@/components/materials/paint";
 import type { Surface } from "@/components/materials/surface";
 import { Interactive } from "../interaction";
 import { MERGE_STATIC } from "../StaticMerge";
@@ -365,7 +366,7 @@ export function TvRemote({
  *  white, and under the bloom threshold with it: the lantern stands a metre
  *  away, and anything near white there blooms into the brightest thing in the
  *  flat. */
-const RENDER = "#5e5b51";
+const RENDER = "#a8a59d";
 
 const CONCRETE = "#565349";
 
@@ -519,7 +520,8 @@ export function WoodStove({
             <boxGeometry args={[BREAST_W, ceiling, BREAST_D]} />
             <meshStandardMaterial
               {...plaster}
-              color="#241a12"
+              map={null}
+              color={PAINT.white}
               roughness={0.96}
               metalness={0}
               normalScale={[0.42, 0.42]}
@@ -528,7 +530,7 @@ export function WoodStove({
           {/* the skirting returning around the breast, as it does in the flat */}
           <mesh position={[0, 0.05, BREAST_D / 2 - 0.014]}>
             <boxGeometry args={[BREAST_W + 0.022, 0.1, BREAST_D + 0.012]} />
-            <meshStandardMaterial color={OAK.back} roughness={0.7} />
+            <meshStandardMaterial color={PAINT.trim} roughness={0.7} />
           </mesh>
 
           {/* the rendered pedestal the firebox stands on */}
@@ -1014,11 +1016,9 @@ export function DiningTable({
 export function TallBookcase({
   position,
   rotation = [0, 0, 0],
-  oak,
 }: {
   position: [number, number, number];
   rotation?: [number, number, number];
-  oak: Surface;
 }) {
   const W = 0.4;
   const H = 2.02;
@@ -1028,7 +1028,7 @@ export function TallBookcase({
   const PITCH = 0.28;
   /** The top face of each shelf, bottom first. */
   const boards = Array.from({ length: 7 }, (_, i) => PLINTH + i * PITCH);
-  const wood = <meshStandardMaterial {...oak} color={OAK.case} roughness={0.62} metalness={0} />;
+  const wood = <meshStandardMaterial color={PAINT.kitchen} roughness={0.6} metalness={0} />;
 
   /** What stands on each shelf, bottom first: width, height, depth, colour. */
   const contents: ([number, number, number, string] | null)[] = [
@@ -1113,12 +1113,10 @@ export function HighShelf({
   position,
   rotation = [0, 0, 0],
   length,
-  oak,
 }: {
   position: [number, number, number];
   rotation?: [number, number, number];
   length: number;
-  oak: Surface;
 }) {
   const D = 0.24;
   const T = 0.028;
@@ -1128,7 +1126,7 @@ export function HighShelf({
     <group position={position} rotation={rotation}>
       <mesh position={[0, T / 2, D / 2]} castShadow receiveShadow>
         <boxGeometry args={[length, T, D]} />
-        <meshStandardMaterial {...oak} color={OAK.case} roughness={0.55} metalness={0} />
+        <meshStandardMaterial map={lightWood("oakVeneer", [1, 1], true)} roughness={0.55} metalness={0} />
       </mesh>
         <MyStuff>
           <group userData={MERGE_STATIC}>

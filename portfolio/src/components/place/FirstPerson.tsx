@@ -80,8 +80,9 @@ const BLOCKERS: Box[] = [
   // wardrobe beside it. Both inset a little, so brushing an edge does not stop
   // you in a room this narrow. The over-bed units are wall-hung and start above
   // head height, so they have no box.
-  { x: px(5.32), z: pz(2.0), hx: 0.98, hz: 0.66 },
-  { x: px(6.01), z: pz(0.655), hx: 0.27, hz: 0.6 },
+  { x: px(5.32), z: pz(1.88), hx: 0.98, hz: 0.66 },
+  { x: px(5.15), z: pz(2.65), hx: 1.15, hz: 0.05 },
+  { x: px(6.01), z: pz(0.605), hx: 0.27, hz: 0.55 },
   // Bathroom: the washing machine, the WC with its duct, and the vanity. The
   // gap between the shower and the WC is the only line through the room, so
   // neither may grow.

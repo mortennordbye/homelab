@@ -3,8 +3,7 @@
 import { RoundedBox } from "@/components/scene/RoundedBox";
 import { useEffect, useMemo, useState } from "react";
 import * as THREE from "three";
-import { OAK } from "@/components/materials/oak";
-import type { Surface } from "@/components/materials/surface";
+import { PAINT, lightWood } from "@/components/materials/paint";
 import { Door, Drawer, OpenBox } from "../openable";
 import { Interactive } from "../interaction";
 import { MERGE_STATIC } from "../StaticMerge";
@@ -73,7 +72,6 @@ function TopSlice({
   y,
   thickness,
   span,
-  oak,
 }: {
   x: number;
   z: number;
@@ -83,7 +81,6 @@ function TopSlice({
   thickness: number;
   /** The uncut top this piece was taken out of: centre z, and both extents. */
   span: { z: number; w: number; d: number };
-  oak: Surface;
 }) {
   const geo = useMemo(() => {
     const g = new THREE.BoxGeometry(w, thickness, d);
@@ -99,7 +96,7 @@ function TopSlice({
 
   return (
     <mesh geometry={geo} position={[x, y, z]} receiveShadow>
-      <meshStandardMaterial {...oak} color={OAK.case} roughness={0.5} metalness={0} />
+      <meshStandardMaterial map={lightWood("lightOak", [1, 2])} roughness={0.5} metalness={0} />
     </mesh>
   );
 }
@@ -116,7 +113,6 @@ function Worktop({
   d,
   thickness,
   cutout,
-  oak,
 }: {
   y: number;
   z: number;
@@ -124,7 +120,6 @@ function Worktop({
   d: number;
   thickness: number;
   cutout?: { x: number; w: number; d: number };
-  oak: Surface;
 }) {
   if (!cutout) {
     return (
@@ -136,7 +131,7 @@ function Worktop({
         castShadow={false}
         receiveShadow
       >
-        <meshStandardMaterial {...oak} color={OAK.case} roughness={0.5} metalness={0} />
+        <meshStandardMaterial map={lightWood("lightOak", [1, 2])} roughness={0.5} metalness={0} />
       </RoundedBox>
     );
   }
@@ -145,7 +140,7 @@ function Worktop({
   const [x0, x1] = [cutout.x - cutout.w / 2, cutout.x + cutout.w / 2];
   const [z0, z1] = [-cutout.d / 2, cutout.d / 2];
   const [back, front] = [z - d / 2, z + d / 2];
-  const slice = { y, thickness, span, oak };
+  const slice = { y, thickness, span };
 
   return (
     <>
@@ -179,7 +174,6 @@ export function KitchenRun({
   position,
   rotation = [0, 0, 0],
   length,
-  oak,
   doors = 3,
   bays = {},
   cutout,
@@ -189,7 +183,6 @@ export function KitchenRun({
   position: [number, number, number];
   rotation?: [number, number, number];
   length: number;
-  oak: Surface;
   doors?: number;
   /** Bays that are not a stack of drawers. "oven" is the bay the oven is built
    *  into: the oven is its front, with a strip of joinery above and below, so
@@ -228,7 +221,7 @@ export function KitchenRun({
       {/* plinth, set back so the units read as standing off the floor */}
       <mesh position={[0, PLINTH / 2, -0.03]} receiveShadow>
         <boxGeometry args={[length, PLINTH, D - 0.06]} />
-        <meshStandardMaterial color={OAK.back} roughness={0.8} metalness={0} />
+        <meshStandardMaterial color={PAINT.kitchen} roughness={0.8} metalness={0} />
       </mesh>
 
       {/* carcass */}
@@ -241,7 +234,7 @@ export function KitchenRun({
           height={bodyH}
           depth={D}
           openTop={!!cutout}
-          material={<meshStandardMaterial {...oak} color={OAK.back} roughness={0.7} metalness={0} />}
+          material={<meshStandardMaterial color={PAINT.kitchen} roughness={0.7} metalness={0} />}
         />
       </group>
       {/* A partition at every bay boundary, as each unit is its own box.
@@ -249,7 +242,7 @@ export function KitchenRun({
       {Array.from({ length: doors - 1 }, (_, k) => (
         <mesh key={k} position={[-length / 2 + w * (k + 1), PLINTH + bodyH / 2, -0.01]} receiveShadow>
           <boxGeometry args={[0.018, bodyH - 0.004, D - 0.02]} />
-          <meshStandardMaterial {...oak} color={OAK.back} roughness={0.7} metalness={0} />
+          <meshStandardMaterial color={PAINT.kitchen} roughness={0.7} metalness={0} />
         </mesh>
       ))}
 
@@ -267,7 +260,7 @@ export function KitchenRun({
               {strips.map(([y0, y1]) => (
                 <mesh key={y0} position={[x, (y0 + y1) / 2, D / 2 + 0.004]} castShadow>
                   <boxGeometry args={[w - 0.016, y1 - y0, 0.018]} />
-                  <meshStandardMaterial {...oak} color={OAK.carcass} roughness={0.62} metalness={0} />
+                  <meshStandardMaterial color={PAINT.kitchen} roughness={0.62} metalness={0} />
                 </mesh>
               ))}
             </group>
@@ -281,7 +274,7 @@ export function KitchenRun({
           const slab = (
             <mesh position={[x, PLINTH + bodyH / 2, D / 2 + 0.004]} castShadow>
               <boxGeometry args={[w - 0.016, bodyH - 0.012, 0.018]} />
-              <meshStandardMaterial {...oak} color={OAK.carcass} roughness={0.62} metalness={0} />
+              <meshStandardMaterial color={PAINT.kitchen} roughness={0.62} metalness={0} />
             </mesh>
           );
           const underSink = !!cutout && Math.abs(cutout.x - x) < w / 2;
@@ -311,7 +304,7 @@ export function KitchenRun({
           const front = (
             <mesh position={[x, y, D / 2 + 0.004]} castShadow>
               <boxGeometry args={[w - 0.016, h, 0.018]} />
-              <meshStandardMaterial {...oak} color={OAK.carcass} roughness={0.62} metalness={0} />
+              <meshStandardMaterial color={PAINT.kitchen} roughness={0.62} metalness={0} />
             </mesh>
           );
           return (
@@ -323,7 +316,7 @@ export function KitchenRun({
                   height={trayH}
                   depth={D - 0.08}
                   face="py"
-                  material={<meshStandardMaterial color={OAK.back} roughness={0.85} metalness={0} />}
+                  material={<meshStandardMaterial color={PAINT.kitchen} roughness={0.85} metalness={0} />}
                 />
                 <group position={[0, -trayH / 2 + 0.002, 0]}>
                   <Items items={drawerStock(i, j)} />
@@ -344,7 +337,6 @@ export function KitchenRun({
         d={D + 0.024}
         thickness={TOP}
         cutout={cutout}
-        oak={oak}
       />
 
       {children}
@@ -360,12 +352,10 @@ export function KitchenRun({
 export function FridgeColumn({
   position,
   rotation = [0, 0, 0],
-  oak,
   door,
 }: {
   position: [number, number, number];
   rotation?: [number, number, number];
-  oak: Surface;
   /** Whatever is stuck to the fridge door, in a frame whose origin is the
    *  centre of the door's outer face with local +z out of it. It hangs inside
    *  the door so it swings with it; left outside, it would stay in mid-air the
@@ -389,7 +379,7 @@ export function FridgeColumn({
     <group position={position} rotation={rotation}>
       <mesh position={[0, PLINTH / 2, 0]} receiveShadow>
         <boxGeometry args={[W, PLINTH, D]} />
-        <meshStandardMaterial {...oak} color={OAK.back} roughness={0.72} metalness={0} />
+        <meshStandardMaterial color={PAINT.kitchen} roughness={0.72} metalness={0} />
       </mesh>
 
       {BAYS.map(({ y0, h, label, shelves }) => (
@@ -399,7 +389,7 @@ export function FridgeColumn({
               width={W}
               height={h}
               depth={D}
-              material={<meshStandardMaterial {...oak} color={OAK.back} roughness={0.72} metalness={0} />}
+              material={<meshStandardMaterial color={PAINT.kitchen} roughness={0.72} metalness={0} />}
             />
           </group>
           {/* Short of the door, or the fridge door's bins close through them. */}
@@ -414,7 +404,7 @@ export function FridgeColumn({
           <Door label={txt.column[label]} pivot={[-W / 2, h / 2, D / 2]} angle={-DOOR_OPEN}>
             <mesh position={[0, h / 2, D / 2 + 0.005]} castShadow>
               <boxGeometry args={[W - 0.016, h - 0.014, 0.018]} />
-              <meshStandardMaterial {...oak} color={OAK.carcass} roughness={0.6} metalness={0} />
+              <meshStandardMaterial color={PAINT.kitchen} roughness={0.6} metalness={0} />
             </mesh>
             {/* the bins on its inside face, which swing out with it */}
             {label === "the fridge" && <Items items={FRIDGE_DOOR} />}
@@ -446,13 +436,11 @@ export function WallUnits({
   position,
   rotation = [0, 0, 0],
   length,
-  oak,
   doors = 3,
 }: {
   position: [number, number, number];
   rotation?: [number, number, number];
   length: number;
-  oak: Surface;
   doors?: number;
 }) {
   const txt = text[useRoomLang()];
@@ -472,20 +460,20 @@ export function WallUnits({
           width={length}
           height={H}
           depth={D}
-          material={<meshStandardMaterial {...oak} color={OAK.back} roughness={0.72} metalness={0} />}
+          material={<meshStandardMaterial color={PAINT.kitchen} roughness={0.72} metalness={0} />}
         />
       </group>
 
       {/* one shelf, which is what a 0.35m wall unit holds */}
       <mesh position={[0, BOTTOM + H / 2, -0.008]} receiveShadow>
         <boxGeometry args={[length - 0.04, 0.016, D - 0.05]} />
-        <meshStandardMaterial color={OAK.back} roughness={0.8} metalness={0} />
+        <meshStandardMaterial color={PAINT.kitchen} roughness={0.8} metalness={0} />
       </mesh>
       {/* a partition between each pair of doors, for the reason KitchenRun has them */}
       {Array.from({ length: doors - 1 }, (_, k) => (
         <mesh key={k} position={[-length / 2 + (length / doors) * (k + 1), BOTTOM + H / 2, -0.01]} receiveShadow>
           <boxGeometry args={[0.016, H - 0.004, D - 0.02]} />
-          <meshStandardMaterial {...oak} color={OAK.back} roughness={0.72} metalness={0} />
+          <meshStandardMaterial color={PAINT.kitchen} roughness={0.72} metalness={0} />
         </mesh>
       ))}
       <Items items={stock} />
@@ -506,7 +494,7 @@ export function WallUnits({
           >
             <mesh position={[cx, BOTTOM + H / 2, D / 2 + 0.005]} castShadow>
               <boxGeometry args={[w - 0.016, H - 0.016, 0.018]} />
-              <meshStandardMaterial {...oak} color={OAK.carcass} roughness={0.6} metalness={0} />
+              <meshStandardMaterial color={PAINT.kitchen} roughness={0.6} metalness={0} />
             </mesh>
           </Door>
         );

@@ -5,9 +5,10 @@ import * as THREE from "three";
 import { ShelvedBooks } from "./Bookshelf";
 import { PrintedPosts } from "./PrintedPosts";
 import { REPO_SHELF, RepoShelf } from "./RepoShelf";
+import { BathTiles } from "./furniture/tiles";
 import { WallCertificates } from "./WallCertificates";
 import { Abacus } from "./Abacus";
-import { ALCOVE, BENCH_TOP, CABINET, CABINET_AT, Hallway } from "./Hallway";
+import { ALCOVE, BENCH_TOP, CABINET, CABINET_AT, Hallway, NICHE_BATH_SIDE } from "./Hallway";
 import { Outside } from "./Outside";
 import { LedField } from "./Leds";
 import { HouseDevices, SIDEBOARD_H, SIDEBOARD_TV, Sideboard, type Inspected } from "./Devices";
@@ -31,6 +32,7 @@ import type { CareerData, ShelfBook, ShelfCert, ShelfData } from "./shelf";
 import { Prop } from "./props";
 import { useSurface, type Surface } from "@/components/materials/surface";
 import { OAK } from "@/components/materials/oak";
+import { PAINT, lightWood } from "@/components/materials/paint";
 import type { Box } from "./flat";
 import {
   CHAIR_Z,
@@ -87,7 +89,7 @@ import {
   WallCabinet,
   WashingMachine,
 } from "./furniture/bathroom";
-import { Bed, MirrorWardrobe, OverbedUnits } from "./furniture/bedroom";
+import { Bed, BedLedge, MirrorWardrobe, OverbedUnits } from "./furniture/bedroom";
 import { Curtains, HallRunner, JuteRug, PleatedBlind } from "./furniture/textiles";
 
 // The flat, not a single room. Geometry and collision are both built from the
@@ -128,7 +130,7 @@ function Wall({
   width,
   position,
   rotation,
-  panel,
+  paint = PAINT.white,
   plaster,
   windows = [],
   alcoves = [],
@@ -136,7 +138,7 @@ function Wall({
   width: number;
   position: [number, number, number];
   rotation: [number, number, number];
-  panel: Surface;
+  paint?: string;
   plaster: Surface;
   windows?: [number, number][];
   alcoves?: [number, number][];
@@ -164,11 +166,12 @@ function Wall({
         <mesh key={p0} position={[(p0 + p1) / 2, DADO / 2, 0]} receiveShadow>
           <planeGeometry args={[p1 - p0, DADO]} />
           <meshStandardMaterial
-            {...panel}
-            color={OAK.carcass}
-            roughness={0.74}
+            {...plaster}
+            map={null}
+            color={paint}
+            roughness={0.96}
             metalness={0}
-            normalScale={[0.7, 0.7]}
+            normalScale={[0.2, 0.2]}
           />
         </mesh>
       ))}
@@ -178,10 +181,11 @@ function Wall({
           <planeGeometry args={[p1 - p0, upper]} />
           <meshStandardMaterial
             {...plaster}
-            color="#241a12"
+            map={null}
+            color={paint}
             roughness={0.96}
             metalness={0}
-            normalScale={[0.42, 0.42]}
+            normalScale={[0.2, 0.2]}
           />
         </mesh>
       ))}
@@ -193,21 +197,15 @@ function Wall({
             <planeGeometry args={[w1 - w0, ROOM.h - HEAD]} />
             <meshStandardMaterial
               {...plaster}
-              color="#241a12"
+              map={null}
+              color={paint}
               roughness={0.96}
               metalness={0}
-              normalScale={[0.42, 0.42]}
+              normalScale={[0.2, 0.2]}
             />
           </mesh>
           <Window x0={w0} x1={w1} />
         </group>
-      ))}
-
-      {lower.map(([p0, p1]) => (
-        <mesh key={p0} position={[(p0 + p1) / 2, DADO + 0.015, 0.014]} receiveShadow>
-          <boxGeometry args={[p1 - p0, 0.03, 0.028]} />
-          <meshStandardMaterial color={OAK.case} roughness={0.5} metalness={0} />
-        </mesh>
       ))}
     </group>
   );
@@ -245,21 +243,21 @@ function Window({ x0, x1 }: { x0: number; x1: number }) {
       {[-1, 1].map((sgn) => (
         <mesh key={sgn} position={[sgn * (w / 2 - T / 2), 0, 0.01]} receiveShadow>
           <boxGeometry args={[T, h, 0.07]} />
-          <meshStandardMaterial color={OAK.case} roughness={0.55} metalness={0} />
+          <meshStandardMaterial color={PAINT.trim} roughness={0.55} metalness={0} />
         </mesh>
       ))}
       <mesh position={[0, h / 2 - T / 2, 0.01]} receiveShadow>
         <boxGeometry args={[w, T, 0.07]} />
-        <meshStandardMaterial color={OAK.case} roughness={0.55} metalness={0} />
+        <meshStandardMaterial color={PAINT.trim} roughness={0.55} metalness={0} />
       </mesh>
       <mesh position={[0, -h / 2 - 0.02, 0.03]} receiveShadow>
         <boxGeometry args={[w + 0.08, 0.04, 0.12]} />
-        <meshStandardMaterial color={OAK.case} roughness={0.5} metalness={0} />
+        <meshStandardMaterial color={PAINT.trim} roughness={0.5} metalness={0} />
       </mesh>
       {/* a single glazing bar, so the opening reads as a window and not a hole */}
       <mesh position={[0, 0, 0.005]}>
         <boxGeometry args={[0.035, h - T, 0.05]} />
-        <meshStandardMaterial color={OAK.case} roughness={0.55} metalness={0} />
+        <meshStandardMaterial color={PAINT.trim} roughness={0.55} metalness={0} />
       </mesh>
     </group>
   );
@@ -272,36 +270,27 @@ function Window({ x0, x1 }: { x0: number; x1: number }) {
  */
 function Partition({
   box,
-  panel,
   plaster,
 }: {
   box: Box;
-  panel: Surface;
   plaster: Surface;
 }) {
   const w = box.hx * 2;
   const d = box.hz * 2;
-  /* Which axis is the wall's thickness: x on a run down the plan, z on a run
-     across it. The capping rail has to grow along that one to stand proud of
-     the faces. */
-  const thin = box.hx < box.hz;
   return (
     <group position={[box.x, 0, box.z]}>
       <mesh position={[0, DADO / 2, 0]} receiveShadow>
         <boxGeometry args={[w, DADO, d]} />
-        <meshStandardMaterial {...panel} color={OAK.carcass} roughness={0.74} metalness={0} normalScale={[0.7, 0.7]} />
+        <meshStandardMaterial {...plaster} map={null} color={PAINT.white} roughness={0.96} metalness={0} normalScale={[0.2, 0.2]} />
       </mesh>
       <mesh position={[0, (FLAT.h + DADO) / 2, 0]} receiveShadow>
         <boxGeometry args={[w, FLAT.h - DADO, d]} />
-        <meshStandardMaterial {...plaster} color="#241a12" roughness={0.96} metalness={0} normalScale={[0.42, 0.42]} />
+        <meshStandardMaterial {...plaster} map={null} color={PAINT.white} roughness={0.96} metalness={0} normalScale={[0.2, 0.2]} />
       </mesh>
-      {/* The rail runs round both faces, so it is proud of the wall — grown
-          along the fixed axis instead it came out proud at the run's two ends
-          and dead flush with its faces, sharing their plane the whole length
-          of the run: a 30mm line that flickered along the kitchen wall. */}
-      <mesh position={[0, DADO + 0.015, 0]} receiveShadow>
-        <boxGeometry args={[thin ? w + 0.028 : w, 0.03, thin ? d : d + 0.028]} />
-        <meshStandardMaterial color={OAK.case} roughness={0.5} metalness={0} />
+      {/* skirting, proud of both faces but not of the run's ends */}
+      <mesh position={[0, 0.05, 0]} receiveShadow>
+        <boxGeometry args={[w < d ? w + 0.024 : w, 0.1, w < d ? d : d + 0.024]} />
+        <meshStandardMaterial color={PAINT.trim} roughness={0.7} />
       </mesh>
     </group>
   );
@@ -323,7 +312,7 @@ function OverDoor({ box, plaster }: { box: Box; plaster: Surface }) {
   return (
     <mesh position={[box.x, DOOR_H + h / 2, box.z]} receiveShadow>
       <boxGeometry args={[box.hx * 2, h, box.hz * 2]} />
-      <meshStandardMaterial {...plaster} color="#241a12" roughness={0.96} metalness={0} normalScale={[0.42, 0.42]} />
+      <meshStandardMaterial {...plaster} map={null} color={PAINT.white} roughness={0.96} metalness={0} normalScale={[0.2, 0.2]} />
     </mesh>
   );
 }
@@ -342,12 +331,12 @@ function DoorLining({ box, horizontal }: { box: Box; horizontal: boolean }) {
       {[-1, 1].map((sgn) => (
         <mesh key={sgn} position={[sgn * (span / 2 - T / 2), H / 2, 0]} receiveShadow>
           <boxGeometry args={[T, H, thick + 0.012]} />
-          <meshStandardMaterial color={OAK.case} roughness={0.55} metalness={0} />
+          <meshStandardMaterial color={PAINT.trim} roughness={0.55} metalness={0} />
         </mesh>
       ))}
       <mesh position={[0, H - T / 2, 0]} receiveShadow>
         <boxGeometry args={[span, T, thick + 0.012]} />
-        <meshStandardMaterial color={OAK.case} roughness={0.55} metalness={0} />
+        <meshStandardMaterial color={PAINT.trim} roughness={0.55} metalness={0} />
       </mesh>
     </group>
   );
@@ -503,7 +492,7 @@ function RoomDoor({
                 receiveShadow
               >
                 <boxGeometry args={[w, h, FRAME]} />
-                <meshStandardMaterial color={OAK.case} roughness={0.62} metalness={0} />
+                <meshStandardMaterial color={PAINT.trim} roughness={0.62} metalness={0} />
               </mesh>
             )),
           )}
@@ -629,6 +618,9 @@ export const DESK_TERMINAL: Placement = {
   width: PORTRAIT_W,
 };
 
+/** The bed, hard up against the ledge. */
+const BED_Z = 1.88;
+
 /** A place to sit: where the eye goes, and what it faces on arrival. */
 export type Seat = {
   label: string;
@@ -668,8 +660,8 @@ export const SEATS = {
     /* A head on the walkway-side pillow, clear of the wall units' ledge. Looks
        up and toward the feet, never straight up: lookAt degenerates when the
        sight line is parallel to the up vector. */
-    pos: at(5.9, 0.8, 1.67),
-    look: at(5.0, 2.4, 1.67),
+    pos: at(5.9, 0.8, 1.55),
+    look: at(5.0, 2.4, 1.55),
   },
 } satisfies Record<string, Seat>;
 
@@ -898,8 +890,8 @@ function FrontDoor({
   const W = 0.825;
   const H = 2.04;
   const T = 0.04;
-  const white = OAK.case;
-  const trim = OAK.carcass;
+  const white = PAINT.trim;
+  const trim = PAINT.trim;
 
   // Two panel columns, two rows: stile 110mm, rails 130/180/230mm.
   const stile = 0.11;
@@ -1032,11 +1024,9 @@ export function Room({
 }) {
   // Tiling is in real units: roughly one texture tile per 1.3m of floor and
   // 1.7m of wall, so the grain reads at the right physical scale.
-  const floorOak = useSurface("black_oak_veneer", [4.8, 4.7]);
+  const floorWood = lightWood("greyFloor", [FLAT.w / 1.6, FLAT.d / 2.4]);
   const plasterW = useSurface("plastered_wall_04", [3.6, 0.85]);
   const plasterD = useSurface("plastered_wall_04", [3.5, 0.85]);
-  const panelW = useSurface("wooden_panels", [3.1, 0.6]);
-  const panelD = useSurface("wooden_panels", [3.0, 0.6]);
   const ceiling = useSurface("plastered_wall_04", [4, 3.9]);
   const oak = useSurface("black_oak_veneer", [2.4, 0.7]);
 
@@ -1054,14 +1044,14 @@ export function Room({
         receiveShadow
       >
         <planeGeometry args={[ALCOVE.d, ALCOVE.z1 - ALCOVE.z0]} />
-        <meshStandardMaterial {...floorOak} color={OAK.case} roughness={0.9} metalness={0} />
+        <meshStandardMaterial map={lightWood("greyFloor", [ALCOVE.d / 1.6, (ALCOVE.z1 - ALCOVE.z0) / 2.4])} roughness={0.72} metalness={0} />
       </mesh>
       <mesh
         rotation={[Math.PI / 2, 0, 0]}
         position={at(ALCOVE.x + ALCOVE.d / 2, FLAT.h, (ALCOVE.z0 + ALCOVE.z1) / 2)}
       >
         <planeGeometry args={[ALCOVE.d, ALCOVE.z1 - ALCOVE.z0]} />
-        <meshStandardMaterial {...ceiling} color="#2a2018" roughness={0.98} metalness={0} />
+        <meshStandardMaterial {...ceiling} map={null} color={PAINT.ceiling} roughness={0.98} metalness={0} />
       </mesh>
 
       {/* floor, one plane under the whole flat. Not a reflector: that renders
@@ -1069,9 +1059,8 @@ export function Room({
       <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
         <planeGeometry args={[FLAT.w, FLAT.d]} />
         <meshStandardMaterial
-          {...floorOak}
-          color={OAK.case}
-          roughness={0.9}
+          map={floorWood}
+          roughness={0.72}
           metalness={0}
         />
       </mesh>
@@ -1084,7 +1073,8 @@ export function Room({
         <planeGeometry args={[FLAT.w, FLAT.d]} />
         <meshStandardMaterial
           {...ceiling}
-          color="#2a2018"
+          map={null}
+          color={PAINT.ceiling}
           roughness={0.98}
           metalness={0}
           normalScale={[0.12, 0.12]}
@@ -1101,7 +1091,6 @@ export function Room({
         width={FLAT.w}
         position={[0, 0, pz(0)]}
         rotation={[0, 0, 0]}
-        panel={panelW}
         plaster={plasterW}
         windows={[
           [px(0.55), px(1.6)],
@@ -1109,8 +1098,8 @@ export function Room({
           [px(4.35), px(5.85)],
         ]}
       />
-      <Wall width={FLAT.w} position={[0, 0, pz(FLAT.d)]} rotation={[0, Math.PI, 0]} panel={panelW} plaster={plasterW} />
-      <Wall width={FLAT.d} position={[px(0), 0, 0]} rotation={[0, Math.PI / 2, 0]} panel={panelD} plaster={plasterD} />
+      <Wall width={FLAT.w} position={[0, 0, pz(FLAT.d)]} rotation={[0, Math.PI, 0]} paint={PAINT.green} plaster={plasterW} />
+      <Wall width={FLAT.d} position={[px(0), 0, 0]} rotation={[0, Math.PI / 2, 0]} paint={PAINT.green} plaster={plasterD} />
       {/* The east wall carries the coat alcove, which is a hole in it rather
           than a cupboard against it. Its own frame runs local +x south, so the
           span is the plan z range of the alcove. */}
@@ -1118,7 +1107,6 @@ export function Room({
         width={FLAT.d}
         position={[px(FLAT.w), 0, 0]}
         rotation={[0, -Math.PI / 2, 0]}
-        panel={panelD}
         plaster={plasterD}
         alcoves={[[pz(ALCOVE.z0), pz(ALCOVE.z1)]]}
       />
@@ -1126,7 +1114,7 @@ export function Room({
       {/* Interior partitions, built from the same list the collision boxes come
           from. Each is a solid piece of wall between the door openings. */}
       {partitions.map((b, i) => (
-        <Partition key={i} box={b} panel={panelD} plaster={plasterD} />
+        <Partition key={i} box={b} plaster={plasterD} />
       ))}
 
       {/* Door linings. A cased opening rather than a hole: an unlined opening
@@ -1149,12 +1137,17 @@ export function Room({
           { p: [0, 0.05, pz(0) + 0.012], r: [0, 0, 0], w: FLAT.w },
           { p: [0, 0.05, pz(FLAT.d) - 0.012], r: [0, Math.PI, 0], w: FLAT.w },
           { p: [px(0) + 0.012, 0.05, 0], r: [0, Math.PI / 2, 0], w: FLAT.d },
-          { p: [px(FLAT.w) - 0.012, 0.05, 0], r: [0, -Math.PI / 2, 0], w: FLAT.d },
+          // The east wall in two pieces, so it does not cross the coat alcove.
+          ...([[0, ALCOVE.z0], [ALCOVE.z1, FLAT.d]] as const).map(([z0, z1]) => ({
+            p: [px(FLAT.w) - 0.012, 0.05, pz((z0 + z1) / 2)],
+            r: [0, -Math.PI / 2, 0],
+            w: z1 - z0,
+          })),
         ] as { p: [number, number, number]; r: [number, number, number]; w: number }[]
       ).map((sk, i) => (
         <mesh key={i} position={sk.p} rotation={sk.r}>
           <planeGeometry args={[sk.w, 0.1]} />
-          <meshStandardMaterial color={OAK.back} roughness={0.7} />
+          <meshStandardMaterial color={PAINT.trim} roughness={0.7} />
         </mesh>
       ))}
 
@@ -1181,8 +1174,17 @@ export function Room({
 
           Set 0.15 off the wall, which clears the window sills — they stand
           0.09 proud, and a curtain in the same plane as a sill is the flicker
-          the kitchen wall had. */}
-      <Curtains position={at(1.775, 0.02, 0.15)} width={2.85} height={2.42} />
+          the kitchen wall had.
+
+          The rail runs wall to wall. The cloth stops at 3.66, short of the
+          high shelf over the bedroom door. */}
+      <Curtains
+        position={at(1.85, 0.02, 0.15)}
+        width={3.62}
+        height={2.42}
+        gather={0.28}
+        track={{ length: 3.9, x: 0.1 }}
+      />
 
       {/* Green on the plan: the sofa, facing west at the television. */}
       {/* From the living room, down the hall between the built-in and the
@@ -1226,7 +1228,7 @@ export function Room({
           The entré: the way out, and the objects that belong beside it.
           --------------------------------------------------------------- */}
 
-      <Hallway oak={oak} />
+      <Hallway />
 
       {/* Outside work: the gym bag, dropped on the shoe bench by the way out.
           Set 0.01 below the cushion top, because the bag's own base is that far
@@ -1468,12 +1470,11 @@ export function Room({
       {/* The narrow bookcase in the half metre between the bedroom door's jamb
           (plan z 1.1) and the fridge column (1.6), and the shelf running over
           both. The shelf's underside has to clear the door lining's head. */}
-      <TallBookcase position={at(3.92, 0, 1.37)} rotation={[0, -Math.PI / 2, 0]} oak={oak} />
-      <HighShelf position={at(3.92, DOOR_H + 0.12, 0.8)} rotation={[0, -Math.PI / 2, 0]} length={1.59} oak={oak} />
+      <TallBookcase position={at(3.92, 0, 1.37)} rotation={[0, -Math.PI / 2, 0]} />
+      <HighShelf position={at(3.92, DOOR_H + 0.12, 0.8)} rotation={[0, -Math.PI / 2, 0]} length={1.59} />
       <FridgeColumn
         position={at(3.595, 0, 1.9)}
         rotation={[0, -Math.PI / 2, 0]}
-        oak={oak}
         door={
           <>
             <FridgeMagnets onOpen={onOpenCard} />
@@ -1487,12 +1488,12 @@ export function Room({
           then drawers, the hob over the oven, and the microwave's bay. */}
       {/* Bay 0 is a door, not drawers: the bowl hangs through the top into it,
           and a drawer would pull straight out through the well. */}
-      <KitchenRun position={at(3.62, 0, 3.41)} rotation={[0, -Math.PI / 2, 0]} length={2.42} doors={4} bays={{ 0: "door", 2: "oven" }} cutout={{ x: SINK_X, ...SINK_HOLE }} oak={oak}>
+      <KitchenRun position={at(3.62, 0, 3.41)} rotation={[0, -Math.PI / 2, 0]} length={2.42} doors={4} bays={{ 0: "door", 2: "oven" }} cutout={{ x: SINK_X, ...SINK_HOLE }}>
         <Sink position={[SINK_X, 0, 0]} />
         <Hob position={[0.3025, 0, 0]} />
         <Oven position={[0.3025, 0, 0]} />
       </KitchenRun>
-      <WallUnits position={at(3.745, 0, 3.41)} rotation={[0, -Math.PI / 2, 0]} length={2.42} doors={4} oak={oak} />
+      <WallUnits position={at(3.745, 0, 3.41)} rotation={[0, -Math.PI / 2, 0]} length={2.42} doors={4} />
       <Extractor position={at(3.72, 1.4, 3.7125)} rotation={[0, -Math.PI / 2, 0]} />
       {/* Square to the wall with its back 20mm off the wall face at 3.90. On
           its feet, 4mm above the worktop (0.9): at 0.9 its cavity floor and
@@ -1507,7 +1508,7 @@ export function Room({
           to the front door.
 
           Doors face north, at the cook rather than at the sofa. */}
-      <KitchenRun position={at(2.83, 0, 4.32)} rotation={[0, Math.PI, 0]} length={1.0} doors={2} bays={{ 1: "door" }} topDrop={0.002} oak={oak} />
+      <KitchenRun position={at(2.83, 0, 4.32)} rotation={[0, Math.PI, 0]} length={1.0} doors={2} bays={{ 1: "door" }} topDrop={0.002} />
 
       {/* ---------------------------------------------------------------
           Soverom, laid out off a photograph of the real one. Nothing from the
@@ -1518,8 +1519,9 @@ export function Room({
           door, then wall-hung units bridging the head of the bed — with the bed
           crosswise under them and the window end left clear to walk in.
           --------------------------------------------------------------- */}
-      <MirrorWardrobe position={at(6.01, 0, 0.655)} rotation={[0, -Math.PI / 2, 0]} width={1.21} oak={oak} />
-      <OverbedUnits position={at(6.11, 0, 1.98)} rotation={[0, -Math.PI / 2, 0]} width={1.44} oak={oak} />
+      <MirrorWardrobe position={at(6.01, 0, 0.605)} rotation={[0, -Math.PI / 2, 0]} width={1.11} oak={oak} />
+      <OverbedUnits position={at(6.11, 0, 1.93)} rotation={[0, -Math.PI / 2, 0]} width={1.54} />
+      <BedLedge />
       {/* No detail line: what lying down does is for the visitor to find. */}
       <Interactive
         label={t.bed}
@@ -1528,7 +1530,7 @@ export function Room({
         disabled={seated !== null}
       >
         <group userData={MERGE_STATIC}>
-          <Bed position={at(5.3, 0, 2.0)} rotation={[0, -Math.PI / 2, 0]} />
+          <Bed position={at(5.3, 0, BED_Z)} rotation={[0, -Math.PI / 2, 0]} />
         </group>
       </Interactive>
       <Painting art={{ kind: "hytte" }} position={at(5.55, 1.62, 2.68)} rotation={[0, Math.PI, 0]} />
@@ -1551,6 +1553,7 @@ export function Room({
       {/* 0.8 square, which is also the footprint `FirstPerson` blocks: a box
           fills its own footprint, so unlike the quadrant it used to be there is
           nothing over-boxed about it. */}
+      <BathTiles niche={NICHE_BATH_SIDE} doorHead={DOOR_H} />
       <Shower position={at(4.0, 0, 2.8)} size={0.8} />
       {/* Tight against the shower rather than centred in the gap: the entré's
           built-ins are hollowed out of this wall and their bulkhead now stands

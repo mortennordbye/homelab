@@ -338,12 +338,15 @@ export function Curtains({
   height,
   /** How much of its drawn width a panel keeps once gathered. */
   gather = 0.3,
+  track = { length: width + 0.1, x: 0 },
 }: {
   position: [number, number, number];
   rotation?: [number, number, number];
   width: number;
   height: number;
   gather?: number;
+  /** The rail, when it runs on past the cloth: its length and centre. */
+  track?: { length: number; x: number };
 }) {
   const txt = text[useRoomLang()];
   const half = width / 2;
@@ -373,12 +376,12 @@ export function Curtains({
       {/* The track, and a bracket at each end. It is screwed to the ceiling
           rather than over the window, which is what makes the drop read as
           full height instead of as a blind that grew. */}
-      <mesh position={[0, height + 0.03, 0]} rotation={[0, 0, Math.PI / 2]} castShadow>
-        <cylinderGeometry args={[0.011, 0.011, width + 0.1, 10]} />
+      <mesh position={[track.x, height + 0.03, 0]} rotation={[0, 0, Math.PI / 2]} castShadow>
+        <cylinderGeometry args={[0.011, 0.011, track.length, 10]} />
         <meshStandardMaterial color="#8d9298" roughness={0.34} metalness={0.85} />
       </mesh>
       {[-1, 1].map((s) => (
-        <mesh key={s} position={[s * (half + 0.05), height + 0.055, 0]}>
+        <mesh key={s} position={[track.x + s * (track.length / 2 - 0.01), height + 0.055, 0]}>
           <boxGeometry args={[0.02, 0.05, 0.02]} />
           <meshStandardMaterial color="#8d9298" roughness={0.4} metalness={0.8} />
         </mesh>

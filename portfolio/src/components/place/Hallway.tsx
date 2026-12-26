@@ -4,7 +4,7 @@ import { RoundedBox } from "@/components/scene/RoundedBox";
 import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { OAK } from "@/components/materials/oak";
-import type { Surface } from "@/components/materials/surface";
+import { PAINT, lightWood } from "@/components/materials/paint";
 import { at, type Rect } from "./flat";
 import { LiveMirror } from "./Mirror";
 import { MyStuff } from "./Contents";
@@ -128,8 +128,8 @@ const SHOES: [number, number, string][] = [
 ];
 
 /**
- * The coats: the hanging rail with the hat shelf over it and the plank shoe
- * rack on the floor, in the alcove notched out of the east wall.
+ * The coats: the hanging rail with the hat shelf over it and the shoe
+ * shelf near the floor, in the alcove notched out of the east wall.
  *
  * Origin at the BACK of the alcove, mid-width, local +z out toward the hall.
  * The plaster around it is `AlcoveLining`'s, so this draws only what is hung
@@ -142,14 +142,12 @@ function EntryCloset({
   rotation = [0, 0, 0],
   width,
   depth,
-  oak,
 }: {
   position: [number, number, number];
   rotation?: [number, number, number];
   /** Clear width between the reveals. */
   width: number;
   depth: number;
-  oak: Surface;
 }) {
   const hangX = 0;
   const hangW = width - 0.06;
@@ -163,7 +161,7 @@ function EntryCloset({
       <group position={[hangX, 0, 0]}>
         <mesh position={[0, SHELF_Y, mid]} castShadow receiveShadow>
           <boxGeometry args={[hangW, 0.032, depth * 0.84]} />
-          <meshStandardMaterial {...oak} color={OAK.case} roughness={0.55} metalness={0} />
+          <meshStandardMaterial map={lightWood("oakVeneer", [1, 1], true)} roughness={0.55} metalness={0} />
         </mesh>
         <MyStuff>
           <group userData={MERGE_STATIC}>
@@ -211,17 +209,12 @@ function EntryCloset({
           </group>
         </MyStuff>
 
-        {/* the plank shoe rack on the floor of the alcove */}
-        <mesh position={[0, 0.16, mid]} castShadow receiveShadow>
-          <boxGeometry args={[hangW - 0.06, 0.026, depth * 0.74]} />
-          <meshStandardMaterial {...oak} color={OAK.case} roughness={0.6} metalness={0} />
+        {/* The shoe shelf: one slab of the worktop's oak, let into both
+            reveals. No legs. */}
+        <mesh position={[0, 0.153, mid]} castShadow receiveShadow>
+          <boxGeometry args={[width + 0.02, 0.04, depth * 0.74]} />
+          <meshStandardMaterial map={lightWood("oakVeneer", [1, 1], true)} roughness={0.5} metalness={0} />
         </mesh>
-        {[-1, 1].map((s) => (
-          <mesh key={s} position={[s * (hangW / 2 - 0.06), 0.08, mid]}>
-            <boxGeometry args={[0.022, 0.16, depth * 0.7]} />
-            <meshStandardMaterial color={OAK.carcass} roughness={0.7} />
-          </mesh>
-        ))}
         <MyStuff>
           <group userData={MERGE_STATIC}>
         {SHOES.map(([t, tier, colour], i) => (
@@ -259,12 +252,10 @@ function ShelfCloset({
   position,
   rotation = [0, 0, 0],
   width,
-  oak,
 }: {
   position: [number, number, number];
   rotation?: [number, number, number];
   width: number;
-  oak: Surface;
 }) {
   const { deep: DEEP, head: TOP } = RECESS;
   const z = DEEP / 2 - 0.02;
@@ -279,14 +270,14 @@ function ShelfCloset({
   const lx = -(bay + 0.02) / 2;
   const rx = (bay + 0.02) / 2;
 
-  const board = <meshStandardMaterial {...oak} color={OAK.case} roughness={0.62} metalness={0} />;
+  const board = <meshStandardMaterial color={PAINT.kitchen} roughness={0.6} metalness={0} />;
 
   return (
     <group position={position} rotation={rotation}>
       {/* carcass: the upright, then the boards in each column */}
       <mesh position={[0, TOP / 2, z]} receiveShadow>
         <boxGeometry args={[0.02, TOP, DEEP - 0.04]} />
-        <meshStandardMaterial {...oak} color={OAK.carcass} roughness={0.7} metalness={0} />
+        <meshStandardMaterial color={PAINT.kitchen} roughness={0.6} metalness={0} />
       </mesh>
       {([[lx, LEFT], [rx, RIGHT]] as const).map(([x, ys]) =>
         ys.map((y) => (
@@ -415,7 +406,7 @@ function Reeding({ width, height, count }: { width: number; height: number; coun
       {/* Half-round, opening toward +z: three sweeps theta from +z through +x,
           so the front-facing half starts a quarter turn back. */}
       <cylinderGeometry args={[step * 0.42, step * 0.42, 1, 8, 1, false, -Math.PI / 2, Math.PI]} />
-      <meshStandardMaterial color={OAK.case} roughness={0.6} metalness={0} />
+      <meshStandardMaterial map={lightWood("oakVeneer", [0.2, 1])} roughness={0.6} metalness={0} />
     </instancedMesh>
   );
 }
@@ -431,11 +422,9 @@ function Reeding({ width, height, count }: { width: number; height: number; coun
 function TallCabinet({
   position,
   rotation = [0, 0, 0],
-  oak,
 }: {
   position: [number, number, number];
   rotation?: [number, number, number];
-  oak: Surface;
 }) {
   const W = CABINET_W;
   const H = CABINET_H;
@@ -444,7 +433,7 @@ function TallCabinet({
   const T = CABINET_T;
   const DOOR_W = W / 2 - 0.015;
   const DOOR_H = H - 0.08;
-  const carcass = <meshStandardMaterial {...oak} color={OAK.carcass} roughness={0.66} metalness={0} />;
+  const carcass = <meshStandardMaterial map={lightWood("oakVeneer", [1, 1])} roughness={0.6} metalness={0} />;
 
   return (
     <group position={position} rotation={rotation}>
@@ -456,7 +445,7 @@ function TallCabinet({
             rotation={[0.04 * sz, 0, -0.04 * sx]}
           >
             <cylinderGeometry args={[0.014, 0.019, LEG, 8]} />
-            <meshStandardMaterial color={OAK.back} roughness={0.6} />
+            <meshStandardMaterial map={lightWood("oakVeneer", [1, 1])} roughness={0.6} />
           </mesh>
         )),
       )}
@@ -473,7 +462,7 @@ function TallCabinet({
         castShadow
         receiveShadow
       >
-        {carcass}
+        <meshStandardMaterial map={lightWood("oakVeneer", [1, 1], true)} roughness={0.6} metalness={0} />
       </RoundedBox>
 
       {/* The upright between the halves, and the boards of the open half. Only
@@ -517,7 +506,7 @@ function TallCabinet({
           <coneGeometry args={[0.2, 0.17, 22, 1, true]} />
           <meshStandardMaterial color="#3f1f26" roughness={0.9} side={THREE.DoubleSide} />
         </mesh>
-        <pointLight position={[0, 0.3, 0]} intensity={4.6} distance={3.2} decay={1.8} color="#ffc98a" />
+        <pointLight position={[0, 0.3, 0]} intensity={1.6} distance={3.2} decay={1.8} color="#ffdfb8" />
       </group>
     </group>
   );
@@ -575,30 +564,30 @@ function ArchMirror({
 function ShoeBench({
   position,
   rotation = [0, 0, 0],
-  oak,
 }: {
   position: [number, number, number];
   rotation?: [number, number, number];
-  oak: Surface;
 }) {
   const W = BENCH_W;
   const H = BENCH_H;
   const D = BENCH_D;
+  const LIFT = 0.012;
 
   return (
     <group position={position} rotation={rotation}>
-      <group position={[0, H / 2, D / 2]}>
+      {/* Lifted off the floor plane: a base at y 0 shares it and flickers. */}
+      <group position={[0, (H + LIFT) / 2, D / 2]}>
         <OpenBox
           width={W}
-          height={H}
+          height={H - LIFT}
           depth={D}
-          material={<meshStandardMaterial {...oak} color={OAK.case} roughness={0.62} metalness={0} />}
+          material={<meshStandardMaterial map={lightWood("oakVeneer", [1, 1])} roughness={0.6} metalness={0} />}
         />
       </group>
       {[-1, 1].map((s) => (
         <mesh key={s} position={[s * W * 0.165, H / 2, D / 2]}>
           <boxGeometry args={[0.018, H - 0.03, D - 0.02]} />
-          <meshStandardMaterial color={OAK.carcass} roughness={0.7} />
+          <meshStandardMaterial map={lightWood("oakVeneer", [1, 1])} roughness={0.6} />
         </mesh>
       ))}
       {/* what lives in the cubbies */}
@@ -684,6 +673,9 @@ const JAMB = 5.3;
 const BACK = FACE - RECESS.deep;
 const SKIN = BACK - RECESS.back;
 
+/** The bathroom's side of all this, for the tile that covers it. */
+export const NICHE_BATH_SIDE = { z: SKIN, jambZ: SKIN - 0.03, jambX0: NICHE_END, jambX1: JAMB + 0.02 };
+
 /* The shelf unit fills the opening, less a 10mm shadow gap each side so its
    boards are not coplanar with the plaster reveals they die into. */
 const SHELF_W = NICHE_END - RETURN_X - 0.02;
@@ -713,7 +705,7 @@ function NicheLining() {
   const jz0 = SKIN - 0.03;
   const jz1 = FACE;
   const jx1 = JAMB + 0.02;
-  const plaster = <meshStandardMaterial color="#4a4237" roughness={0.9} metalness={0} />;
+  const plaster = <meshStandardMaterial color={PAINT.white} roughness={0.9} metalness={0} />;
 
   const slabs: [string, number, number, number, number, number, number][] = [
     // name, x centre, y centre, z centre, then the three sizes
@@ -752,7 +744,7 @@ function AlcoveLining() {
   const T = ALCOVE.reveal;
   const back = ALCOVE.x + ALCOVE.d;
   const mid = (ALCOVE.z0 + ALCOVE.z1) / 2;
-  const plaster = <meshStandardMaterial color="#4a4237" roughness={0.9} metalness={0} />;
+  const plaster = <meshStandardMaterial color={PAINT.white} roughness={0.9} metalness={0} />;
 
   /* The reveals sit inside the opening rather than beside it. Outside it they
      would end on the wall plane at x 6.30, which still exists there, and two
@@ -817,13 +809,13 @@ export const HALL_SOLIDS: Rect[] = [
   },
 ];
 
-export function Hallway({ oak }: { oak: Surface }) {
+export function Hallway() {
   return (
     <group>
       {/* The plaster of the niche in the bathroom wall, and the one shelf unit
           built into it. */}
       <NicheLining />
-      <ShelfCloset position={at(SHELF_X, 0, BACK)} width={SHELF_W} oak={oak} />
+      <ShelfCloset position={at(SHELF_X, 0, BACK)} width={SHELF_W} />
 
       {/* The coats, in the alcove notched out of the east wall. Its origin is
           the back of the notch and local +z points west into the hall, so the
@@ -834,7 +826,6 @@ export function Hallway({ oak }: { oak: Surface }) {
         rotation={[0, -Math.PI / 2, 0]}
         width={ALCOVE.z1 - ALCOVE.z0 - ALCOVE.reveal * 2 - 0.02}
         depth={ALCOVE.d}
-        oak={oak}
       />
 
       {/* On the return south of the alcove, which is the wall they hang on in
@@ -852,9 +843,9 @@ export function Hallway({ oak }: { oak: Surface }) {
           entré shares with the living room. */}
       {/* Hard against the wall rather than the 50mm off it they were: those
           centimetres are the ones the route past the built-ins is short of. */}
-      <ShoeBench position={at(BENCH_X, 0, SOUTH)} rotation={[0, Math.PI, 0]} oak={oak} />
+      <ShoeBench position={at(BENCH_X, 0, SOUTH)} rotation={[0, Math.PI, 0]} />
       <ArchMirror position={at(BENCH_X, 1.46, SOUTH - 0.01)} rotation={[0, Math.PI, 0]} />
-      <TallCabinet position={at(CABINET_X, 0, SOUTH)} rotation={[0, Math.PI, 0]} oak={oak} />
+      <TallCabinet position={at(CABINET_X, 0, SOUTH)} rotation={[0, Math.PI, 0]} />
     </group>
   );
 }

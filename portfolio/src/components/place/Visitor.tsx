@@ -42,7 +42,7 @@ const TOW = 0.95;
 const FLOOR_EYE = 0.42;
 /** World z of the bed's walkway edge, with clearance. Until the camera is past
  *  it the tow stays above the bedding, or the mattress clips through the view. */
-const OFF_THE_BED = pz(1.34) - 0.2;
+const OFF_THE_BED = pz(1.22) - 0.2;
 const OVER_BED_EYE = 0.95;
 const FORWARD = new THREE.Vector3(0, 0, 1);
 

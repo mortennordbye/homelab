@@ -14,7 +14,7 @@ import { MERGE_STATIC } from "./StaticMerge";
 import { Sonos } from "./Sonos";
 import { Led } from "./Leds";
 import { Television } from "./furniture/living";
-import { OAK } from "@/components/materials/oak";
+import { lightWood } from "@/components/materials/paint";
 
 /**
  * The real homelab, modelled from reference photos of the actual flat, in an
@@ -601,9 +601,8 @@ export function Sideboard({
   const bodyY = LEG + bodyH / 2;
   const floorY = LEG + 0.02;
 
-  // The same plank as every other oak surface in the flat.
-  const oak = { color: OAK.case, roughness: 0.64, metalness: 0 };
-  const oakDark = { color: OAK.carcass, roughness: 0.72, metalness: 0 };
+  // The worktop's oak, grain along the bench.
+  const oak = { map: lightWood("oakVeneer", [1, 1], true), roughness: 0.6, metalness: 0 };
 
   return (
     <group position={position} rotation={rotation}>
@@ -612,23 +611,23 @@ export function Sideboard({
       {/* back */}
       <mesh position={[0, bodyY, -D / 2 - 0.012]} receiveShadow castShadow>
         <boxGeometry args={[W, bodyH, 0.018]} />
-        <meshStandardMaterial {...oakDark} />
+        <meshStandardMaterial {...oak} />
       </mesh>
       {/* bottom */}
       <mesh position={[0, LEG + 0.009, -0.012]} receiveShadow castShadow>
         <boxGeometry args={[W, 0.018, D]} />
-        <meshStandardMaterial {...oakDark} />
+        <meshStandardMaterial {...oak} />
       </mesh>
       {/* top of the cavity */}
       <mesh position={[0, H - 0.009, -0.012]} receiveShadow castShadow>
         <boxGeometry args={[W, 0.018, D]} />
-        <meshStandardMaterial {...oakDark} />
+        <meshStandardMaterial {...oak} />
       </mesh>
       {/* sides */}
       {[-W / 2 + 0.009, W / 2 - 0.009].map((x) => (
         <mesh key={x} position={[x, bodyY, -0.012]} receiveShadow castShadow>
           <boxGeometry args={[0.018, bodyH, D]} />
-          <meshStandardMaterial {...oakDark} />
+          <meshStandardMaterial {...oak} />
         </mesh>
       ))}
       {/* top slab, slightly proud */}
@@ -655,7 +654,7 @@ export function Sideboard({
       {[-0.297, 0.297].map((x) => (
         <mesh key={x} position={[x, bodyY, -0.012]} receiveShadow>
           <boxGeometry args={[0.018, bodyH - 0.06, D - 0.05]} />
-          <meshStandardMaterial color={OAK.back} roughness={0.75} />
+          <meshStandardMaterial {...oak} />
         </mesh>
       ))}
 
@@ -783,12 +782,12 @@ export function HouseDevices({ onInspect }: { onInspect: (hw: Inspected) => void
         </Spot>
       </Inspectable>
       <Inspectable hw={located(house.climate, "overBed", lang)} onInspect={onInspect}>
-        <Spot position={at(5.0, 0.9, 2.695)} rotation={[0, Math.PI, 0]} hit={[0.07, 0.07, 0.03]}>
+        <Spot position={at(5.0, 0.9, 2.595)} rotation={[0, Math.PI, 0]} hit={[0.07, 0.07, 0.03]}>
           <AqaraClimate position={ORIGIN} />
         </Spot>
       </Inspectable>
       <Inspectable hw={located(house.climate, "bathroom", lang)} onInspect={onInspect}>
-        <Spot position={at(5.3, 1.5, 2.805)} hit={[0.07, 0.07, 0.03]}>
+        <Spot position={at(5.3, 1.5, 2.819)} hit={[0.07, 0.07, 0.03]}>
           <AqaraClimate position={ORIGIN} />
         </Spot>
       </Inspectable>

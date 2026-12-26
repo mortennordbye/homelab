@@ -13,6 +13,7 @@ import type { Dict } from "@/lib/i18n";
 import { useRoomLang } from "../lang";
 import { Items, MyStuff, MIRROR_CABINET, VANITY_LOW, VANITY_TOP } from "../Contents";
 import { TAP, Water } from "./shared";
+import { Tiled } from "./tiles";
 
 /** The bathroom: sanitaryware, the shower, the wall cabinet and the washing machine. */
 
@@ -89,10 +90,11 @@ export function Toilet({
   const txt = text[useRoomLang()];
   const DUCT_W = 0.55;
   const DUCT_D = 0.2;
-  /** Boxing height, and the plate on it. The plate has to clear a raised lid:
+  /** Boxing height, 4mm short of the ceiling so the two never share a plane,
+   *  and the plate on it. The plate has to clear a raised lid:
    *  standing up, the lid reaches 1.0, and a plate at the old 0.92 was behind
    *  it — you could open the toilet or flush it, never both. */
-  const DUCT_H = 1.2;
+  const DUCT_H = 2.496;
   const PLATE_Y = 1.09;
 
   /** Pan: rim height, how far it stands off the wall, and the squash that
@@ -138,8 +140,9 @@ export function Toilet({
       {/* the boxing, tiled like the wall it continues */}
       <mesh position={[0, DUCT_H / 2, -DUCT_D / 2]} receiveShadow>
         <boxGeometry args={[DUCT_W, DUCT_H, DUCT_D]} />
-        <meshStandardMaterial color="#575049" roughness={0.6} metalness={0} />
+        <meshStandardMaterial color="#c1b3a4" roughness={0.42} metalness={0} />
       </mesh>
+      <Tiled kind="beigeWall" size={[DUCT_W, DUCT_H]} position={[0, DUCT_H / 2, 0.002]} />
 
       {/* Flush plate: a plate and the two buttons on it, which is the pair
           every cistern buried in a wall here has. */}
@@ -150,7 +153,7 @@ export function Toilet({
           phase.current = 0;
         }}
       >
-        <mesh position={[0, PLATE_Y, 0.004]}>
+        <mesh position={[0, PLATE_Y, 0.007]}>
           <boxGeometry args={[0.2, 0.14, 0.012]} />
           <meshStandardMaterial {...PORCELAIN} roughness={0.34} />
         </mesh>
@@ -512,6 +515,13 @@ export function Shower({
         <meshStandardMaterial {...PORCELAIN} />
       </mesh>
 
+      <Tiled
+        kind="showerFloor"
+        size={[S - 0.04, S - 0.04]}
+        position={[(S - 0.04) / 2, TRAY + 0.003, (S - 0.04) / 2]}
+        rotation={[-Math.PI / 2, 0, 0]}
+      />
+
       {/* The upstand, on the two open sides only: it is what keeps the water
           in, so it exists exactly where there is no wall to do the job. */}
       {([
@@ -730,7 +740,8 @@ export function WashingMachine({
 
   return (
     <group position={position} rotation={rotation}>
-      <group position={[0, 0.42, 0]}>
+      {/* 4mm up: a base on the floor plane flickers. */}
+      <group position={[0, 0.424, 0]}>
         <OpenBox
           width={0.6}
           height={0.84}

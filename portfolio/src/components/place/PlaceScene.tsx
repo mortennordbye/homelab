@@ -802,7 +802,7 @@ function FireLight({ on }: { on: boolean }) {
     if (!l) return;
     const t = reduced ? 0 : clock.elapsedTime;
     l.intensity = on
-      ? 7.2 + Math.sin(t * 7.1) * 0.8 + Math.sin(t * 2.7 + 1.7) * 1.2
+      ? 2.6 + Math.sin(t * 7.1) * 0.3 + Math.sin(t * 2.7 + 1.7) * 0.45
       : 0;
   });
   return (
@@ -870,8 +870,8 @@ function Lighting({
       {/* With the lamps off these come up rather than staying put, or a visitor
           who switched the light off across the room cannot see the lamp well
           enough to switch it back on. */}
-      <ambientLight intensity={anyOn ? 0.16 : 0.34} color="#31251a" />
-      <hemisphereLight args={["#6f9c72", "#241a12", anyOn ? 0.38 : 0.62]} />
+      <ambientLight intensity={anyOn ? 0.3 : 0.2} color="#f3ebe0" />
+      <hemisphereLight args={["#e6e8e4", "#a39b90", anyOn ? 0.75 : 0.3]} />
 
       {/* The lantern. Main light and the only shadow caster, sitting inside
           the shade at the height the shade actually is. A point light this low
@@ -879,10 +879,10 @@ function Lighting({
           down, which is most of what separates lamplight from daylight. */}
       <pointLight
         position={[LANTERN.x, 0.96, LANTERN.z]}
-        intensity={lights.lantern ? 26 : 0}
+        intensity={lights.lantern ? 6.5 : 0}
         distance={8.5}
         decay={1.5}
-        color="#ffd49a"
+        color="#ffe3c2"
         castShadow
         shadow-mapSize={[1024, 1024]}
         shadow-bias={-0.0015}
@@ -894,19 +894,19 @@ function Lighting({
           ceiling stays flat grey and quietly contradicts the fitting. */}
       <pointLight
         position={[LANTERN.x - 0.5, ROOM.h - 0.5, LANTERN.z]}
-        intensity={lights.lantern ? 5 : 0}
+        intensity={lights.lantern ? 0.8 : 0}
         distance={4.4}
         decay={1.9}
-        color="#ffd49a"
+        color="#ffe3c2"
       />
       <FireLight on={lights.stove} />
       {/* the mushroom lamp on the desk, the second pool of warm */}
       <pointLight
         position={[DESK_X + 0.66, 1.0, DESK_Z - 0.12]}
-        intensity={lights.desk ? 8.5 : 0}
+        intensity={lights.desk ? 2.2 : 0}
         distance={3.6}
         decay={1.9}
-        color="#ffca8a"
+        color="#ffdfb8"
       />
       {/* Low warm fills for the three rooms no fitting stands in: the entré,
           the bedroom and the bathroom. Weak enough to read as spill from a
@@ -914,34 +914,34 @@ function Lighting({
           without them those rooms are caves the moment you walk into them. */}
       <pointLight
         position={at(5.2, 1.95, 5.4)}
-        intensity={anyOn ? 5.4 : 0}
+        intensity={anyOn ? 1.8 : 0}
         distance={5.6}
         decay={1.8}
-        color="#ffca8a"
+        color="#ffdfb8"
       />
       <pointLight
         position={at(5.15, 2.05, 1.15)}
-        intensity={anyOn ? 3.2 : 0}
+        intensity={anyOn ? 1.3 : 0}
         distance={4.6}
         decay={1.9}
-        color="#ffca8a"
+        color="#ffdfb8"
       />
       <pointLight
         position={at(5.15, 2.05, 3.7)}
-        intensity={anyOn ? 3.8 : 0}
+        intensity={anyOn ? 1.6 : 0}
         distance={3.8}
         decay={1.9}
-        color="#ffd49a"
+        color="#ffecd6"
       />
       {/* The strip under the wall units, which is the fitting the worktop is
           actually lit by and the one part of the living room the lantern at the
           north end and the desk lamp at the south both fail to reach. */}
       <pointLight
         position={at(3.62, 1.4, 4.03)}
-        intensity={anyOn ? 7.2 : 0}
+        intensity={anyOn ? 1.3 : 0}
         distance={2.7}
         decay={1.6}
-        color="#ffca8a"
+        color="#ffdfb8"
       />
       {/* The three north windows, as light rather than as scenery. Dusk over
           the treeline is a real source and the only one in the flat that is
@@ -949,9 +949,9 @@ function Lighting({
           a window's light actually falls off from. It stays on with the lamps
           off: the room should never go darker than the sky outside it. */}
       {([
-        [1.075, 5.6],
-        [2.45, 5.8],
-        [5.1, 7.0],
+        [1.075, 1.3],
+        [2.45, 1.3],
+        [5.1, 1.6],
       ] as const).map(([x, intensity]) => (
         <pointLight
           key={x}
@@ -1004,12 +1004,12 @@ function Post({ composer }: { composer: React.RefObject<EffectComposerImpl | nul
           makes the lantern look like it is emitting rather than painted. */}
       <Bloom
         intensity={0.42}
-        luminanceThreshold={0.58}
+        luminanceThreshold={0.92}
         luminanceSmoothing={0.26}
         mipmapBlur
       />
       <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />
-      <Vignette offset={0.34} darkness={0.42} blendFunction={BlendFunction.NORMAL} />
+      <Vignette offset={0.34} darkness={0.28} blendFunction={BlendFunction.NORMAL} />
     </EffectComposer>
   );
 }
