@@ -4,7 +4,7 @@ A `CLAUDE.md` for the home directory. Claude Code loads `~/.claude/CLAUDE.md` in
 these rules apply in all projects. The file has no placeholders.
 
 It sets the working approach, the tools (`just` for commands, containers for the runtime,
-`playwright-cli` for the browser), a short security baseline, git rules and the writing style. For
+`playwright-cli` for the browser), a short security baseline, git rules, no AI attribution and the writing style. For
 the `CLAUDE.md` of one repo, use [`../claude-md/`](../claude-md/) instead.
 
 ## Install
@@ -29,4 +29,17 @@ and follow "Steps for Claude" to install the blueprint in my home directory.
    - containers: Docker Desktop, Colima or Docker Engine, as the user prefers
    - `playwright-cli`: `npm install -g @playwright/cli@latest`. It needs Node.js on the host.
 5. Install the browser skill for all projects: `playwright-cli install --skills --global`
-6. Tell the user to start a new session. `/memory` then lists `~/.claude/CLAUDE.md`.
+6. Turn off the attribution that Claude Code adds by itself. Merge this into
+   `~/.claude/settings.json` and keep all other settings:
+
+   ```json
+   {
+     "attribution": {
+       "commit": "",
+       "pr": "",
+       "sessionUrl": false
+     }
+   }
+   ```
+
+7. Tell the user to start a new session. `/memory` then lists `~/.claude/CLAUDE.md`.
