@@ -14,6 +14,7 @@ import { LiveMirror } from "../Mirror";
 import type { Dict } from "@/lib/i18n";
 import { useRoomLang } from "../lang";
 import { Items, overbedStock, wardrobeStock } from "../Contents";
+import { Bedding } from "./bedding";
 import { DOOR_OPEN } from "./shared";
 
 /** The bedroom: the bed, the mirrored wardrobe and the over-bed units. */
@@ -53,32 +54,14 @@ export function Bed({
   return (
     <group position={position} rotation={rotation}>
       {/* divan base, upholstered to the floor */}
-      <mesh position={[0, 0.17, 0]} receiveShadow>
-        <boxGeometry args={[W, 0.34, L]} />
-        <meshStandardMaterial {...cloth("linen", [1.7, 0.34])} color="#443f33" roughness={0.94} metalness={0} />
-      </mesh>
+      <RoundedBox position={[0, 0.172, 0]} args={[W, 0.336, L]} radius={0.014} smoothness={2} receiveShadow>
+        <meshStandardMaterial {...cloth("linen")} color="#443f33" roughness={0.94} metalness={0} />
+      </RoundedBox>
       {/* mattress under a fitted sheet, proud of the base on every side */}
-      <RoundedBox position={[0, 0.44, 0]} args={[W + 0.03, 0.2, L + 0.03]} radius={0.035} smoothness={4} receiveShadow>
+      <RoundedBox position={[0, 0.442, 0]} args={[W + 0.03, 0.2, L + 0.03]} radius={0.045} smoothness={3} receiveShadow>
         <meshStandardMaterial {...cloth("linen")} color={SHEET} roughness={0.95} metalness={0} />
       </RoundedBox>
-
-      {/* Duvet, made: one slab squared to the base and pulled down off the
-          pillows, with the head edge turned back over itself. Overhangs the
-          mattress on both long sides so the base still reads as upholstered. */}
-      <RoundedBox position={[0, 0.585, 0.25]} args={[W + 0.08, 0.12, L * 0.75]} radius={0.05} smoothness={4} castShadow>
-        <meshStandardMaterial {...cloth("linen")} color={LINEN} roughness={0.97} metalness={0} />
-      </RoundedBox>
-      <RoundedBox position={[0, 0.652, -L * 0.22]} args={[W + 0.08, 0.05, 0.17]} radius={0.025} smoothness={4} castShadow>
-        <meshStandardMaterial {...cloth("linen")} color={LINEN} roughness={0.97} metalness={0} />
-      </RoundedBox>
-
-      {/* two pillows squared against the head end */}
-      <RoundedBox position={[-W * 0.235, 0.6, -L / 2 + 0.26]} args={[0.62, 0.14, 0.38]} radius={0.08} smoothness={4} castShadow>
-        <meshStandardMaterial {...cloth("linen")} color={LINEN} roughness={0.97} metalness={0} />
-      </RoundedBox>
-      <RoundedBox position={[W * 0.235, 0.6, -L / 2 + 0.26]} args={[0.62, 0.14, 0.38]} radius={0.08} smoothness={4} castShadow>
-        <meshStandardMaterial {...cloth("linen")} color={LINEN} roughness={0.97} metalness={0} />
-      </RoundedBox>
+      <Bedding colour={LINEN} />
     </group>
   );
 }
@@ -128,10 +111,9 @@ export function MirrorWardrobe({
   /** One leaf: an aluminium panel with a mirror laid on its face. */
   const leaf = (z: number) => (
     <>
-      <mesh position={[0, H / 2, z]} castShadow>
-        <boxGeometry args={[lw, H, 0.018]} />
+      <RoundedBox position={[0, H / 2, z]} args={[lw, H, 0.018]} radius={0.003} smoothness={1} castShadow>
         <meshStandardMaterial {...ANODISED} />
-      </mesh>
+      </RoundedBox>
       {/* Darker and fully metal when not live: most of what the reflector shows
           is the dim room, and dim glass here reads as a lit panel. */}
       <LiveMirror
@@ -176,15 +158,30 @@ export function MirrorWardrobe({
         <group position={[lw / 2, 0, 0]}>{leaf(D / 2 + 0.01)}</group>
       </Occluder>
       <Drawer label={txt.wardrobe} to={[lw, 0, 0]}>
-        <group position={[-lw / 2, 0, 0]}>{leaf(D / 2 + 0.032)}</group>
+        <group position={[-lw / 2, 0, 0]}>
+          {leaf(D / 2 + 0.032)}
+          {/* the grip profiles down both stiles. Only this leaf has room for
+              them: the fixed one passes 4mm behind. */}
+          {[-1, 1].map((s) => (
+            <RoundedBox
+              key={s}
+              position={[s * (lw / 2 - 0.007), H / 2, D / 2 + 0.043]}
+              args={[0.012, H - F * 2 - 0.004, 0.012]}
+              radius={0.004}
+              smoothness={2}
+              castShadow={false}
+            >
+              <meshStandardMaterial {...ANODISED} />
+            </RoundedBox>
+          ))}
+        </group>
       </Drawer>
 
       {/* head and foot track */}
       {[H - F / 2, F / 2].map((y) => (
-        <mesh key={y} position={[0, y, D / 2 + 0.026]}>
-          <boxGeometry args={[width, F, 0.056]} />
+        <RoundedBox key={y} position={[0, y, D / 2 + 0.026]} args={[width, F - 0.002, 0.056]} radius={0.003} smoothness={1}>
           <meshStandardMaterial {...ANODISED} />
-        </mesh>
+        </RoundedBox>
       ))}
     </group>
   );
@@ -256,10 +253,9 @@ export function OverbedUnits({
             pivot={[cx + (right ? hw : -hw), cy, D / 2]}
             angle={right ? DOOR_OPEN : -DOOR_OPEN}
           >
-            <mesh position={[cx, cy, D / 2 + 0.005]} castShadow>
-              <boxGeometry args={[w - 0.016, rowH - 0.016, 0.018]} />
+            <RoundedBox position={[cx, cy, D / 2 + 0.01]} args={[w - 0.006, rowH - 0.006, 0.018]} radius={0.003} smoothness={1} castShadow>
               <meshStandardMaterial color={PAINT.kitchen} roughness={0.6} metalness={0} />
-            </mesh>
+            </RoundedBox>
           </Door>
         );
       })}
