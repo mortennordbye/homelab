@@ -26,6 +26,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { RoomLoading, type LoadStage } from "@/components/place/RoomLoading";
+import { WallCull } from "./Mirror";
 import { RoomIntro } from "./RoomIntro";
 import * as THREE from "three";
 import type { PointerLockControls as PointerLockControlsImpl } from "three-stdlib";
@@ -1821,6 +1822,7 @@ export default function PlaceScene({
           />
           <WorldMatrices />
           {process.env.NODE_ENV !== "production" && <BakeHook />}
+          <WallCull />
           <ContextGuard onLost={onContextLost} />
           </RoomLangContext>
         </Canvas>

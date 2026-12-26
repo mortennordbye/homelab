@@ -1,10 +1,10 @@
 "use client";
 
-import { MeshReflectorMaterial } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
-import { Activity, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { wallDistance } from "./interaction";
+import { hideBehindWalls, unhide } from "./wallCull";
 
 const frustum = new THREE.Frustum();
 const viewProj = new THREE.Matrix4();
@@ -62,56 +62,186 @@ export function useSeen(ref: React.RefObject<THREE.Mesh | null>, reach = 8) {
   return seen;
 }
 
-/**
- * The reflector's settings for a mirror you are meant to see yourself in:
- * sharp, no blur. Each one renders the flat again every frame, so it is only
- * live while it can be seen.
- */
-export function SharpReflector({ resolution = 1024 }: { resolution?: number }) {
-  return (
-    <MeshReflectorMaterial
-      resolution={resolution}
-      mirror={1}
-      blur={[0, 0]}
-      mixBlur={0}
-      mixStrength={1.1}
-      depthScale={0}
-      color="#9aa09c"
-      roughness={0.05}
-      metalness={0.6}
-    />
-  );
+/** The reflector's surface: the mirrored picture times a little tint, sharp. */
+class MirrorMaterial extends THREE.MeshStandardMaterial {
+  readonly picture = { value: null as THREE.Texture | null };
+  readonly projector = { value: new THREE.Matrix4() };
+
+  constructor() {
+    super({ color: "#9aa09c", roughness: 0.05, metalness: 0.6 });
+  }
+
+  onBeforeCompile(shader: THREE.WebGLProgramParametersWithUniforms) {
+    shader.uniforms.picture = this.picture;
+    shader.uniforms.projector = this.projector;
+    shader.vertexShader = `uniform mat4 projector;\nvarying vec4 vPicture;\n${shader.vertexShader}`.replace(
+      "#include <project_vertex>",
+      "#include <project_vertex>\nvPicture = projector * vec4(position, 1.0);",
+    );
+    shader.fragmentShader = `uniform sampler2D picture;\nvarying vec4 vPicture;\n${shader.fragmentShader}`.replace(
+      "#include <emissivemap_fragment>",
+      "#include <emissivemap_fragment>\ndiffuseColor.rgb *= texture2DProj(picture, vPicture).rgb * 1.1;",
+    );
+  }
+}
+
+const NDC_TO_UV = new THREE.Matrix4().set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1);
+const crop = new THREE.Matrix4();
+const plane = new THREE.Plane();
+const clip = new THREE.Vector4();
+const q = new THREE.Vector4();
+const reflection = new THREE.Matrix4();
+
+/** The rectangle of the picture the pane covers, in target pixels with one to
+ *  spare for filtering, or null when it covers none. */
+function paneRect(m: THREE.Mesh, eye: THREE.PerspectiveCamera, size: number) {
+  const { min, max } = m.geometry.boundingBox!;
+  let [x0, y0, x1, y1] = [1, 1, -1, -1];
+  for (const x of [min.x, max.x]) {
+    for (const y of [min.y, max.y]) {
+      clip.set(x, y, 0, 1).applyMatrix4(m.matrixWorld);
+      clip.applyMatrix4(eye.matrixWorldInverse).applyMatrix4(eye.projectionMatrix);
+      // A corner beside or behind the eye has no place in the picture: take all of it.
+      if (clip.w < 0.01) return [0, 0, size, size] as const;
+      x0 = Math.min(x0, clip.x / clip.w);
+      x1 = Math.max(x1, clip.x / clip.w);
+      y0 = Math.min(y0, clip.y / clip.w);
+      y1 = Math.max(y1, clip.y / clip.w);
+    }
+  }
+  const px = (v: number) => (v * 0.5 + 0.5) * size;
+  const left = Math.max(0, Math.floor(px(x0)) - 1);
+  const low = Math.max(0, Math.floor(px(y0)) - 1);
+  const right = Math.min(size, Math.ceil(px(x1)) + 1);
+  const top = Math.min(size, Math.ceil(px(y1)) + 1);
+  return right > left && top > low ? ([left, low, right, top] as const) : null;
 }
 
 /**
- * A mirror pane: a live reflector while it can be seen, and dim glass when it
- * cannot. Hidden, never unmounted: drei does not dispose a reflector's render
- * targets. The stand-in stays in the scene graph either way, so its world
- * matrix is what the visibility test reads.
+ * Renders the flat into `target` as the pane mirrors it. Only the part of the
+ * picture the pane covers is drawn, through a frustum just as narrow, so what
+ * the pane cannot show is culled. The pixels land where a full picture would
+ * have them.
+ */
+function renderMirror(
+  gl: THREE.WebGLRenderer,
+  scene: THREE.Scene,
+  camera: THREE.Camera,
+  m: THREE.Mesh,
+  eye: THREE.PerspectiveCamera,
+  target: THREE.WebGLRenderTarget,
+) {
+  const material = m.material as MirrorMaterial;
+  material.picture.value = target.texture;
+  const size = target.width;
+  if (!m.geometry.boundingBox) m.geometry.computeBoundingBox();
+
+  normal.set(0, 0, 1).transformDirection(m.matrixWorld);
+  centre.setFromMatrixPosition(m.matrixWorld);
+  plane.setFromNormalAndCoplanarPoint(normal, centre);
+  if (plane.distanceToPoint(toCamera.setFromMatrixPosition(camera.matrixWorld)) <= 0) return;
+
+  /* The camera reflected in the plane, then flipped on its own x so it stays
+     right-handed and the faces keep their winding. */
+  const { x, y, z } = normal;
+  const d = plane.constant;
+  reflection.set(
+    1 - 2 * x * x, -2 * x * y, -2 * x * z, -2 * d * x,
+    -2 * x * y, 1 - 2 * y * y, -2 * y * z, -2 * d * y,
+    -2 * x * z, -2 * y * z, 1 - 2 * z * z, -2 * d * z,
+    0, 0, 0, 1,
+  );
+  eye.matrixWorld.copy(camera.matrixWorld).premultiply(reflection).scale(corner.set(-1, 1, 1));
+  eye.matrixWorldInverse.copy(eye.matrixWorld).invert();
+  eye.projectionMatrix.copy(camera.projectionMatrix);
+
+  material.projector.value
+    .copy(NDC_TO_UV)
+    .multiply(eye.projectionMatrix)
+    .multiply(eye.matrixWorldInverse)
+    .multiply(m.matrixWorld);
+
+  const rect = paneRect(m, eye, size);
+  if (!rect) return;
+  const [left, low, right, top] = rect;
+  const w = right - left;
+  const h = top - low;
+  target.viewport.set(left, low, w, h);
+  target.scissor.set(left, low, w, h);
+  const p = eye.projectionMatrix.premultiply(
+    crop.set(size / w, 0, 0, (size - left - right) / w, 0, size / h, 0, (size - low - top) / h, 0, 0, 1, 0, 0, 0, 0, 1),
+  ).elements;
+
+  /* The near plane moved onto the glass, or the wall behind it fills the
+     picture: http://www.terathon.com/code/oblique.html */
+  plane.applyMatrix4(eye.matrixWorldInverse);
+  clip.set(plane.normal.x, plane.normal.y, plane.normal.z, plane.constant);
+  q.set((Math.sign(clip.x) + p[8]) / p[0], (Math.sign(clip.y) + p[9]) / p[5], -1, (1 + p[10]) / p[14]);
+  clip.multiplyScalar(2 / clip.dot(q));
+  p[2] = clip.x;
+  p[6] = clip.y;
+  p[10] = clip.z + 1;
+  p[14] = clip.w;
+
+  plane.setFromNormalAndCoplanarPoint(normal, centre);
+  const hidden = hideBehindWalls(gl, scene, corner.setFromMatrixPosition(eye.matrixWorld), plane);
+  m.visible = false;
+  gl.setRenderTarget(target);
+  gl.state.buffers.depth.setMask(true);
+  if (!gl.autoClear) gl.clear();
+  gl.render(scene, eye);
+  gl.setRenderTarget(null);
+  m.visible = true;
+  unhide(hidden);
+}
+
+/**
+ * A mirror pane you are meant to see yourself in: live while it can be seen,
+ * and dim glass when it cannot. Each live one renders the flat again every
+ * frame. Hidden, never unmounted, so its program is compiled behind the
+ * loading screen. The stand-in stays in the scene graph either way, so its
+ * world matrix is what the visibility test reads.
  */
 export function LiveMirror({
   geometry,
   position,
-  resolution,
+  resolution = 1024,
   fallback,
 }: {
   /** A plane facing local +z. */
   geometry: THREE.BufferGeometry;
   position?: [number, number, number];
-  /** Each reflector is a full extra render; small panes can take fewer pixels. */
+  /** Pixels across the whole view, of which the pane takes its share. */
   resolution?: number;
   /** The stand-in's material, when dim glass is wrong for the frame it sits in. */
   fallback?: React.ReactNode;
 }) {
   const standIn = useRef<THREE.Mesh>(null);
+  const pane = useRef<THREE.Mesh>(null);
   const live = useSeen(standIn);
+
+  const material = useMemo(() => new MirrorMaterial(), []);
+  useEffect(() => () => material.dispose(), [material]);
+  const eye = useMemo(() => {
+    const c = new THREE.PerspectiveCamera();
+    c.matrixWorldAutoUpdate = false;
+    return c;
+  }, []);
+  const target = useMemo(() => {
+    const t = new THREE.WebGLRenderTarget(resolution, resolution, { type: THREE.HalfFloatType });
+    t.scissorTest = true;
+    return t;
+  }, [resolution]);
+  useEffect(() => () => target.dispose(), [target]);
+
+  useFrame(({ gl, scene, camera }) => {
+    if (!live || !pane.current) return;
+    renderMirror(gl, scene, camera, pane.current, eye, target);
+  });
+
   return (
     <>
-      <Activity mode={live ? "visible" : "hidden"}>
-        <mesh geometry={geometry} position={position}>
-          <SharpReflector resolution={resolution} />
-        </mesh>
-      </Activity>
+      <mesh ref={pane} geometry={geometry} position={position} material={material} visible={live} />
       <mesh ref={standIn} geometry={geometry} position={position} visible={!live}>
         {fallback ?? (
           <meshStandardMaterial color="#4a5057" roughness={0.06} metalness={0.6} envMapIntensity={2.2} />
@@ -119,4 +249,15 @@ export function LiveMirror({
       </mesh>
     </>
   );
+}
+
+/** The same cull for the visitor's own view: hidden after everything has moved
+ *  (0.5) and back before anything else renders the scene (2). */
+export function WallCull() {
+  const hidden = useRef<THREE.Object3D[]>([]);
+  useFrame(({ gl, scene, camera }) => {
+    hidden.current = hideBehindWalls(gl, scene, camera.position);
+  }, 0.6);
+  useFrame(() => unhide(hidden.current), 1.5);
+  return null;
 }

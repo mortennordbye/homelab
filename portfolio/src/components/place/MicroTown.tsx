@@ -162,7 +162,10 @@ export function MicroTown({ position, running }: { position: [number, number, nu
   useFrame((_, rawDelta) => {
     const delta = Math.min(rawDelta, 0.05);
     speed.current = THREE.MathUtils.damp(speed.current, running ? 1 : 0, 2.5, delta);
-    if (speed.current < 1e-4) return;
+    // Still turning means the door may not be shut yet.
+    const seen = running || speed.current > 1e-4;
+    if (plate.current) plate.current.visible = seen;
+    if (!seen) return;
     if (plate.current) plate.current.rotation.y += speed.current * TURN * Math.PI * 2 * delta;
     // The car laps the other way round, a little faster than the plate turns.
     lap.current -= speed.current * 0.9 * delta;

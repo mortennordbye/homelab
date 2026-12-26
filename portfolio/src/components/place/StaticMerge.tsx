@@ -3,6 +3,7 @@
 import { useLayoutEffect, useRef } from "react";
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import { WALL_T, ZONES, px, pz } from "./flat";
 
 /**
  * userData that keeps a subtree out of `StaticMerge`. Anything whose transform
@@ -101,9 +102,27 @@ function meshKey(mesh: THREE.Mesh): string | null {
   return `${material}#${attrs.sort().join(",")}#${g.index ? "i" : "n"}#${mesh.castShadow}${mesh.receiveShadow}`;
 }
 
+/* The two rooms with walls all round. */
+const CLOSED = [ZONES.bedroom, ZONES.bath].map(
+  (r) =>
+    new THREE.Box3(
+      new THREE.Vector3(px(r.x0) - WALL_T / 2, -Infinity, pz(r.z0) - WALL_T / 2),
+      new THREE.Vector3(px(r.x1) + WALL_T / 2, Infinity, pz(r.z1) + WALL_T / 2),
+    ),
+);
+const bounds = new THREE.Box3();
+
+/** Which closed room a mesh is wholly in, or -1. The merge keeps those rooms
+ *  apart, so a wall can hide a whole room from the eye (see wallCull.ts). */
+function closedRoom(mesh: THREE.Mesh) {
+  if (!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox();
+  bounds.copy(mesh.geometry.boundingBox!).applyMatrix4(mesh.matrixWorld);
+  return CLOSED.findIndex((r) => r.containsBox(bounds));
+}
+
 /**
- * Draws its static children as one mesh per material instead of one mesh
- * per piece. The flat was bound by draw-call submission, and almost none of
+ * Draws its static children as one mesh per material and room instead of one
+ * mesh per piece. The flat was bound by draw-call submission, and almost none of
  * its hundreds of boards, panels and fronts ever change after mount.
  *
  * Runs once, after the subtree mounts. The originals are hidden, not removed,
@@ -137,7 +156,10 @@ export function StaticMerge({ children }: { children: React.ReactNode }) {
         const mesh = o as THREE.Mesh;
         const key = meshKey(mesh);
         if (key && leaf) leafBuckets.set(key, [...(leafBuckets.get(key) ?? []), { mesh, leaf }]);
-        else if (key) buckets.set(key, [...(buckets.get(key) ?? []), mesh]);
+        else if (key) {
+          const bucket = `${closedRoom(mesh)}#${key}`;
+          buckets.set(bucket, [...(buckets.get(bucket) ?? []), mesh]);
+        }
       }
       o.children.forEach((c) => visit(c, blocked, leaf));
     };

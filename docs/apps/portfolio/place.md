@@ -454,8 +454,9 @@ drawn on demand, and a caster that moves every frame would redraw it every frame
 is collapsed for the visitor's own view and restored for the mirrors, per render. The neck
 subtree's matrices are refreshed by hand, because the scene's matrices are updated once a frame.
 
-The three mirrors (wardrobe, hall arch, bathroom cabinet) are `LiveMirror`/`SharpReflector` from
-`Mirror.tsx`. Each live reflector is a full extra render of the flat. So a pane is only live
+The three mirrors (wardrobe, hall arch, bathroom cabinet) are `LiveMirror` from
+`Mirror.tsx`. Each live pane is an extra render of the flat. It draws only the rectangle of the
+picture that the pane covers, through a frustum just as narrow. So a pane is only live
 while the visitor can see it (`useSeen`): in front of it, within 8m, in the frustum, and with a
 clear line through the interior walls from the eye to its centre or a corner. That keeps the
 pane live through a doorway and off behind a wall. The two small bathroom panes render at half
@@ -549,11 +550,16 @@ registers itself. `LedField` draws them all as one instanced mesh with a per-ins
 attribute, updated from one `useFrame`. The field reads each anchor's position once, so never put
 an `Led` on something that moves. It holds `MAX` LEDs and skips any past that, with no warning.
 
-A reflector is a second copy of the flat. drei's `MeshReflectorMaterial` renders the whole scene
-from a mirrored camera every frame, so the floor is a plain standard material. The wardrobe
-mirrors are real, but they are live only inside `MIRROR_LIVE` in `furniture/bedroom.tsx`. Outside it,
-`<Activity>` hides them and a dark metal stand-in shows. Hide them, never unmount them. drei
-does not dispose its render targets, so every remount leaks GPU memory.
+`WallCull` (in `Mirror.tsx`, the test is in `wallCull.ts`) hides every mesh that stands wholly
+behind one interior wall, for the visitor's view and for each mirror's. The walls come from
+`wallBoxes()`, and a doorway is always a hole, so nothing pops when a door moves. The meshes are
+hidden only while the renderer draws. A frame that also draws the shadow map hides nothing. A wall
+nearer than 0.25m does not count, because the camera's near plane can cut through it. The static
+merge keeps the bedroom and the bathroom in their own meshes, so a wall can hide the whole room.
+
+A mirror is a second copy of what it shows, so the floor is a plain standard material. A mirror that
+is not live shows a stand-in. Hide a pane, never unmount it, so its shader is compiled behind the
+loading screen.
 
 Anything that suspends (`Environment`, `useTexture`, `useGLTF`) sits inside the same `<Suspense>`
 as `EffectComposer`. Otherwise React tears the Canvas subtree down during the load, and the
