@@ -92,6 +92,8 @@ import {
   WashingMachine,
 } from "./furniture/bathroom";
 import { Downlights } from "./Downlights";
+import { GlowMaterial } from "./light/Rig";
+import type { LightKey, Lights } from "./light/scenes";
 import { Bed, BedLedge, MirrorWardrobe, OverbedUnits } from "./furniture/bedroom";
 import { Curtains, HallRunner, JuteRug, PleatedBlind } from "./furniture/textiles";
 
@@ -100,11 +102,6 @@ import { Curtains, HallRunner, JuteRug, PleatedBlind } from "./furniture/textile
 // and forgetting the other.
 export const ROOM = FLAT;
 
-/** The four switchable sources in the living room, each with its own switch.
- *  The point lights that are not fittings — the lantern's ceiling bounce and
- *  the per-room fills — are not keys here. See the rig in PlaceScene. */
-export type LightKey = "lantern" | "desk" | "stove";
-export type Lights = Record<LightKey, boolean>;
 
 /** Height of the dado rail. Every wall-mounted object in the flat hangs at
  *  1.42 or above, so the panelling clears all of them. */
@@ -391,7 +388,7 @@ const text: Dict<{
     turnOn: "turn on",
     turnOff: "turn off",
     lantern: "the lantern",
-    lanternDetail: "the main light in here",
+    lanternDetail: "press L for all the lights",
     sofa: "the sofa",
     sitDown: "sit down",
     sofaDetail: "facing the dashboard on the TV",
@@ -410,7 +407,7 @@ const text: Dict<{
     turnOn: "slå på",
     turnOff: "slå av",
     lantern: "lykta",
-    lanternDetail: "hovedlyset her inne",
+    lanternDetail: "trykk L for alle lysene",
     sofa: "sofaen",
     sitDown: "sette deg",
     sofaDetail: "med dashbordet på TV-en rett foran",
@@ -792,14 +789,11 @@ function Lantern({
             rotation={[0, ry, 0]}
           >
             <planeGeometry args={[S - POST * 1.6, SHADE_H - POST]} />
-            <meshStandardMaterial
+            <GlowMaterial
+              channel="lantern"
+              strength={2.3}
+              paper
               color="#2a1405"
-              emissive="#ff6408"
-              /* Goes fully dark with the light. The base colour is nearly black
-                 by design (see above), so dropping the emission leaves unlit
-                 paper rather than a grey panel — a shade that stops glowing but
-                 still reads as a shade. */
-              emissiveIntensity={on ? 2.3 : 0}
               roughness={0.92}
               side={THREE.DoubleSide}
             />
@@ -846,11 +840,11 @@ function MushroomLamp({
         {/* the dome, lit from inside */}
         <mesh position={[0, 0.118, 0]} castShadow>
           <sphereGeometry args={[0.078, 24, 16, 0, Math.PI * 2, 0, Math.PI * 0.62]} />
-          <meshStandardMaterial
+          <GlowMaterial
+            channel="desk"
+            strength={1.5}
             color="#ffdcae"
             roughness={0.42}
-            emissive="#ffa74e"
-            emissiveIntensity={on ? 1.5 : 0}
             side={THREE.DoubleSide}
           />
         </mesh>
@@ -1528,7 +1522,7 @@ export function Room({
       <MirrorWardrobe position={at(6.01, 0, 0.605)} rotation={[0, -Math.PI / 2, 0]} width={1.11} oak={oak} />
       <OverbedUnits position={at(6.11, 0, 1.93)} rotation={[0, -Math.PI / 2, 0]} width={1.54} />
       <BedLedge />
-      <Downlights on={lights.lantern || lights.desk || lights.stove} />
+      <Downlights />
       {/* No detail line: what lying down does is for the visitor to find. */}
       <Interactive
         label={t.bed}

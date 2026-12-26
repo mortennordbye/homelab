@@ -5,7 +5,7 @@ import { FLAT, SPOTS, at } from "../flat";
  * layers add up. Change anything here or move a wall, and the file must be
  * baked again (`make room-light`).
  */
-export const LAYERS = ["window", "spill", "lantern", "desk", "stove", "screen"] as const;
+export const LAYERS = ["window", "screen", "lantern", "desk", "stove", "living", "kitchen", "bedroom", "bath"] as const;
 export type Layer = (typeof LAYERS)[number];
 
 /**
@@ -37,20 +37,20 @@ type Source = {
   down?: boolean;
 };
 
-const spots = (at: [number, number, number][], intensity: number, color: string): Source[] =>
-  at.map(([x, , z]) => ({ layer: "spill", position: [x, FLAT.h - 0.02, z], intensity, color, size: [0.14, 0.14], down: true }));
+const spots = (layer: Layer, at: [number, number, number][], intensity: number, color: string): Source[] =>
+  at.map(([x, , z]) => ({ layer, position: [x, FLAT.h - 0.02, z], intensity, color, size: [0.14, 0.14], down: true }));
 
 /** Light with no lamp in the running scene. It exists only in the bake. */
 export const SOURCES: Source[] = [
   { layer: "window", position: at(1.075, 1.6, 0.02), intensity: 1.3, color: "#8fb4c9", size: [1.1, 1.05] },
   { layer: "window", position: at(2.45, 1.6, 0.02), intensity: 1.3, color: "#8fb4c9", size: [1.1, 1.05] },
   { layer: "window", position: at(5.1, 1.6, 0.02), intensity: 1.6, color: "#8fb4c9", size: [1.3, 1.05] },
-  { layer: "spill", position: at(3.3, 1.36, 3.6), intensity: 1.0, color: "#ffdfb8", size: 0.12 },
+  { layer: "kitchen", position: at(3.3, 1.36, 3.6), intensity: 1.0, color: "#ffdfb8", size: 0.12 },
   { layer: "lantern", position: [at(0, 0, 2.9)[0], 2.0, at(0, 0, 2.9)[2]], intensity: 0.8, color: "#ffe3c2", size: 0.12 },
   { layer: "screen", position: at(1.2, 1.25, 5.2), intensity: 1.6, color: "#bcd8ef", size: 0.12 },
-  // The living room's are dimmed, so the lantern stays the main light.
-  ...spots(SPOTS.living, 0.35, "#ffe6c8"),
-  ...spots(SPOTS.bedroom, 3.8, "#ffeedb"),
-  ...spots(SPOTS.hall, 2.6, "#ffe6c8"),
-  ...spots(SPOTS.bath, 2.2, "#fff2e4"),
+  // The living room's are weak, so the lantern stays the main light.
+  ...spots("living", SPOTS.living, 0.35, "#ffe6c8"),
+  ...spots("bedroom", SPOTS.bedroom, 3.8, "#ffeedb"),
+  ...spots("living", SPOTS.hall, 2.6, "#ffe6c8"),
+  ...spots("bath", SPOTS.bath, 2.2, "#fff2e4"),
 ];

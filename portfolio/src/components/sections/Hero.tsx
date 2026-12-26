@@ -169,7 +169,7 @@ export function Hero({
             >
               <span ref={screenRef} className="relative block aspect-video w-full max-w-[300px] shrink-0 overflow-hidden rounded-[2px] border-t border-l border-r border-b border-t-[color:var(--lit-edge)] border-l-[color:var(--lit-edge-soft)] border-r-[color:var(--dark-edge)] border-b-[color:var(--dark-edge)] bg-black shadow-[var(--cast)] transition-[border-color,box-shadow] duration-500 group-hover:border-accent/65 group-hover:shadow-[0_22px_60px_-26px_rgba(var(--accent-rgb),0.55)] sm:w-[268px]">
                 <Image
-                  src="/images/room-poster.webp"
+                  src="/images/room-evening.webp"
                   alt=""
                   aria-hidden
                   fill
@@ -246,7 +246,7 @@ export function Hero({
             {/* Exposure walks down to what the loading screen opens on, so the
                 route change is not also a brightness step. */}
             <Image
-              src="/images/room-poster.webp"
+              src="/images/room-evening.webp"
               alt=""
               aria-hidden
               fill

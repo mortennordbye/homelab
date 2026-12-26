@@ -2,23 +2,33 @@
 
 import { useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
-import { DOWNLIGHTS, FLAT } from "./flat";
+import { DOWNLIGHTS, FLAT, SPOTS } from "./flat";
+import { GlowMaterial } from "./light/Rig";
+
+type Place = [number, number, number];
+const GROUPS: ["living" | "bedroom" | "bath", Place[]][] = [
+  ["living", [...SPOTS.living, ...SPOTS.hall]],
+  ["bedroom", SPOTS.bedroom],
+  ["bath", SPOTS.bath],
+];
 
 /** The recessed ceiling spots: a flat white ring and the silver cup inside it.
  *  Their light is in `light.bin`, not in a lamp here: move one in `SPOTS` and
  *  the light must be baked again. */
-export function Downlights({ on }: { on: boolean }) {
+export function Downlights() {
   const [cup, glow] = useMemo(() => [radial(CUP), radial(GLOW)], []);
   return (
     <>
-      <Spots y={0.001}>
+      <Spots at={DOWNLIGHTS} y={0.001}>
         <cylinderGeometry args={[0.047, 0.043, 0.002, 40]} />
         <meshStandardMaterial color="#f6f4ef" roughness={0.5} />
       </Spots>
-      <Spots y={0.0025} faceDown>
-        <circleGeometry args={[0.034, 40]} />
-        <meshStandardMaterial map={cup} emissive="#fff0dc" emissiveMap={glow} emissiveIntensity={on ? 1.6 : 0} roughness={0.4} />
-      </Spots>
+      {GROUPS.map(([channel, at]) => (
+        <Spots key={channel} at={at} y={0.0025} faceDown>
+          <circleGeometry args={[0.034, 40]} />
+          <GlowMaterial channel={channel} strength={1.8} map={cup} emissiveMap={glow} roughness={0.4} />
+        </Spots>
+      ))}
     </>
   );
 }
@@ -46,17 +56,17 @@ function radial(stops: [number, string][]) {
   return t;
 }
 
-function Spots({ y, faceDown = false, children }: { y: number; faceDown?: boolean; children: React.ReactNode }) {
+function Spots({ at, y, faceDown = false, children }: { at: Place[]; y: number; faceDown?: boolean; children: React.ReactNode }) {
   const ref = useRef<THREE.InstancedMesh>(null);
   useLayoutEffect(() => {
     const m = new THREE.Matrix4();
     if (faceDown) m.makeRotationX(Math.PI / 2);
-    DOWNLIGHTS.forEach(([x, , z], i) => ref.current!.setMatrixAt(i, m.setPosition(x, FLAT.h - y, z)));
+    at.forEach(([x, , z], i) => ref.current!.setMatrixAt(i, m.setPosition(x, FLAT.h - y, z)));
     ref.current!.instanceMatrix.needsUpdate = true;
     ref.current!.computeBoundingSphere();
-  }, [y, faceDown]);
+  }, [at, y, faceDown]);
   return (
-    <instancedMesh ref={ref} args={[undefined, undefined, DOWNLIGHTS.length]}>
+    <instancedMesh ref={ref} args={[undefined, undefined, at.length]}>
       {children}
     </instancedMesh>
   );

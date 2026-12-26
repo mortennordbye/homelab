@@ -65,7 +65,7 @@ All under `portfolio/src/`.
 | `app/place/page.tsx` | Server component. Reads case studies, certs and career from disk and passes them down. |
 | `app/place/PlaceClient.tsx` | Thin client wrapper: `next/dynamic` with `ssr:false` is illegal in a Server Component. |
 | `components/place/PlaceScene.tsx` | The root: scene composition, lighting, post-processing, HUD, all card state, the loading flow. |
-| `components/place/light/` | The bounced light: `grids.ts` (probe volumes and baked sources), `bake.ts` (development only), `light.bin` (the result) and `BakedLight.tsx` (loads and mixes it). `RoomReflection.tsx` photographs the flat after each lamp change: what metal, glass and glaze mirror. |
+| `components/place/light/` | The bounced light: `grids.ts` (probe volumes and baked sources), `bake.ts` (development only), `light.bin` (the result) and `BakedLight.tsx` (loads and mixes it). `scenes.ts` holds the ten light scenes and turns the state of the switches into a level per lamp, `Rig.tsx` fades to it. `RoomReflection.tsx` photographs the flat after each lamp change: what metal, glass and glaze mirror. |
 | `components/place/Room.tsx` | Room shell and furniture: walls, floor, desk, door, lantern, sideboard placement, object placement. Also owns `DESK_SCREEN` / `DESK_TERMINAL`, because the stands have to agree with them. |
 | `components/place/flat.ts` | The floor plan: zones, wall runs with door openings, the positions of the desk, chair, stove, table and lantern that the collision boxes also read, and the plan-to-world helpers (`at`, `px`, `pz`). Placements are written in plan metres so they can be checked against the drawing. |
 | `components/place/furniture/` | One file per room (`living`, `kitchen`, `bathroom`, `bedroom`), `textiles` for rugs, curtains and the blind, and `shared` for what more than one room uses. Objects with many parts have their own file. `parts.ts` (metal, glass, bevels), `geo.ts` (shapes) and `sanitary.ts` (bathroom finishes) hold what they share. |
@@ -96,6 +96,7 @@ All under `portfolio/src/`.
 | `components/place/feed.ts` | `/api/v1/infra` polling and staleness rules, `useRepos` and `useProjectRepos`. |
 | `components/place/interaction.tsx` | Look-at-and-press: raycast registry, `Interactive` wrapper. |
 | `components/place/StaticMerge.tsx` | Wraps `Room`: after mount, draws the static meshes as one mesh per material and hides the originals. `NO_MERGE` is the opt-out. |
+| `components/place/LightPanel.tsx` | The lights button and the panel behind it: a switch, a dimmer and scenes per room. |
 | `components/place/Hud.tsx` | Aiming dot, look-at prompt, keybinds, `InfoPanel` sheet. |
 | `components/place/LeaderLabel.tsx`, `components/place/Marker.tsx` | The house annotation device the prompts are built from, and its brass marker. |
 | `components/place/RoomIntro.tsx`, `components/place/RoomLoading.tsx` | The desktop intro card and the loading screen, sharing one poster backdrop. |
@@ -433,9 +434,18 @@ A fitting must not shadow the room from a light that it encloses. Frame members 
 light source do not cast shadows. The members side-on to it do, like the lantern's corner posts
 that stripe the floor pool.
 
+The visitor controls the light from a panel (the L key, or the button in the corner), one card per
+room as in Home Assistant. It is not connected to the real lamps. The flat opens in Relax, and a
+return visit starts there again. `Lights` in `light/scenes.ts` is the whole state, and `rigOf`
+turns it into a colour and a level per channel. `LightRig` fades the channels in a frame callback,
+and `Lamp`, `GlowMaterial`, `FillLight` and `BakedLight` read them there, so a fade renders no
+React. A new lamp takes a channel: a `Lamp` for a live one, a layer in `LAYERS` for a baked one.
+Never unmount or hide a live lamp to switch it off. That changes the light count, and every
+material compiles again.
+
 The bounced light is computed ahead of time. `light/light.bin` holds irradiance probes for the
 whole flat: what each lamp, the windows and the monitor give after they reflect off the walls,
-the floor and the furniture. `BakedLight` adds the layers up by which lamps are on, and three.js
+the floor and the furniture. `BakedLight` adds the layers up by how far on each lamp is, and in which colour, and three.js
 reads the sum per pixel. Only four lamps are live: the lantern (the one with a shadow), the stove,
 the desk lamp and the cabinet lamp. They are live because they make a sharp pool close by, which
 the probes are too coarse to hold. Every other source is an entry in `SOURCES` in
@@ -444,8 +454,8 @@ the probes are too coarse to hold. Every other source is an entry in `SOURCES` i
 Run `make -C portfolio room-light` again after a change that moves a wall or a large piece,
 repaints a large surface, or changes a lamp. Nothing fails if you forget: the room only keeps
 the light of the old layout. It takes a minute or more and needs the laptop's GPU, so CI does not
-do it. A live lamp takes part in the bake through `userData.bakeLayer`; one without it gives no
-bounced light.
+do it. A live lamp takes part in the bake through `userData.bakeLayer`, which `Lamp` sets; one without it gives no
+bounced light. Each layer is baked with its lamp at full, whatever the panel says.
 
 The living room and the hall share one probe grid, because the opening between them has no wall
 to hide a seam. The bedroom and the bathroom have their own, so light does not pass their walls.
@@ -614,8 +624,10 @@ On phones, the loading screen lights one of the scene's fittings over the poster
 stage (`LoadStage` in `RoomLoading.tsx`): the lantern when the code arrives, the desk lamp when
 the assets are in, the stove while the scene builds. The stove flicker is an opacity animation,
 because only the compositor keeps running through the build. The glows are placed in the
-poster's own pixels. So a re-cut `public/images/room-poster.webp` (`make hero-posters`) must move
-`LIGHTS` with it if the framing changed.
+poster's own pixels. So a re-cut `public/images/room-evening.webp` (`make hero-posters`) must move
+`LIGHTS` with it if the framing changed. Give a new cut a new file name: pictures are cached for 30
+days, in browsers and at the edge. The dev server reads `public/` from a volume, so a new file there
+needs `make build`.
 
 A lost WebGL context must unmount the Canvas, never re-render it. `postprocessing`'s
 `EffectComposer` throws out of `addPass` when it renders against a dead context. That throw

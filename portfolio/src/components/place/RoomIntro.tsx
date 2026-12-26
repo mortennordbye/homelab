@@ -16,6 +16,7 @@ const CONTROLS: Dict<{ keys: string[]; action: string }[]> = {
     { keys: ["C"], action: "crouch" },
     { keys: ["space"], action: "jump" },
     { keys: ["E"], action: "open what the dot is on, or sit down" },
+    { keys: ["L"], action: "change the lights" },
     { keys: ["esc"], action: "close, or free the cursor" },
   ],
   no: [
@@ -26,6 +27,7 @@ const CONTROLS: Dict<{ keys: string[]; action: string }[]> = {
     { keys: ["C"], action: "huke deg" },
     { keys: ["mellomrom"], action: "hoppe" },
     { keys: ["E"], action: "åpne det prikken peker på, eller sette deg" },
+    { keys: ["L"], action: "endre lyset" },
     { keys: ["esc"], action: "lukke, eller slippe markøren" },
   ],
 };

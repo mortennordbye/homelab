@@ -22,6 +22,7 @@ const text: Dict<{
   crouch: string;
   jump: string;
   interact: string;
+  lights: string;
   back: string;
   hide: string;
 }> = {
@@ -38,6 +39,7 @@ const text: Dict<{
     crouch: "crouch",
     jump: "jump",
     interact: "interact",
+    lights: "change the lights",
     back: "back / release cursor",
     hide: "hide these",
   },
@@ -54,6 +56,7 @@ const text: Dict<{
     crouch: "huke deg",
     jump: "hoppe",
     interact: "bruke",
+    lights: "endre lyset",
     back: "tilbake / slippe markøren",
     hide: "skjule disse",
   },
@@ -339,6 +342,7 @@ const binds = (t: (typeof text)["en"]): Bind[] => [
   { keys: <Kbd>C</Kbd>, action: t.crouch },
   { keys: <Kbd>{t.space}</Kbd>, action: t.jump },
   { keys: <Kbd>E</Kbd>, action: t.interact },
+  { keys: <Kbd>L</Kbd>, action: t.lights },
   { keys: <Kbd>esc</Kbd>, action: t.back },
   { keys: <Kbd>H</Kbd>, action: t.hide },
 ];

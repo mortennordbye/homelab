@@ -1,10 +1,11 @@
 "use client";
 
-import { useLoader } from "@react-three/fiber";
-import { useEffect, useMemo } from "react";
+import { useFrame, useLoader } from "@react-three/fiber";
+import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { at } from "../flat";
-import { FLOATS, GRIDS, GRID_H, LAYERS, PROBES, probesIn, type Layer } from "./grids";
+import { FLOATS, GRIDS, GRID_H, LAYERS, PROBES, probesIn } from "./grids";
+import { useRig } from "./Rig";
 
 const URL_BIN = new URL("./light.bin", import.meta.url).href;
 const asBuffer = (l: THREE.Loader) => void (l as THREE.FileLoader).setResponseType("arraybuffer");
@@ -51,33 +52,38 @@ class ProbeGrid extends THREE.Light {
   }
 }
 
-/** The bounced light of the flat, computed ahead of time. A layer's weight is
- *  how far on its lamp is. Suspends until the file is here, so the shaders
- *  compile once with the grids in place. */
-export function BakedLight({ weights }: { weights: Record<Layer, number> }) {
+/** The bounced light of the flat, computed ahead of time and mixed by how far
+ *  on each lamp is. Suspends until the file is here, so the shaders compile
+ *  once with the grids in place. */
+export function BakedLight() {
   const file = useLoader(THREE.FileLoader, URL_BIN, asBuffer) as ArrayBuffer;
-  const half = useMemo(
-    () => (file.byteLength === LAYERS.length * PROBES * FLOATS * 2 ? new Uint16Array(file) : null),
-    [file],
-  );
+  const rig = useRig();
+  const sh = useMemo(() => {
+    if (file.byteLength !== LAYERS.length * PROBES * FLOATS * 2) return null;
+    return Float32Array.from(new Uint16Array(file), THREE.DataUtils.fromHalfFloat);
+  }, [file]);
   const grids = useMemo(() => GRIDS.map((g, i) => new ProbeGrid(g, i)), []);
   useEffect(() => () => grids.forEach((g) => g.texture.dispose()), [grids]);
 
-  const key = LAYERS.map((l) => weights[l]).join();
-  useMemo(() => {
-    const w = key.split(",").map(Number);
-    const n = PROBES * FLOATS;
-    const sum = new Float32Array(n);
-    if (half)
-      w.forEach((weight, l) => {
-        if (weight) for (let i = 0; i < n; i++) sum[i] += weight * THREE.DataUtils.fromHalfFloat(half[l * n + i]);
-      });
+  const sum = useMemo(() => new Float32Array(PROBES * FLOATS), []);
+  const drawn = useRef(0);
+  useFrame(() => {
+    if (!sh || drawn.current === rig.moved) return;
+    drawn.current = rig.moved;
+    sum.fill(0);
+    LAYERS.forEach((layer, l) => {
+      const tint = rig.now[layer];
+      const k = layer === "lantern" || layer === "desk" ? rig.now.bounce[0] : 1;
+      const from = l * sum.length;
+      // Coefficients are stored red, green, blue.
+      for (let i = 0; i < sum.length; i++) sum[i] += k * tint[i % 3] * sh[from + i];
+    });
     let offset = 0;
     grids.forEach((g, i) => {
       g.fill(sum, offset);
       offset += probesIn(GRIDS[i]) * FLOATS;
     });
-  }, [grids, half, key]);
+  });
 
   return grids.map((g, i) => <primitive key={i} object={g} />);
 }

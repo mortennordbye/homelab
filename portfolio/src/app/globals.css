@@ -611,7 +611,7 @@ body.place-immersive > main {
 }
 
 /* The room's own fittings coming on over the poster, one per real load stage.
-   --x, --y and --r are pixels in room-poster.webp (640x450), mapped through the
+   --x, --y and --r are positions in room-evening.webp, counted as if it were 640x450, mapped through the
    same object-cover fit and 50% 58% position the poster is drawn with, so a
    glow stays on its lamp at any viewport. The layer carries .room-enter__poster
    too, or the dolly would slide the poster out from under the lights. */
@@ -663,6 +663,48 @@ body.place-immersive > main {
 
 @media (prefers-reduced-motion: reduce) {
   .room-light--fire[data-on="true"] {
+    animation: none;
+  }
+}
+
+/* The dimmer in the lights panel of /place: a white track up to the thumb. */
+.room-dimmer {
+  appearance: none;
+  height: 22px;
+  background: linear-gradient(to right, #fff var(--at), rgba(255, 255, 255, 0.2) var(--at)) center / 100% 8px no-repeat;
+  border-radius: 11px;
+  cursor: pointer;
+}
+
+.room-dimmer::-webkit-slider-thumb {
+  appearance: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 6px rgba(0, 0, 0, 0.5);
+}
+
+.room-dimmer::-moz-range-thumb {
+  width: 20px;
+  height: 20px;
+  border: 0;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 6px rgba(0, 0, 0, 0.5);
+}
+
+/* The lights button, a few beats after the visitor walks in. */
+.room-lights-fresh {
+  animation: room-lights-call 2.2s ease-in-out 1s 5;
+}
+
+@keyframes room-lights-call {
+  50% { box-shadow: 0 0 0 6px rgba(255, 178, 94, 0.28); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .room-lights-fresh {
     animation: none;
   }
 }

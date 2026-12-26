@@ -25,10 +25,17 @@ export async function bakeLayer(gl: THREE.WebGLRenderer, scene: THREE.Scene, lay
     const light = o as THREE.PointLight;
     if (light.isLight) {
       if (!light.isPointLight || o.userData.bakeLayer !== layer) hide(o);
-      else if (!light.castShadow) {
-        light.castShadow = true;
-        light.shadow.normalBias = 0.03;
-        undo.push(() => void (light.castShadow = false));
+      else {
+        const { bake } = o.userData;
+        if (bake) {
+          light.intensity = bake.intensity;
+          light.color.set(bake.color);
+        }
+        if (!light.castShadow) {
+          light.castShadow = true;
+          light.shadow.normalBias = 0.03;
+          undo.push(() => void (light.castShadow = false));
+        }
       }
     } else if (mesh.isMesh) {
       const reflector = !(mesh as unknown as THREE.BatchedMesh).isBatchedMesh && mesh.onBeforeRender !== THREE.Object3D.prototype.onBeforeRender;
@@ -160,12 +167,15 @@ function fillBuried(g: LightProbeGridWebGL, sh: Float32Array, solid: THREE.Mesh[
 
 /** Every layer, packed as `light.bin` stores it, in base64. */
 export async function bakeAll(gl: THREE.WebGLRenderer, scene: THREE.Scene) {
+  // Holds the rig still: a layer is one lamp at full, whatever is on now.
+  scene.userData.baking = true;
   const own = await bakeLayer(gl, scene, null);
   const half: number[] = [];
   for (const layer of LAYERS) {
     const sh = await bakeLayer(gl, scene, layer);
     for (let i = 0; i < sh.length; i++) half.push(THREE.DataUtils.toHalfFloat(sh[i] - own[i]));
   }
+  scene.userData.baking = false;
   const bytes = new Uint8Array(new Uint16Array(half).buffer);
   let s = "";
   for (const b of bytes) s += String.fromCharCode(b);

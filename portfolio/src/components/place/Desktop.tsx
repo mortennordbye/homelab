@@ -31,7 +31,7 @@ import { Interactive } from "./interaction";
 import { RoomLangContext, useRoomLang } from "./lang";
 import type { PanelProps } from "./Panels";
 import type { BlogPost } from "./PrintedPosts";
-import type { LightKey, Lights } from "./Room";
+import type { LightKey, Lights } from "./light/scenes";
 import { distanceFactor } from "./Screen";
 import type { ShelfData } from "./shelf";
 import { SnakeChannel } from "./TvChannels";

@@ -42,8 +42,6 @@ import {
   SEATS,
   SEAT_LABELS,
   TV_SCREEN,
-  type LightKey,
-  type Lights,
   type Seat,
   type SeatId,
 } from "./Room";
@@ -78,6 +76,9 @@ import { preloadSurfaces, type SurfaceSlug } from "@/components/materials/surfac
 import { RoomReflection } from "./light/RoomReflection";
 import { SHARPNESS, Sharpness } from "./Sharpness";
 import { BakedLight } from "./light/BakedLight";
+import { FillLight, Lamp, LightRig } from "./light/Rig";
+import { EVENING, type LightKey, type Lights } from "./light/scenes";
+import { LightPanel, LightsButton } from "./LightPanel";
 import { StudyEnvironment } from "@/components/materials/StudyEnvironment";
 
 // Kick both caches at module scope: the route is dynamic-imported behind a
@@ -797,14 +798,16 @@ function SeatedFocus({
  * `Lighting`) and a caster that changed every frame would redraw all six faces
  * of it every frame with it.
  */
+const FIRE_BAKE = { bakeLayer: "stove", bake: { intensity: 2.6, color: "#ff8b3a" } };
+
 function FireLight({ on }: { on: boolean }) {
   const ref = useRef<THREE.PointLight>(null);
   const [reduced] = useState(
     () => window.matchMedia("(prefers-reduced-motion: reduce)").matches,
   );
-  useFrame(({ clock }) => {
+  useFrame(({ clock, scene }) => {
     const l = ref.current;
-    if (!l) return;
+    if (!l || scene.userData.baking) return;
     const t = reduced ? 0 : clock.elapsedTime;
     l.intensity = on
       ? 2.6 + Math.sin(t * 7.1) * 0.3 + Math.sin(t * 2.7 + 1.7) * 0.45
@@ -817,7 +820,7 @@ function FireLight({ on }: { on: boolean }) {
       distance={5.4}
       decay={1.8}
       color="#ff8b3a"
-      userData={{ bakeLayer: "stove" }}
+      userData={FIRE_BAKE}
     />
   );
 }
@@ -864,42 +867,19 @@ function Lighting({
     // eslint-disable-next-line react-hooks/immutability -- renderer state is mutable by design; on-demand shadows are driven this way
     gl.shadowMap.autoUpdate = false;
     gl.shadowMap.needsUpdate = true;
-  }, [gl, lights, poweredCount]);
+  }, [gl, lights.lantern, poweredCount]);
 
-  const lit = poweredCount / POWER_STEPS;
-  /* Each fitting reads its own switch. The two sources that are not
-     fittings follow something else: the ceiling bounce belongs to the lantern
-     that throws it, and the door-end fill is spill, so it tracks whether the
-     room is lit at all rather than glowing with no source behind it. */
-  const anyOn = lights.lantern || lights.desk || lights.stove;
   return (
     <>
-      {/* A room lit the way a study is at nine in the evening: nothing
-          overhead, warm lamps at lamp height, and the ceiling lit only by what
-          bounces off them. Colours are brand.ts `light` — key, bounce, rake.
-
-          Ambient and hemisphere stay low. Light from everywhere at once
-          flattens the gradient that tells you what shape a thing is, so
-          brightness belongs in fittings that have a direction and fall off.
-
-          The fill is the cool one, which looks backwards for a warm room and
-          is what makes it work: warmth is a relationship, not a value, and
-          with an amber fill every surface lands on the same sepia. This is the
-          bounce — the forest through the window — against which the lamps read
-          as warm. */}
-      {/* With the lamps off these come up rather than staying put, or a visitor
-          who switched the light off across the room cannot see the lamp well
-          enough to switch it back on. */}
-      <ambientLight intensity={anyOn ? 0.1 : 0.16} color="#f3ebe0" />
-      <hemisphereLight args={["#e6e8e4", "#a39b90", anyOn ? 0.26 : 0.24]} />
-
+      <FillLight />
       {/* The lantern. Main light and the only shadow caster, sitting inside
           the shade at the height the shade actually is. A point light this low
           throws long shadows across the floor rather than short ones straight
           down, which is most of what separates lamplight from daylight. */}
-      <pointLight
+      <Lamp
+        channel="lantern"
         position={[LANTERN.x, 0.96, LANTERN.z]}
-        intensity={lights.lantern ? 6.5 : 0}
+        intensity={6.5}
         distance={8.5}
         decay={1.5}
         color="#ffe3c2"
@@ -910,32 +890,22 @@ function Lighting({
         shadow-radius={8}
         shadow-bias={-0.0015}
         shadow-normalBias={0.06}
-        userData={{ bakeLayer: "lantern" }}
       />
       <FireLight on={lights.stove} />
       {/* the mushroom lamp on the desk, the second pool of warm */}
-      <pointLight
+      <Lamp
+        channel="desk"
         position={[DESK_X - 0.66, 1.0, DESK_Z + 0.12]}
-        intensity={lights.desk ? 2.2 : 0}
+        intensity={2.2}
         distance={3.6}
         decay={1.9}
         color="#ffdfb8"
-        userData={{ bakeLayer: "desk" }}
       />
       {/* Everything without a lamp of its own to stand in, and every bounce:
           the windows, the monitor, the three rooms with a ceiling fitting. A
           light added to `SOURCES` costs nothing per frame, one added here is
           paid for by every pixel. */}
-      <BakedLight
-        weights={{
-          window: 1,
-          spill: anyOn ? 1 : 0,
-          lantern: lights.lantern ? 1 : 0,
-          desk: lights.desk ? 1 : 0,
-          stove: lights.stove ? 1 : 0,
-          screen: lit,
-        }}
-      />
+      <BakedLight />
     </>
   );
 }
@@ -1163,7 +1133,8 @@ function Scene({
             Without it metal and plastic have nothing to reflect and every
             surface reads as flat paint. */}
         <StudyEnvironment scale={12} />
-        <RoomReflection lamps={Object.values(lights).join()} />
+        <LightRig lights={lights} screens={poweredCount / POWER_STEPS}>
+        <RoomReflection lamps={JSON.stringify(lights)} />
         <Lighting poweredCount={poweredCount} lights={lights} />
         <Room
           onCaption={onCaption}
@@ -1202,6 +1173,7 @@ function Scene({
         {holdingRemote && <HeldRemote onPutDown={putDownRemote} onThrow={throwRemote} />}
         {thrown && <ThrownRemote from={thrown.from} velocity={thrown.velocity} onLand={landRemote} />}
         <SceneReady onReady={onSceneReady} onCompiled={onSceneCompiled} composer={composer} />
+        </LightRig>
       </Suspense>
       {/* Over the television, centred on its screen. Here rather than in Room
           because the fjord reads the live feed's uptime history. */}
@@ -1428,11 +1400,9 @@ export default function PlaceScene({
      what it should be the first time you see it — the switches are something to
      find, not a state to arrive in. Not persisted for the same reason: a return
      visit opening into a dark room would read as broken, not as remembered. */
-  const [lights, setLights] = useState<Lights>({
-    lantern: true,
-    desk: true,
-    stove: true,
-  });
+  const [lights, setLights] = useState<Lights>(EVENING);
+  const [lightsOpen, setLightsOpen] = useState(false);
+  const [lightsFound, setLightsFound] = useState(false);
   const toggleLight = useCallback(
     (k: LightKey) => setLights((l) => ({ ...l, [k]: !l[k] })),
     [],
@@ -1443,7 +1413,7 @@ export default function PlaceScene({
      Without this, WASD still walks you across the room while a card is open
      or you are typing at the terminal — the pointer is released but the key
      handlers are on window and do not know that. */
-  const paused = card !== null || terminalActive || introOpen || playingSnake || watching || printerOpen || desktopActive;
+  const paused = card !== null || terminalActive || introOpen || playingSnake || watching || printerOpen || desktopActive || lightsOpen;
 
   /* Opening a card releases the pointer, because the card is a DOM panel and
      the visitor needs a cursor to click its link. Closing it hands the pointer
@@ -1490,6 +1460,16 @@ export default function PlaceScene({
   }, []);
   const closePrinter = useCallback(() => {
     setPrinterOpen(false);
+    relock();
+  }, [relock]);
+
+  const openLights = useCallback(() => {
+    setLightsOpen(true);
+    setLightsFound(true);
+    controlsRef.current?.unlock();
+  }, []);
+  const closeLights = useCallback(() => {
+    setLightsOpen(false);
     relock();
   }, [relock]);
 
@@ -1604,6 +1584,23 @@ export default function PlaceScene({
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [paused]);
+
+  // L opens the lights from anywhere in the room, and closes them.
+  useEffect(() => {
+    if (phase !== "exploring" || (paused && !lightsOpen)) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (isTyping(e.target) || e.repeat || e.metaKey || e.ctrlKey) return;
+      if (e.code === "KeyL") {
+        if (lightsOpen) closeLights();
+        else openLights();
+      } else if (lightsOpen && e.code === "Escape") {
+        if (!coarse) setFreeLook(true);
+        setLightsOpen(false);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [phase, paused, lightsOpen, openLights, closeLights, coarse]);
 
   /* Konami code: the room goes disco for a while. Reduced motion gets the
      caption only; a flashing overlay is exactly what that setting refuses. */
@@ -1886,6 +1883,11 @@ export default function PlaceScene({
       >
         {t.exit}
       </Link>
+
+      {phase === "exploring" && !introOpen && !watching && (
+        <LightsButton open={lightsOpen} fresh={!lightsFound} touch={coarse} onClick={lightsOpen ? closeLights : openLights} />
+      )}
+      {lightsOpen && <LightPanel lights={lights} onChange={setLights} onClose={closeLights} touch={coarse} />}
 
       {watching && (
         <CctvOverlay model={HOUSE.camera.model} where={t.tvBench} touch={coarse} onExit={stopWatching} />

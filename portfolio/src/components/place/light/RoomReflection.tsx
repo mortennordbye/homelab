@@ -4,6 +4,7 @@ import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { at } from "../flat";
+import { useRig } from "./Rig";
 
 /** Same size as StudyEnvironment's: another size recompiles every material. */
 const SIZE = 128;
@@ -14,7 +15,8 @@ const STRENGTH = 0.45;
  *  middle of the living room, once, and again when a lamp is switched. */
 export function RoomReflection({ lamps }: { lamps: string }) {
   const gl = useThree((s) => s.gl);
-  const due = useRef(0);
+  const rig = useRig();
+  const wait = useRef(0.05);
   const [camera, pmrem] = useMemo(() => {
     const target = new THREE.WebGLCubeRenderTarget(SIZE, { type: THREE.HalfFloatType });
     const cube = new THREE.CubeCamera(0.1, 20, target);
@@ -22,27 +24,32 @@ export function RoomReflection({ lamps }: { lamps: string }) {
     return [cube, new THREE.PMREMGenerator(gl)] as const;
   }, [gl]);
 
+  const started = useRef(false);
   useEffect(() => {
-    // Two frames on, so the lamp's own shade has changed too.
-    due.current = 2;
+    if (!started.current) return void (started.current = true);
+    // After the fade.
+    wait.current = 0.9;
   }, [lamps]);
 
   const map = useRef<THREE.WebGLRenderTarget | null>(null);
+  const taken = useRef(1);
   // After the world matrices (0.5) and before anything is hidden for the view (0.6).
-  useFrame(({ gl, scene }) => {
-    const use = (m: THREE.WebGLRenderTarget) => {
-      scene.environment = m.texture;
-      scene.environmentIntensity = STRENGTH;
-    };
+  useFrame(({ gl, scene }, delta) => {
     // StudyEnvironment puts its own map back whenever it renders.
-    if (map.current && scene.environment !== map.current.texture) use(map.current);
-    if (due.current === 0 || --due.current > 0) return;
+    if (map.current) scene.environment = map.current.texture;
+    // Until the next picture is taken, the old one dims with the lamps.
+    scene.environmentIntensity = scene.userData.baking ? 0 : STRENGTH * Math.min(rig.brightness() / taken.current, 2);
+    if (wait.current === 0) return;
+    wait.current = Math.max(0, wait.current - delta);
+    if (wait.current > 0) return;
     const autoClear = gl.autoClear;
     gl.autoClear = true;
     camera.update(gl, scene);
     const next = pmrem.fromCubemap(camera.renderTarget.texture);
     gl.autoClear = autoClear;
-    use(next);
+    scene.environment = next.texture;
+    scene.environmentIntensity = STRENGTH;
+    taken.current = rig.brightness();
     map.current?.dispose();
     map.current = next;
   }, 0.55);

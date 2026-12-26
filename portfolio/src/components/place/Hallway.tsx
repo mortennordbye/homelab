@@ -10,6 +10,7 @@ import { LiveMirror } from "./Mirror";
 import { MyStuff } from "./Contents";
 import { OpenBox } from "./openable";
 import { Painting } from "./Paintings";
+import { Lamp } from "./light/Rig";
 import { MERGE_STATIC } from "./StaticMerge";
 
 /**
@@ -506,7 +507,7 @@ function TallCabinet({
           <coneGeometry args={[0.2, 0.17, 22, 1, true]} />
           <meshStandardMaterial color="#3f1f26" roughness={0.9} side={THREE.DoubleSide} />
         </mesh>
-        <pointLight position={[0, 0.3, 0]} intensity={1.6} distance={3.2} decay={1.8} color="#ffdfb8" userData={{ bakeLayer: "spill" }} />
+        <Lamp channel="living" position={[0, 0.3, 0]} intensity={1.6} distance={3.2} decay={1.8} color="#ffdfb8" />
       </group>
     </group>
   );
