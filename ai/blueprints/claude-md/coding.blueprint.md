@@ -119,23 +119,27 @@ These guidelines are working if: fewer unnecessary changes in diffs, fewer rewri
 vars (point to `.env.example`) and how to run a single test by name. -->
 
 ```bash
-# dev:    <start the app locally>
-# test:   <run the test suite>   (single test: <how>)
-# watch:  <watch mode, if any>
+just          # list all recipes
+just setup    # first time: build the images, install dependencies
+just dev      # start the app and its services
+just test     # run the test suite   (single test: just test <file>)
 ```
 
-**Build with containers in mind.** Develop, test, and ship inside containers so the app runs the same on a laptop, in CI, and in production, with no "works on my machine" drift. Provide a `Dockerfile` (and a `compose` file when the app needs a database or other services), and keep the toolchain out of the host where practical.
+**Containers first.** Develop, test, and ship inside containers so the app runs the same on a laptop, in CI, and in production. Provide a `Dockerfile`, and a `compose.yaml` when the app needs a database or other services. Do not install the toolchain on the host or run it there (`npm`, `node`, `pip`). Pin image tags to a version, never `latest`. Go native only when a container cannot do the job (mobile and desktop apps, GPU work on macOS), and say why.
 
-**Make the dev process easy.** Wrap the common workflows (setup, run, test, lint, build) behind short scripts or `make` targets so a newcomer (or an AI) runs one obvious command instead of memorizing flags. A documented one-liner beats a paragraph of setup steps.
+**Commands go through `just`.** One `justfile` in the repo root holds every common task as a recipe that wraps the container command. Use the recipe, not the raw command under it. Put a one-line comment above each recipe, `just --list` shows it as the help text. Standard names: `setup`, `dev`, `stop`, `test`, `lint`, `build`, `check`.
+
+**Browser work goes through `playwright-cli`.** Use it to check UI changes and take screenshots, not a Playwright MCP server. Give each task its own session (`playwright-cli -s=<task> open <url>`) and close it when done. Never type the user's passwords, let the user sign in by hand in a `--headed` session. Tests that must run again belong in the repo as Playwright tests with a `just` recipe.
 
 ## Before reporting a task complete
 
-<!-- TODO: The one command (or short list) that must pass before a task is "done":
-typically typecheck + lint + tests. Run it even when the change "looks obviously
-correct"; the bugs that slip through are the unexpected ones. -->
+`just check` is the gate. Run it even when the change looks obviously correct. CI runs the same
+recipe. Check a UI change in the browser too, or say that you did not.
+
+<!-- TODO: Make `check` run this project's typecheck + lint + tests + build. -->
 
 ```bash
-# verify: <the gate command>
+just check
 ```
 
 <!-- Optional: pre-commit / pre-push hooks (how to install them, what they run, so the
