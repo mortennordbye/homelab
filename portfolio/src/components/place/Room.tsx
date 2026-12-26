@@ -25,6 +25,7 @@ import { Printer } from "./Printer";
 import { Marker } from "./Marker";
 import { Door } from "./openable";
 import { Interactive } from "./interaction";
+import { CoffeeTable } from "./furniture/CoffeeTable";
 import { useRoomLang } from "./lang";
 import type { Dict } from "@/lib/i18n";
 import { Html } from "@react-three/drei";
@@ -1196,6 +1197,7 @@ export function Room({
       <HallRunner position={at(4.0, 0, 5.2)} rotation={[0, Math.PI / 2, 0]} width={0.7} length={3.2} />
       {/* Under the sofa's front legs and out toward the TV, clear of the bench. */}
       <JuteRug position={at(1.475, 0, 1.45)} width={1.45} depth={1.9} />
+      <CoffeeTable position={centreOf(MARKS.coffeeTable)} rotation={[0, Math.PI / 2, 0]} />
       <Interactive
         label={t.sofa}
         verb={t.sitDown}

@@ -203,13 +203,16 @@ export function doorOpenings(): { id: string; box: Box; horizontal: boolean }[] 
 }
 
 /**
- * Where the three pieces the floor plan was marked up with go.
+ * Where the pieces the floor plan was marked up with go.
  * Red: the TV bench on the west wall. Green: the sofa facing it.
+ * Between them, the coffee table, clear of the chaise and
+ * leaving the bench side wide enough to walk.
  * Blue: the desk against the south wall in the south-west corner.
  */
 export const MARKS = {
   tvBench: { x0: 0.05, z0: 0.55, x1: 0.5, z1: 2.55 },
   sofa: { x0: 1.65, z0: 0.3, x1: 2.55, z1: 2.4 },
+  coffeeTable: { x0: 1.13, z0: 1.1, x1: 1.53, z1: 2.1 },
   desk: { x0: 0.15, z0: 5.35, x1: 1.55, z1: 6.05 },
 } as const satisfies Record<string, Rect>;
 

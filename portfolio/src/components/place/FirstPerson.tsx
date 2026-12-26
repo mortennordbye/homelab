@@ -49,7 +49,7 @@ const BLOCKERS: Box[] = [
   ...wallBoxes(),
   { x: DESK_X, z: DESK_Z, hx: DESK.w / 2, hz: DESK_D / 2 },
   { x: DESK_X, z: CHAIR_Z, hx: 0.3, hz: 0.3 },
-  { x: LANTERN.x, z: LANTERN.z, hx: 0.36, hz: 0.21 },
+  { x: LANTERN.x, z: LANTERN.z, hx: 0.16, hz: 0.15 },
   // The stove with its chimney breast, and the table against the west wall
   // with both its chairs pushed in. The crossing north past the kitchen
   // peninsula is 0.95m at the fire and 0.48m at the desk end; it was 0.19m
@@ -61,6 +61,7 @@ const BLOCKERS: Box[] = [
   // The three marked pieces, at the footprints flat.ts gives them.
   rectBox(MARKS.tvBench),
   rectBox(MARKS.sofa),
+  rectBox(MARKS.coffeeTable),
   // The sofa's chaise, standing out toward the TV beside the window-end arm.
   {
     x: px(MARKS.sofa.x0 - SOFA.chaiseExt / 2),
