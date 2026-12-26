@@ -62,13 +62,14 @@ export function useSeen(ref: React.RefObject<THREE.Mesh | null>, reach = 8) {
   return seen;
 }
 
-/** The reflector's surface: the mirrored picture times a little tint, sharp. */
-class MirrorMaterial extends THREE.MeshStandardMaterial {
+/** The reflector's surface: the mirrored picture times the glass's tint. Unlit,
+ *  because the picture already is the light. */
+class MirrorMaterial extends THREE.MeshBasicMaterial {
   readonly picture = { value: null as THREE.Texture | null };
   readonly projector = { value: new THREE.Matrix4() };
 
   constructor() {
-    super({ color: "#9aa09c", roughness: 0.05, metalness: 0.6 });
+    super({ color: "#dfe4e1", fog: false });
   }
 
   onBeforeCompile(shader: THREE.WebGLProgramParametersWithUniforms) {
@@ -79,8 +80,8 @@ class MirrorMaterial extends THREE.MeshStandardMaterial {
       "#include <project_vertex>\nvPicture = projector * vec4(position, 1.0);",
     );
     shader.fragmentShader = `uniform sampler2D picture;\nvarying vec4 vPicture;\n${shader.fragmentShader}`.replace(
-      "#include <emissivemap_fragment>",
-      "#include <emissivemap_fragment>\ndiffuseColor.rgb *= texture2DProj(picture, vPicture).rgb * 1.1;",
+      "#include <map_fragment>",
+      "diffuseColor.rgb *= texture2DProj(picture, vPicture).rgb;",
     );
   }
 }
@@ -205,7 +206,7 @@ function renderMirror(
 export function LiveMirror({
   geometry,
   position,
-  resolution = 1024,
+  resolution = 1536,
   fallback,
 }: {
   /** A plane facing local +z. */
@@ -228,7 +229,7 @@ export function LiveMirror({
     return c;
   }, []);
   const target = useMemo(() => {
-    const t = new THREE.WebGLRenderTarget(resolution, resolution, { type: THREE.HalfFloatType });
+    const t = new THREE.WebGLRenderTarget(resolution, resolution, { type: THREE.HalfFloatType, samples: 4 });
     t.scissorTest = true;
     return t;
   }, [resolution]);
