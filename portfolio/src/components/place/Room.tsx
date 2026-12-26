@@ -32,6 +32,7 @@ import type { CareerData, ShelfBook, ShelfCert, ShelfData } from "./shelf";
 import { Prop } from "./props";
 import { useSurface, type Surface } from "@/components/materials/surface";
 import { OAK } from "@/components/materials/oak";
+import { useDarkOak } from "@/components/materials/darkOak";
 import { PAINT, lightWood } from "@/components/materials/paint";
 import type { Box } from "./flat";
 import {
@@ -1029,6 +1030,8 @@ export function Room({
   const plasterD = useSurface("plastered_wall_04", [3.5, 0.85]);
   const ceiling = useSurface("plastered_wall_04", [4, 3.9]);
   const oak = useSurface("black_oak_veneer", [2.4, 0.7]);
+  // Repeats per metre, for the RoundedBox tops, whose UVs are in metres.
+  const darkOak = useDarkOak([0.8, 1.7]);
 
   const partitions = wallBoxes();
   const openings = doorOpenings();
@@ -1299,7 +1302,7 @@ export function Room({
           --------------------------------------------------------------- */}
       <group position={[DESK_X, 0, DESK_Z]} rotation={[0, Math.PI, 0]}>
         <RoundedBox position={[0, 0.735, 0]} args={[DESK.w, 0.04, DESK.d]} radius={0.008} smoothness={3} castShadow receiveShadow>
-          <meshStandardMaterial {...oak} color={OAK.case} roughness={0.62} metalness={0} normalScale={[0.45, 0.45]} />
+          <meshStandardMaterial {...darkOak} color={OAK.case} roughness={0.62} metalness={0} />
         </RoundedBox>
         {[-1, 1].map((sgn) => (
           <RoundedBox
@@ -1311,7 +1314,7 @@ export function Room({
             castShadow
             receiveShadow
           >
-            <meshStandardMaterial {...oak} color={OAK.carcass} roughness={0.66} metalness={0} />
+            <meshStandardMaterial {...darkOak} color={OAK.carcass} roughness={0.66} metalness={0} />
           </RoundedBox>
         ))}
         {/* keyboard, mouse, mug */}
@@ -1407,7 +1410,7 @@ export function Room({
           gap: a chair is 0.39 across, so on a 0.60 edge one chair took two
           thirds of it and two of them read as a side table being crowded
           rather than a table being laid. */}
-      <DiningTable position={[TABLE.x, 0, TABLE.z]} oak={oak} />
+      <DiningTable position={[TABLE.x, 0, TABLE.z]} oak={darkOak} />
       {/* On the long side nearest the desk, backed onto the office chair. Set
           west of the table's middle, which is what keeps it out of that
           chair. */}
@@ -1436,7 +1439,7 @@ export function Room({
       <RepoShelf
         position={at(REPO_SHELF.x, REPO_SHELF.y, REPO_SHELF.z)}
         rotation={[0, Math.PI, 0]}
-        oak={oak}
+        oak={darkOak}
         onOpen={onOpenCard}
       />
       <Marker position={at(REPO_SHELF.x, REPO_SHELF.y + REPO_SHELF.h + 0.1, REPO_SHELF.z - 0.11)} />

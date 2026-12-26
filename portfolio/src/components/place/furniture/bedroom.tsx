@@ -4,6 +4,7 @@ import { RoundedBox } from "@/components/scene/RoundedBox";
 import { useEffect, useMemo } from "react";
 import * as THREE from "three";
 import { OAK } from "@/components/materials/oak";
+import { cloth } from "@/components/materials/cloth";
 import { PAINT } from "@/components/materials/paint";
 import { ZONES, at } from "../flat";
 import type { Surface } from "@/components/materials/surface";
@@ -35,9 +36,9 @@ const text: Dict<{
  *  olive-khaki fitted sheet and a bleached linen for duvet and pillows. Kept
  *  darker than the real cotton so the bed does not become the brightest thing
  *  in a flat lit by three lamps. */
-const SHEET = "#3b3829";
+const SHEET = "#443f2e";
 
-const LINEN = "#7a7361";
+const LINEN = "#8a8370";
 
 export function Bed({
   position,
@@ -54,29 +55,29 @@ export function Bed({
       {/* divan base, upholstered to the floor */}
       <mesh position={[0, 0.17, 0]} receiveShadow>
         <boxGeometry args={[W, 0.34, L]} />
-        <meshStandardMaterial color="#3b382e" roughness={0.94} metalness={0} />
+        <meshStandardMaterial {...cloth("linen", [1.7, 0.34])} color="#443f33" roughness={0.94} metalness={0} />
       </mesh>
       {/* mattress under a fitted sheet, proud of the base on every side */}
       <RoundedBox position={[0, 0.44, 0]} args={[W + 0.03, 0.2, L + 0.03]} radius={0.035} smoothness={4} receiveShadow>
-        <meshStandardMaterial color={SHEET} roughness={0.95} metalness={0} />
+        <meshStandardMaterial {...cloth("linen")} color={SHEET} roughness={0.95} metalness={0} />
       </RoundedBox>
 
       {/* Duvet, made: one slab squared to the base and pulled down off the
           pillows, with the head edge turned back over itself. Overhangs the
           mattress on both long sides so the base still reads as upholstered. */}
       <RoundedBox position={[0, 0.585, 0.25]} args={[W + 0.08, 0.12, L * 0.75]} radius={0.05} smoothness={4} castShadow>
-        <meshStandardMaterial color={LINEN} roughness={0.97} metalness={0} />
+        <meshStandardMaterial {...cloth("linen")} color={LINEN} roughness={0.97} metalness={0} />
       </RoundedBox>
       <RoundedBox position={[0, 0.652, -L * 0.22]} args={[W + 0.08, 0.05, 0.17]} radius={0.025} smoothness={4} castShadow>
-        <meshStandardMaterial color={LINEN} roughness={0.97} metalness={0} />
+        <meshStandardMaterial {...cloth("linen")} color={LINEN} roughness={0.97} metalness={0} />
       </RoundedBox>
 
       {/* two pillows squared against the head end */}
       <RoundedBox position={[-W * 0.235, 0.6, -L / 2 + 0.26]} args={[0.62, 0.14, 0.38]} radius={0.08} smoothness={4} castShadow>
-        <meshStandardMaterial color={LINEN} roughness={0.96} metalness={0} />
+        <meshStandardMaterial {...cloth("linen")} color={LINEN} roughness={0.97} metalness={0} />
       </RoundedBox>
       <RoundedBox position={[W * 0.235, 0.6, -L / 2 + 0.26]} args={[0.62, 0.14, 0.38]} radius={0.08} smoothness={4} castShadow>
-        <meshStandardMaterial color={LINEN} roughness={0.96} metalness={0} />
+        <meshStandardMaterial {...cloth("linen")} color={LINEN} roughness={0.97} metalness={0} />
       </RoundedBox>
     </group>
   );

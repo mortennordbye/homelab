@@ -3,6 +3,7 @@
 import { RoundedBox } from "@/components/scene/RoundedBox";
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
+import { cloth } from "@/components/materials/cloth";
 import { useEase } from "../openable";
 import { Interactive } from "../interaction";
 import type { Dict } from "@/lib/i18n";
@@ -138,7 +139,7 @@ export function JuteRug({
       </mesh>
       <mesh position={[0, 0.0082, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
         <planeGeometry args={[width - BORDER * 2, depth - BORDER * 2]} />
-        <meshStandardMaterial map={field} roughness={0.97} metalness={0} />
+        <meshStandardMaterial map={field} normalMap={cloth("jute", [width, depth]).normalMap} roughness={0.97} metalness={0} />
       </mesh>
       {/* the binding, four strips standing proud of the field the way a
           whipped edge does */}
@@ -234,7 +235,7 @@ export function HallRunner({
       </mesh>
       <mesh position={[0, 0.0052, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
         <planeGeometry args={[width, length]} />
-        <meshStandardMaterial map={map} roughness={0.96} metalness={0} />
+        <meshStandardMaterial map={map} normalMap={cloth("linen", [width, length]).normalMap} roughness={0.96} metalness={0} />
       </mesh>
       {/* the fringes: a tassel every few centimetres across each end */}
       {[-1, 1].flatMap((end) =>
@@ -284,7 +285,7 @@ function pleatTexture() {
  *  — by far the largest single colour in the flat — so at the value real
  *  unbleached cotton has it becomes a lightbox on the one wall that is supposed
  *  to be reading as night. Same reasoning as LINEN in bedroom.tsx. */
-const CURTAIN = "#8a7f6d";
+const CURTAIN = "#9a8f7b";
 
 /**
  * One panel of gathered fabric, hanging from local y 0 up to `height` and
@@ -397,6 +398,7 @@ export function Curtains({
             <group key={i} ref={ref} position={[x, 0, 0]}>
               <mesh geometry={geo} castShadow receiveShadow>
                 <meshStandardMaterial
+                  {...cloth("linen", [half, height])}
                   color={CURTAIN}
                   roughness={0.94}
                   metalness={0}

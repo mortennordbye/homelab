@@ -4,6 +4,8 @@ import { RoundedBox } from "@/components/scene/RoundedBox";
 import { useEffect, useMemo } from "react";
 import * as THREE from "three";
 import { OAK } from "@/components/materials/oak";
+import { cloth } from "@/components/materials/cloth";
+import { useDarkOak } from "@/components/materials/darkOak";
 import { PAINT, lightWood } from "@/components/materials/paint";
 import type { Surface } from "@/components/materials/surface";
 import { Interactive } from "../interaction";
@@ -52,6 +54,9 @@ const text: Dict<{
  *  somebody owns rather than a set that was bought for the render. */
 export const WALNUT = "#4a3527";
 
+/** Grain on a turned part: along its length, and round it. */
+const TURNED_GRAIN: [number, number] = [0.4, 0.3];
+
 /** Wool, the fourth thing in a room after wood, brass and paper. Kept a warm
  *  grey-green so it sits between the oak and the ground without becoming a
  *  fifth material. */
@@ -66,38 +71,11 @@ export const SOFA = { length: 2.1, depth: 0.9, arm: 0.13, armTop: 0.62, chaiseW:
 
 /** Well darker than the photograph's olive: under the lamps and the filmic
  *  tone map, anything lighter renders as mustard. */
-const CORD = "#33341f";
+const CORD = "#3e4026";
 
-const CORD_HI = "#393b25";
+const CORD_HI = "#45482d";
 
 const LEG_WOOD = "#b38f62";
-
-let wales: THREE.CanvasTexture | null = null;
-
-/**
- * Corduroy wales as a bump map, eight to a tile. RoundedBox takes its UVs in
- * metres, so one repeat every 0.1m gives the same 12.5mm wale on every part.
- */
-function waleTexture(): THREE.CanvasTexture {
-  if (wales) return wales;
-  const c = document.createElement("canvas");
-  c.width = 64;
-  c.height = 4;
-  const x = c.getContext("2d")!;
-  for (let i = 0; i < 8; i++) {
-    const g = x.createLinearGradient(i * 8, 0, i * 8 + 8, 0);
-    g.addColorStop(0, "#000");
-    g.addColorStop(0.5, "#fff");
-    g.addColorStop(1, "#000");
-    x.fillStyle = g;
-    x.fillRect(i * 8, 0, 8, 4);
-  }
-  wales = new THREE.CanvasTexture(c);
-  wales.wrapS = THREE.RepeatWrapping;
-  wales.wrapT = THREE.RepeatWrapping;
-  wales.repeat.set(10, 10);
-  return wales;
-}
 
 function Cord({ colour }: { colour: string }) {
   return (
@@ -105,8 +83,7 @@ function Cord({ colour }: { colour: string }) {
       color={colour}
       roughness={0.95}
       metalness={0}
-      bumpMap={waleTexture()}
-      bumpScale={0.4}
+      {...cloth("cord")}
     />
   );
 }
@@ -642,8 +619,11 @@ export function WoodChair({
   /** How far the back leans off vertical, and the crest rail's own curve. */
   const LEAN = 0.14;
 
+  const grain = useDarkOak(TURNED_GRAIN, true);
+  // The grain map is mid-grey, so the tone is raised to come out as named.
+  const tint = useMemo(() => new THREE.Color(tone).multiplyScalar(2.2), [tone]);
   const wood = (
-    <meshStandardMaterial color={tone} roughness={0.66} metalness={0} />
+    <meshStandardMaterial {...grain} color={tint} roughness={0.66} metalness={0} />
   );
 
   return (
@@ -960,6 +940,7 @@ export function DiningTable({
   const D = 0.55;
   const H = 0.745;
   const T = 0.034;
+  const grain = useDarkOak(TURNED_GRAIN, true);
 
   return (
     <group position={position} rotation={rotation}>
@@ -971,7 +952,7 @@ export function DiningTable({
         castShadow
         receiveShadow
       >
-        <meshStandardMaterial {...oak} color={OAK.case} roughness={0.6} metalness={0} normalScale={[0.45, 0.45]} />
+        <meshStandardMaterial {...oak} color={OAK.case} roughness={0.6} metalness={0} />
       </RoundedBox>
 
       {/* Rails rather than a solid apron: the shadow line under the top is
@@ -997,7 +978,7 @@ export function DiningTable({
             castShadow
           >
             <cylinderGeometry args={[0.026, 0.018, H - T, 12]} />
-            <meshStandardMaterial color={OAK.case} roughness={0.62} metalness={0} />
+            <meshStandardMaterial {...grain} color={OAK.case} roughness={0.62} metalness={0} />
           </mesh>
         )),
       )}
