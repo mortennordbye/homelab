@@ -65,6 +65,7 @@ All under `portfolio/src/`.
 | `app/place/page.tsx` | Server component. Reads case studies, certs and career from disk and passes them down. |
 | `app/place/PlaceClient.tsx` | Thin client wrapper: `next/dynamic` with `ssr:false` is illegal in a Server Component. |
 | `components/place/PlaceScene.tsx` | The root: scene composition, lighting, post-processing, HUD, all card state, the loading flow. |
+| `components/place/light/` | The bounced light: `grids.ts` (probe volumes and baked sources), `bake.ts` (development only), `light.bin` (the result) and `BakedLight.tsx` (loads and mixes it). |
 | `components/place/Room.tsx` | Room shell and furniture: walls, floor, desk, door, lantern, sideboard placement, object placement. Also owns `DESK_SCREEN` / `DESK_TERMINAL`, because the stands have to agree with them. |
 | `components/place/flat.ts` | The floor plan: zones, wall runs with door openings, the positions of the desk, chair, stove, table and lantern that the collision boxes also read, and the plan-to-world helpers (`at`, `px`, `pz`). Placements are written in plan metres so they can be checked against the drawing. |
 | `components/place/furniture/` | One file per room (`living`, `kitchen`, `bathroom`, `bedroom`), `textiles` for rugs, curtains and the blind, and `shared` for what more than one room uses. |
@@ -101,6 +102,8 @@ All under `portfolio/src/`.
 | `components/place/props.tsx` | Scanned glTF prop loader (`Prop`). |
 | `components/place/shelf.ts` | Shared data types for shelf and career. |
 | `components/materials/surface.ts` | PBR surface loader (`useSurface`), shared with the shelf and the bench. |
+| `components/materials/paint.ts` | The flat's paint colours, light wood and tiles, drawn to canvas. |
+| `components/materials/cloth.ts`, `components/materials/darkOak.ts` | Woven cloth, and the oak scan lifted so its grain shows in lamplight. |
 | `components/materials/paper.ts` | `PAPER` stock and ink ramp, so every printed surface in the scene is the same sheet. |
 | `components/materials/StudyEnvironment.tsx` | The site's IBL. Shared with the shelf, the bench and the resume object. |
 | `components/materials/oak.ts` | `OAK` tints, so every oak surface on the site is the same plank. |
@@ -417,7 +420,7 @@ make only the fittings warm.
 
 Several pools of light are better than one. One bright source leaves the rest of the scene dark,
 and invites the fix of more ambient light, which ruins it. The scene runs small warm fittings
-(lantern, desk mushroom, stove), plus low warm fills for the rooms where no fitting stands. The
+(lantern, desk mushroom, stove), and the rooms with no fitting get theirs from the baked light. The
 stove is the only source that is allowed to move. `FireLight` beats two sines against each other
 every frame. It can afford that because it casts nothing.
 
@@ -439,7 +442,7 @@ the probes are too coarse to hold. Every other source is an entry in `SOURCES` i
 
 Run `make -C portfolio room-light` again after a change that moves a wall or a large piece,
 repaints a large surface, or changes a lamp. Nothing fails if you forget: the room only keeps
-the light of the old layout. It takes several minutes and needs the laptop's GPU, so CI does not
+the light of the old layout. It takes a minute or more and needs the laptop's GPU, so CI does not
 do it. A live lamp takes part in the bake through `userData.bakeLayer`; one without it gives no
 bounced light.
 

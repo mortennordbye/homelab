@@ -823,8 +823,7 @@ function FireLight({ on }: { on: boolean }) {
 function BakeHook() {
   const get = useThree((s) => s.get);
   useEffect(() => {
-    const w = window as unknown as { __bakeRoomLight?: () => Promise<string>; __r3f?: unknown };
-    w.__r3f = get; // TEMP-CAPTURE
+    const w = window as unknown as { __bakeRoomLight?: () => Promise<string> };
     w.__bakeRoomLight = async () => {
       const { bakeAll } = await import("./light/bake");
       const { gl, scene } = get();
@@ -913,7 +912,7 @@ function Lighting({
       <FireLight on={lights.stove} />
       {/* the mushroom lamp on the desk, the second pool of warm */}
       <pointLight
-        position={[DESK_X + 0.66, 1.0, DESK_Z - 0.12]}
+        position={[DESK_X - 0.66, 1.0, DESK_Z + 0.12]}
         intensity={lights.desk ? 2.2 : 0}
         distance={3.6}
         decay={1.9}
