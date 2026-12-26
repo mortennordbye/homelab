@@ -13,7 +13,8 @@ templates to copy rather than live config.
 **Which one?** Reach for `coding.blueprint.md` when starting a repo from
 scratch — it's the complete file. Reach for `generic.blueprint.md` when you
 only want the behavioral principles to layer onto something that already
-exists (or a non-repo context).
+exists (or a non-repo context). For rules that apply in all projects, use
+[`../user-scope/`](../user-scope/).
 
 ## Using it
 
@@ -23,4 +24,5 @@ and delete the blueprint note at the top.
 
 The principles in `generic.blueprint.md` are mirrored inside
 `coding.blueprint.md` so each file stays self-contained — edit both if you
-change the wording.
+change the wording. The tool rules (`just`, containers, `playwright-cli`) are
+also in `../user-scope/user.blueprint.md`.

@@ -15,6 +15,7 @@ blueprints/
 | Blueprint | Purpose |
 | --------- | ------- |
 | `claude-md/`   | `CLAUDE.md` scaffolds for a new project — a principles-only `generic` variant and a full-repo `coding` variant. |
+| `user-scope/`  | `~/.claude/CLAUDE.md` for all projects: working approach, `just`, containers, `playwright-cli`, security and git rules. |
 | `cv-workflow/` | Multi-file scaffold for an AI-assisted CV rebuild — a raw-notes layer (native language, witness-statement) plus a polished English output layer. |
 
 Open each subfolder's `README.md` for what it is and how to use it.
