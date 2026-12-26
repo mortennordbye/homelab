@@ -682,6 +682,13 @@ projects" opens the rest. The full list of thirteen was too long to scroll past.
 `<details>`, like the one on the CV, so every link stays in the HTML. Arrows are SVG icons and
 not the text arrow, because iOS draws that one as an emoji.
 
+**2026-12-26.** `/place` breaks §1 and §2 on purpose. It now copies the owner's real flat: green
+and white walls, light oak, white fronts, grey floor boards and the owner's own furniture, with
+ceiling spots and scenes that work like the lights at home. The owner chose a true picture of the
+flat over the study with dark oak and one lamp. The scene opens in the Relax light, so it still
+sits beside the dark pages. The exception covers the scene, its loading picture and its card on
+the front page. The rest of the site follows §1 and §2.
+
 **2026-12-22.** The 3D scene is called "My place" ("Hjemme hos meg") and its address is `/place/`.
 The old name said "fun" and the menu said "Room", but the scene is a whole flat and it changes
 when the owner moves. The name must not name a type of building. "Home" was rejected because it

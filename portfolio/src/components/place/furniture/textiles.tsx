@@ -257,6 +257,71 @@ export function HallRunner({
   );
 }
 
+/** The mat's face: woven rows in two sage greens, a cream line round the
+ *  edge and a row of stepped diamonds. */
+function matTexture() {
+  const W = 448;
+  const H = 256;
+  const c = document.createElement("canvas");
+  c.width = W;
+  c.height = H;
+  const x = c.getContext("2d")!;
+  const CREAM = "#a39c7e";
+  x.fillStyle = "#4f5a40";
+  x.fillRect(0, 0, W, H);
+  x.strokeStyle = CREAM;
+  x.lineWidth = 3;
+  x.strokeRect(17, 17, W - 34, H - 34);
+  x.fillStyle = "#5d694b";
+  x.fillRect(26, 26, W - 52, H - 52);
+  // Stepped, because a weave draws a diagonal in blocks.
+  const diamond = (cx: number, r: number, colour: string) => {
+    x.fillStyle = colour;
+    for (let k = -r; k <= r; k += 6) {
+      const w = r - Math.abs(k) + 6;
+      x.fillRect(cx - w, H / 2 + k - 3, w * 2, 6);
+    }
+  };
+  for (let k = 0; k < 4; k++) {
+    const cx = 74 + k * 100;
+    diamond(cx, 60, CREAM);
+    diamond(cx, 48, "#434d37");
+    diamond(cx, 24, CREAM);
+    diamond(cx, 12, "#5d694b");
+  }
+  // the threads, each a little lighter or darker than its neighbour
+  for (let y = 0; y < H; y += 2) {
+    for (let xx = (y % 4) * 2; xx < W; xx += 8) {
+      const v = Math.abs(Math.sin(xx * 12.9 + y * 78.2) * 43758.5) % 1;
+      x.fillStyle = v > 0.5 ? `rgba(255,248,220,${(v - 0.5) * 0.22})` : `rgba(0,0,0,${(0.5 - v) * 0.4})`;
+      x.fillRect(xx, y, 7, 2);
+    }
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 8;
+  return t;
+}
+
+/** The small green mat inside the front door, flat-woven like the runner.
+ *  Origin at the centre, on the floor. */
+export function DoorMat({ position, width, depth }: { position: [number, number, number]; width: number; depth: number }) {
+  const map = useMemo(() => matTexture(), []);
+  useEffect(() => () => map.dispose(), [map]);
+  return (
+    <group position={position}>
+      <mesh position={[0, 0.002, 0]} receiveShadow>
+        <boxGeometry args={[width, 0.004, depth]} />
+        <meshStandardMaterial color="#454f38" roughness={0.97} metalness={0} />
+      </mesh>
+      <mesh position={[0, 0.0042, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+        <planeGeometry args={[width, depth]} />
+        <meshStandardMaterial map={map} normalMap={clothNormal("jute", [width, depth])} roughness={0.98} metalness={0} />
+      </mesh>
+    </group>
+  );
+}
+
 /**
  * A pleated blind, pulled most of the way down as it is in the photograph.
  * One plane with a stripe: the window is seen from across a 2.3m room and

@@ -97,7 +97,7 @@ import { Downlights } from "./Downlights";
 import { GlowMaterial } from "./light/Rig";
 import type { LightKey, Lights } from "./light/scenes";
 import { Bed, BedLedge, MirrorWardrobe, OverbedUnits } from "./furniture/bedroom";
-import { Curtains, HallRunner, JuteRug, PleatedBlind } from "./furniture/textiles";
+import { Curtains, DoorMat, HallRunner, JuteRug, PleatedBlind } from "./furniture/textiles";
 
 // The flat, not a single room. Geometry and collision are both built from the
 // plan in flat.ts, so a wall you can walk through cannot happen by editing one
@@ -1099,6 +1099,7 @@ export const Room = memo(function Room({
       {/* From the living room, down the hall between the built-in and the
           bench, toward the front door. */}
       <HallRunner position={at(4.0, 0, 5.2)} rotation={[0, Math.PI / 2, 0]} width={0.7} length={3.2} />
+      <DoorMat position={at(5.7, 0, 5.81)} width={0.7} depth={0.4} />
       {/* Under the sofa's front legs and out toward the TV, clear of the bench. */}
       <JuteRug position={at(1.475, 0, 1.45)} width={1.45} depth={1.9} />
       <CoffeeTable position={centreOf(MARKS.coffeeTable)} rotation={[0, Math.PI / 2, 0]} />

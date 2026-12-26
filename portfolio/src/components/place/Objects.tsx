@@ -852,7 +852,7 @@ const BUILT_WITH: Dict<InfoCard> = {
       { k: "Hosting", v: "A Docker image on the homelab's Talos cluster, shipped by Kargo and ArgoCD" },
     ],
     body:
-      "Almost everything here is drawn in code: furniture from boxes and cylinders, the rug and the blind from textures painted on a canvas. Only the floor and wall surfaces, the plant and your body are downloaded. The monitors and the television are ordinary web pages laid onto the glass, which is why the text stays sharp and the shell on the desk actually runs. It ships the same way as the rest of the site, onto the cluster sitting on the TV bench.",
+      "Almost everything here is drawn in code: furniture from boxes and cylinders, the rug and the blind from textures painted on a canvas. Only the floor and wall surfaces, the two prints over the television, the cat and your body are downloaded. The monitors and the television are ordinary web pages laid onto the glass, which is why the text stays sharp and the shell on the desk actually runs. It ships the same way as the rest of the site, onto the cluster sitting on the TV bench.",
     tags: ["Next.js", "React", "three.js", "React Three Fiber", "drei", "Tailwind", "TypeScript"],
     href: "https://github.com/mortennordbye/homelab/tree/main/portfolio/src/components/place",
     hrefLabel: "read the source",
@@ -871,7 +871,7 @@ const BUILT_WITH: Dict<InfoCard> = {
       { k: "Hosting", v: "Et Docker-image på Talos-clusteret i homelaben, rullet ut av Kargo og Argo CD" },
     ],
     body:
-      "Nesten alt her er tegnet i kode. Møblene er bokser og sylindere, og teppet og rullegardinen har teksturer som er malt på et canvas. Bare gulvet, veggene, planten og kroppen din lastes ned. Skjermene og TV-en er vanlige nettsider lagt på glasset. Derfor er teksten skarp, og terminalen på pulten kjører på ordentlig. Alt rulles ut på samme måte som resten av nettsiden, til clusteret som står på TV-benken.",
+      "Nesten alt her er tegnet i kode. Møblene er bokser og sylindere, og teppet og rullegardinen har teksturer som er malt på et canvas. Bare gulvet, veggene, de to bildene over TV-en, katten og kroppen din lastes ned. Skjermene og TV-en er vanlige nettsider lagt på glasset. Derfor er teksten skarp, og terminalen på pulten kjører på ordentlig. Alt rulles ut på samme måte som resten av nettsiden, til clusteret som står på TV-benken.",
     tags: ["Next.js", "React", "three.js", "React Three Fiber", "drei", "Tailwind", "TypeScript"],
     href: "https://github.com/mortennordbye/homelab/tree/main/portfolio/src/components/place",
     hrefLabel: "les kildekoden",
