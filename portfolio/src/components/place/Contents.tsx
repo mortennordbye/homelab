@@ -4,11 +4,12 @@ import { useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { Interactive, useSay } from "./interaction";
 import { useRoomLang } from "./lang";
+import { MERGE_ITEMS } from "./StaticMerge";
 import type { Dict } from "@/lib/i18n";
 
 /**
  * What stands inside the flat's cupboards, drawers and fridge: boxes, cans and
- * bottles, drawn as two instanced meshes however many there are. A mesh per
+ * bottles, drawn with everything else that stands in a cupboard in one batch. A mesh per
  * jar would put a pile of draw calls behind every closed door. Nothing here
  * casts, for the reason in Bookshelf.
  */
@@ -118,13 +119,13 @@ export function Items({ items }: { items: Item[] }) {
     <MyStuff>
       {/* dispose off: the geometry is shared by every cupboard in the flat. */}
       {counts.b > 0 && (
-        <instancedMesh key={`b${counts.b}`} ref={boxes} args={[BOX, undefined, counts.b]} dispose={null} receiveShadow>
-          <meshStandardMaterial roughness={0.7} metalness={0.05} />
+        <instancedMesh key={`b${counts.b}`} ref={boxes} args={[BOX, undefined, counts.b]} dispose={null} receiveShadow userData={MERGE_ITEMS}>
+          <meshStandardMaterial roughness={0.6} metalness={0.05} />
         </instancedMesh>
       )}
       {counts.c > 0 && (
-        <instancedMesh key={`c${counts.c}`} ref={cylinders} args={[CYLINDER, undefined, counts.c]} dispose={null} receiveShadow>
-          <meshStandardMaterial roughness={0.55} metalness={0.05} />
+        <instancedMesh key={`c${counts.c}`} ref={cylinders} args={[CYLINDER, undefined, counts.c]} dispose={null} receiveShadow userData={MERGE_ITEMS}>
+          <meshStandardMaterial roughness={0.6} metalness={0.05} />
         </instancedMesh>
       )}
     </MyStuff>

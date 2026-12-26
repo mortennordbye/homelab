@@ -30,6 +30,13 @@ export const MERGE_STATIC = { mergeStatic: true };
  */
 export const MERGE_LEAF = { mergeLeaf: true };
 
+/**
+ * userData for an InstancedMesh whose instances stay put in the leaf that holds
+ * it, or in the room. All of them in the flat share a BatchedMesh, although an
+ * `Interactive` sits in between.
+ */
+export const MERGE_ITEMS = { mergeItems: true };
+
 const KEYED_MAPS = ["map", "normalMap", "roughnessMap", "metalnessMap"] as const;
 const UNSUPPORTED_MAPS = [
   "aoMap",
@@ -79,7 +86,7 @@ function meshKey(mesh: THREE.Mesh): string | null {
   const props = (mesh as unknown as { __r3f?: { props?: object } }).__r3f?.props;
   const g = mesh.geometry;
   if (
-    (mesh as THREE.InstancedMesh).isInstancedMesh ||
+    ((mesh as THREE.InstancedMesh).isInstancedMesh && !mesh.userData.mergeItems) ||
     (mesh as THREE.SkinnedMesh).isSkinnedMesh ||
     Array.isArray(mesh.material) ||
     mesh.renderOrder !== 0 ||
@@ -121,14 +128,29 @@ function closedRoom(mesh: THREE.Mesh) {
   return CLOSED.findIndex((r) => r.containsBox(bounds));
 }
 
+/** One thing in a BatchedMesh, following the leaf it belongs to. */
+type Piece = { mesh: THREE.Mesh; leaf: THREE.Object3D; inLeaf: THREE.Matrix4; paint: THREE.Color };
+
+function pieces(mesh: THREE.Mesh, leaf: THREE.Object3D): Piece[] {
+  const inLeaf = leaf.matrixWorld.clone().invert().multiply(mesh.matrixWorld);
+  if (!(mesh instanceof THREE.InstancedMesh)) return [{ mesh, leaf, inLeaf, paint: paintOf(mesh) }];
+  return Array.from({ length: mesh.count }, (_, i) => {
+    const at = new THREE.Matrix4();
+    const paint = new THREE.Color();
+    mesh.getMatrixAt(i, at);
+    mesh.getColorAt(i, paint);
+    return { mesh, leaf, inLeaf: at.premultiply(inLeaf), paint };
+  });
+}
+
 const paintOf = (m: THREE.Mesh) => (m.material as THREE.MeshStandardMaterial).color;
 
-/** One material for all of `meshes`: their own when they share a colour, or a
- *  white copy that takes the colour of each piece. A copy, because React and
+/** One material for pieces that are finished like `mesh`: its own when they are
+ *  all of its colour, or a white copy that takes the colour of each piece. A copy, because React and
  *  other meshes still own the original. */
-function sharedMaterial(meshes: THREE.Mesh[], made: THREE.Material[]) {
-  const first = meshes[0].material as THREE.MeshStandardMaterial;
-  if (meshes.every((m) => paintOf(m).equals(first.color))) return { material: first, mixed: false };
+function sharedMaterial(mesh: THREE.Mesh, colours: THREE.Color[], made: THREE.Material[]) {
+  const first = mesh.material as THREE.MeshStandardMaterial;
+  if (colours.every((c) => c.equals(first.color))) return { material: first, mixed: false };
   const material = first.clone();
   material.color.set("#ffffff");
   made.push(material);
@@ -165,29 +187,32 @@ export function StaticMerge({ children }: { children: React.ReactNode }) {
     const toRoot = group.matrixWorld.clone().invert();
 
     const buckets = new Map<string, THREE.Mesh[]>();
-    const leafBuckets = new Map<string, { mesh: THREE.Mesh; leaf: THREE.Object3D }[]>();
+    const leafBuckets = new Map<string, Piece[]>();
     // A NO_MERGE subtree is still walked, since a MERGE_STATIC part may sit inside it.
-    const visit = (o: THREE.Object3D, blocked: boolean, leaf: THREE.Object3D | null) => {
+    // `holder` is the leaf that carries this, a NO_MERGE in between or not.
+    const visit = (o: THREE.Object3D, blocked: boolean, leaf: THREE.Object3D | null, holder: THREE.Object3D) => {
       if (!o.visible) return;
       if (o.userData.noMerge) {
         blocked = true;
         leaf = null;
       } else if (o.userData.mergeLeaf) {
         blocked = false;
-        leaf = o;
+        leaf = holder = o;
       } else if (o.userData.mergeStatic && !leaf) blocked = false;
-      if (!blocked && (o as THREE.Mesh).isMesh) {
+      const items = !!o.userData.mergeItems;
+      if ((!blocked || items) && (o as THREE.Mesh).isMesh) {
         const mesh = o as THREE.Mesh;
         const key = meshKey(mesh);
-        if (key && leaf) leafBuckets.set(key, [...(leafBuckets.get(key) ?? []), { mesh, leaf }]);
+        const mover = items ? holder : leaf;
+        if (key && mover) leafBuckets.set(key, [...(leafBuckets.get(key) ?? []), ...pieces(mesh, mover)]);
         else if (key) {
           const bucket = `${closedRoom(mesh)}#${key}`;
           buckets.set(bucket, [...(buckets.get(bucket) ?? []), mesh]);
         }
       }
-      o.children.forEach((c) => visit(c, blocked, leaf));
+      o.children.forEach((c) => visit(c, blocked, leaf, holder));
     };
-    group.children.forEach((c) => visit(c, false, null));
+    group.children.forEach((c) => visit(c, false, null, group));
 
     const made: THREE.Mesh[] = [];
     const hidden: THREE.Mesh[] = [];
@@ -195,7 +220,7 @@ export function StaticMerge({ children }: { children: React.ReactNode }) {
     const local = new THREE.Matrix4();
     for (const meshes of buckets.values()) {
       if (meshes.length < 2) continue;
-      const { material, mixed } = sharedMaterial(meshes, paints);
+      const { material, mixed } = sharedMaterial(meshes[0], meshes.map(paintOf), paints);
       if (mixed) material.vertexColors = true;
       const parts = meshes.map((m) => {
         const g = m.geometry.clone().applyMatrix4(local.multiplyMatrices(toRoot, m.matrixWorld));
@@ -218,7 +243,7 @@ export function StaticMerge({ children }: { children: React.ReactNode }) {
     for (const parts of leafBuckets.values()) {
       if (parts.length < 2) continue;
       const geometries = [...new Set(parts.map((p) => p.mesh.geometry))];
-      const { material, mixed } = sharedMaterial(parts.map((p) => p.mesh), paints);
+      const { material, mixed } = sharedMaterial(parts[0].mesh, parts.map((p) => p.paint), paints);
       const batch = new THREE.BatchedMesh(
         parts.length,
         geometries.reduce((n, g) => n + g.getAttribute("position").count, 0),
@@ -226,13 +251,13 @@ export function StaticMerge({ children }: { children: React.ReactNode }) {
         material,
       );
       const ids = new Map(geometries.map((g) => [g, batch.addGeometry(g)]));
-      const instances = parts.map(({ mesh, leaf }) => ({
+      const instances = parts.map(({ mesh, leaf, inLeaf }) => ({
         id: batch.addInstance(ids.get(mesh.geometry)!),
         leaf,
-        inLeaf: leaf.matrixWorld.clone().invert().multiply(mesh.matrixWorld),
+        inLeaf,
         at: new THREE.Matrix4().makeScale(0, 0, 0),
       }));
-      if (mixed) instances.forEach(({ id }, i) => batch.setColorAt(id, paintOf(parts[i].mesh)));
+      if (mixed) instances.forEach(({ id }, i) => batch.setColorAt(id, parts[i].paint));
       /* In onBeforeRender, not useFrame: only there is every matrixWorld
          current, and onBeforeShadow calls it before each shadow pass. It runs
          after the renderer culls the batch as a whole, so that cull stays off

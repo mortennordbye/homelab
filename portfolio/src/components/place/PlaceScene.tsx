@@ -1409,8 +1409,16 @@ export default function PlaceScene({
   /** Desktop reads the intro while the room loads behind it. Touch skips it:
    *  its opt-in screen already explains the room. */
   // Phones start a step down: they have the pixels but not the speed.
-  const [sharpness, setSharpness] = useState(coarse ? 1 : 0);
+  const [sharpness, setSharpness] = useState(coarse ? 2 : 0);
   const [introOpen, setIntroOpen] = useState(!coarse);
+  /** The intro covers the whole room, so the room rests behind it once it has
+   *  drawn the frames that warm it up. */
+  const [warm, setWarm] = useState(false);
+  useEffect(() => {
+    if (!compiled) return;
+    const t = setTimeout(() => setWarm(true), 1500);
+    return () => clearTimeout(t);
+  }, [compiled]);
   const touchMove = useRef<MoveInput>({ x: 0, y: 0 });
   const [contextLost, setContextLost] = useState(false);
   const onContextLost = useCallback(() => setContextLost(true), []);
@@ -1790,7 +1798,7 @@ export default function PlaceScene({
           /* The largest cost in the scene is pixels, so this is what gives way
              on a slow machine. See Sharpness. */
           dpr={[1, SHARPNESS[sharpness]]}
-          frameloop={compiled ? "always" : "never"}
+          frameloop={compiled && !(introOpen && warm) ? "always" : "never"}
           gl={{
             antialias: false, // the composer multisamples instead
             powerPreference: "high-performance",

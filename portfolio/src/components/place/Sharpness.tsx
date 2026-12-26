@@ -3,8 +3,8 @@
 import { useFrame } from "@react-three/fiber";
 import { useRef } from "react";
 
-export const SHARPNESS = [2, 1.5, 1.25, 1];
-/** Slower than this for a typical frame, in seconds, and the picture steps down. */
+export const SHARPNESS = [2, 1.75, 1.5, 1.25, 1];
+/** Slower than this on average, in seconds, and the picture steps down. */
 const TOO_SLOW = 1 / 48;
 const SAMPLE = 60;
 
@@ -19,7 +19,8 @@ export function Sharpness({ onSlow }: { onSlow: () => void }) {
     // A hidden tab or a blocking load, not a slow picture.
     if (delta > 0.25) return void (times.current = []);
     if (times.current.push(delta) < SAMPLE) return;
-    const typical = times.current.sort((a, b) => a - b)[SAMPLE / 2];
+    // Not the median: frames come in whole refreshes, and with one in three late it still says 60.
+    const typical = times.current.reduce((a, b) => a + b) / SAMPLE;
     times.current = [];
     if (slow.current < 0) slow.current++;
     else if (typical <= TOO_SLOW) slow.current = 0;
