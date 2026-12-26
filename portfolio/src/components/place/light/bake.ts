@@ -46,6 +46,7 @@ export async function bakeLayer(gl: THREE.WebGLRenderer, scene: THREE.Scene, lay
     // Radiance that gives the wanted candela from this much visible area.
     m.material.color.set(s.color).multiplyScalar(s.intensity / (plane ? a * b : Math.PI * a * a));
     m.position.set(...s.position);
+    if (s.down) m.rotation.x = Math.PI / 2;
     scene.add(m);
     m.updateMatrixWorld(true);
     return m;

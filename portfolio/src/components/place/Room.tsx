@@ -90,6 +90,7 @@ import {
   WallCabinet,
   WashingMachine,
 } from "./furniture/bathroom";
+import { Downlights } from "./Downlights";
 import { Bed, BedLedge, MirrorWardrobe, OverbedUnits } from "./furniture/bedroom";
 import { Curtains, HallRunner, JuteRug, PleatedBlind } from "./furniture/textiles";
 
@@ -1525,6 +1526,7 @@ export function Room({
       <MirrorWardrobe position={at(6.01, 0, 0.605)} rotation={[0, -Math.PI / 2, 0]} width={1.11} oak={oak} />
       <OverbedUnits position={at(6.11, 0, 1.93)} rotation={[0, -Math.PI / 2, 0]} width={1.54} />
       <BedLedge />
+      <Downlights on={lights.lantern || lights.desk || lights.stove} />
       {/* No detail line: what lying down does is for the visitor to find. */}
       <Interactive
         label={t.bed}

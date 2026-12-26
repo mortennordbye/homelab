@@ -256,3 +256,11 @@ export const DESK_D = DESK.d;
  *  collision box in the same place, and a chair you can walk through is worse
  *  than no chair. */
 export const CHAIR_Z = pz(DESK.z - 0.62);
+
+/** The ceiling spots, in world space: eight in the living room, two in the
+ *  bedroom, four in the bathroom. */
+const LIVING_SPOTS = [0.75, 2.25, 3.75, 5.25].flatMap((z) => [at(1.15, 0, z), at(2.75, 0, z)]);
+const BEDROOM_SPOTS = [at(5.0, 0, 0.8), at(5.0, 0, 1.9)];
+const BATH_SPOTS = [at(4.65, 0, 3.25), at(5.65, 0, 3.25), at(4.65, 0, 4.15), at(5.65, 0, 4.15)];
+export const SPOTS = { living: LIVING_SPOTS, bedroom: BEDROOM_SPOTS, bath: BATH_SPOTS };
+export const DOWNLIGHTS = Object.values(SPOTS).flat();

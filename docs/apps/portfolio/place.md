@@ -70,6 +70,7 @@ All under `portfolio/src/`.
 | `components/place/flat.ts` | The floor plan: zones, wall runs with door openings, the positions of the desk, chair, stove, table and lantern that the collision boxes also read, and the plan-to-world helpers (`at`, `px`, `pz`). Placements are written in plan metres so they can be checked against the drawing. |
 | `components/place/furniture/` | One file per room (`living`, `kitchen`, `bathroom`, `bedroom`), `textiles` for rugs, curtains and the blind, and `shared` for what more than one room uses. |
 | `components/place/Hallway.tsx` | The entré: coat run, shoe rack, and the tall cabinet (`CABINET`) that holds the case studies. |
+| `components/place/Downlights.tsx` | The recessed ceiling spots, placed by `SPOTS` in `flat.ts`. Their light is baked. |
 | `components/place/Contents.tsx` | What stands inside cupboards, drawers and the fridge, as two instanced meshes. |
 | `components/place/Leds.tsx` | The status LEDs, as one instanced mesh. |
 | `components/place/openable.tsx` | Shared motion for doors, drawers and fronts. |
