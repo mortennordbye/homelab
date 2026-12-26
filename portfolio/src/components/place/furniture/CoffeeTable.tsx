@@ -7,7 +7,8 @@ import { MERGE_STATIC } from "../StaticMerge";
 /** `MARKS.coffeeTable` must match: it is what you walk into. */
 const W = 0.4;
 const L = 1;
-const H = 0.42;
+export const COFFEE_TABLE_TOP = 0.42;
+const H = COFFEE_TABLE_TOP;
 const TOP = 0.024;
 const LIP = 0.014;
 const LEG = 0.052;

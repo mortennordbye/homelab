@@ -3,22 +3,17 @@
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useRef } from "react";
 import * as THREE from "three";
-import { RoundedBox } from "@/components/scene/RoundedBox";
-import { SKIN } from "./Body";
 import { isTyping } from "./FirstPerson";
 import { RemoteModel } from "./furniture/living";
 import { useSay } from "./interaction";
 import { useRoomLang } from "./lang";
+import { IN_HAND } from "./poses";
 import type { Dict } from "@/lib/i18n";
 
 const NO_SURFACE: Dict<string> = { en: "nowhere flat to put it there", no: "ingen flat plass å legge den der" };
 
-/** Where the remote sits in view: down and to the right, a forearm out. */
-const IN_HAND = new THREE.Vector3(0.2, -0.23, -0.52);
-/** Tipped up toward the screen and turned in a little, the way a hand points it. */
-const TILT = new THREE.Quaternion().setFromEuler(new THREE.Euler(0.55, 0.25, 0));
-
-const offset = new THREE.Vector3();
+/** The body faces +z and the camera -z. */
+const CAMERA = new THREE.Vector3(-1, 1, -1);
 
 /** As far as the hand reaches: the same as the crosshair's. */
 const REACH = 2.4;
@@ -39,18 +34,15 @@ const instance = new THREE.Matrix4();
 const look = new THREE.Vector3();
 
 /** Not somewhere to put things: the visitor's own body and the remote in hand. */
-function skip(o: THREE.Object3D, held: THREE.Object3D | null) {
+function skip(o: THREE.Object3D, held?: THREE.Object3D) {
   for (let p: THREE.Object3D | null = o; p; p = p.parent) {
-    if (p === held || (p as THREE.SkinnedMesh).isSkinnedMesh) return true;
+    if (p === held || p.userData.visitor) return true;
   }
   return false;
 }
 
-/**
- * The remote in the visitor's hand. Follows the camera at priority 0.4: after
- * the walk has moved it (0), before the scene's matrices are updated (0.5) and
- * the frame is drawn, so it does not trail a frame behind when you turn.
- */
+/** What the visitor can do with the remote in hand. `Body` draws the hand and
+ *  the remote. */
 export function HeldRemote({
   onPutDown,
   onThrow,
@@ -59,7 +51,6 @@ export function HeldRemote({
   /** T: let go of it at speed, from where the hand is. */
   onThrow: (from: THREE.Vector3, velocity: THREE.Vector3) => void;
 }) {
-  const g = useRef<THREE.Group>(null);
   const say = useSay();
   const lang = useRoomLang();
   const { camera, scene } = useThree();
@@ -71,7 +62,7 @@ export function HeldRemote({
     const onKey = (e: KeyboardEvent) => {
       if (isTyping(e.target)) return;
       if (e.code === "KeyT") {
-        const from = IN_HAND.clone().applyQuaternion(camera.quaternion).add(camera.position);
+        const from = IN_HAND.clone().multiply(CAMERA).applyQuaternion(camera.quaternion).add(camera.position);
         camera.getWorldDirection(look);
         onThrow(from, look.multiplyScalar(THROW_SPEED).add(new THREE.Vector3(0, THROW_LIFT, 0)));
         return;
@@ -80,7 +71,7 @@ export function HeldRemote({
       raycaster.setFromCamera(centre, camera);
       const hit = raycaster
         .intersectObject(scene, true)
-        .find((h) => h.face && !skip(h.object, g.current));
+        .find((h) => h.face && !skip(h.object));
       if (hit?.face) {
         normal.copy(hit.face.normal);
         const mesh = hit.object as THREE.InstancedMesh;
@@ -104,75 +95,7 @@ export function HeldRemote({
     return () => window.removeEventListener("keydown", onKey);
   }, [camera, scene, say, lang, onPutDown, onThrow]);
 
-  /* In first person only. The mirrors render at priority 0 and see the body's
-     own hand holding its own remote; this one, floating at the eye, is hidden
-     for them and shown again before the frame is drawn. */
-  useFrame(() => {
-    if (g.current) g.current.visible = false;
-  }, -1);
-  useFrame(() => {
-    if (g.current) g.current.visible = true;
-  }, 0.45);
-
-  useFrame(({ camera }) => {
-    const r = g.current;
-    if (!r) return;
-    offset.copy(IN_HAND).applyQuaternion(camera.quaternion);
-    r.position.copy(camera.position).add(offset);
-    r.quaternion.copy(camera.quaternion).multiply(TILT);
-  }, 0.4);
-
-  return (
-    <group ref={g}>
-      {/* The power end is the model's -z, which is already away from the eye. */}
-      <RemoteModel />
-      <Hand />
-    </group>
-  );
-}
-
-/**
- * A right hand round the remote: palm under it, thumb laid along the top and
- * four fingers curled up its right side. Rounded boxes, like the room's other
- * props, in the body's skin.
- */
-function Hand() {
-  const skin = <meshStandardMaterial color={SKIN} roughness={0.8} metalness={0} />;
-  return (
-    <group position={[0.004, 0, 0.035]}>
-      {/* palm, under the near half of the remote */}
-      <RoundedBox position={[0.006, -0.014, 0.02]} args={[0.078, 0.028, 0.095]} radius={0.012} smoothness={3}>
-        {skin}
-      </RoundedBox>
-      {/* the wrist, out of the bottom of the view */}
-      <RoundedBox position={[0.01, -0.02, 0.1]} args={[0.062, 0.042, 0.09]} radius={0.016} smoothness={3}>
-        {skin}
-      </RoundedBox>
-      {/* thumb, along the top of the remote */}
-      <RoundedBox
-        position={[-0.016, 0.022, -0.012]}
-        rotation={[0, 0.12, 0]}
-        args={[0.02, 0.016, 0.07]}
-        radius={0.008}
-        smoothness={3}
-      >
-        {skin}
-      </RoundedBox>
-      {/* fingers, curled up the right side */}
-      {[-0.028, -0.008, 0.012, 0.03].map((z, i) => (
-        <RoundedBox
-          key={z}
-          position={[0.032, 0.006, z]}
-          rotation={[0, 0, 0.5]}
-          args={[0.018, 0.04 - i * 0.003, 0.017]}
-          radius={0.008}
-          smoothness={3}
-        >
-          {skin}
-        </RoundedBox>
-      ))}
-    </group>
-  );
+  return null;
 }
 
 const step = new THREE.Vector3();

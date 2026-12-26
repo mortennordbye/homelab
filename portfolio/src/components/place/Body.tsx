@@ -1,162 +1,196 @@
 "use client";
 
-import { useAnimations, useGLTF } from "@react-three/drei";
+import { useGLTF } from "@react-three/drei";
 import { createPortal, useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
-import { EYE } from "./FirstPerson";
+import { BodyRig, copyPose, mixPose, newPose, pitched } from "./bodyRig";
+import { DESK } from "./flat";
 import { RemoteModel } from "./furniture/living";
+import { atDesk, hold, inBed, onSofa, stride, upright, type SeatPose } from "./poses";
+import { SEATS, type SeatId } from "./Room";
 
-/** Quaternius "Man", CC0. Provenance in docs/apps/portfolio/brand/assets.md. */
-const URL = "/models/place/man/man.glb";
+/** Provenance in docs/apps/portfolio/brand/assets.md. */
+const URL = "/models/place/visitor/body.glb";
 
-/** The model is 4.84 units to the top of the head. */
-const SCALE = 1.78 / 4.84;
-/** Eye height in the Sitting clip, at SCALE. Crouching borrows the same pose. */
-const SIT_EYE = 1.22;
-/** Behind and below the camera, so looking down finds the chest and feet
- *  rather than the inside of the collar. */
-const BACK = 0.2;
-const DROP = 0.07;
-
-/** Skin, shared with the hand drawn in first person so the two match. */
-export const SKIN = "#c49a7c";
-
-const COLOURS: Record<string, string> = {
-  Shirt: "#3d4b40",
-  Pants: "#25272a",
-  Skin: SKIN,
-  Hair: "#2a2019",
-  Socks: "#1c1c1e",
-  Eyes: "#101010",
+/** How the body sits in each seat, and which way it faces there. The keyboard
+ *  and the mouse are the ones in Room.tsx. */
+const SITS: Record<SeatId, { yaw: number; pose: SeatPose }> = {
+  desk: { yaw: 0, pose: atDesk(DESK.top, [0.14, 0.15], [-0.33, 0.15]) },
+  sofa: { yaw: -Math.PI / 2, pose: onSofa },
+  bed: { yaw: -Math.PI / 2, pose: inBed(0.64) },
 };
 
-type Clip = "Idle" | "Walk" | "Run" | "Sitting" | "Jump";
+/** How far the head turns before the shoulders and the feet follow. */
+const FOLLOW = 0.6;
+/** And how far it turns from the chest at all. */
+const NECK_TURN = 1.3;
+
+/** One rig for each loaded model: its rest pose can only be read once. */
+const rigs = new WeakMap<THREE.Object3D, BodyRig>();
+function rigOf(model: THREE.Object3D) {
+  let rig = rigs.get(model);
+  if (!rig) rigs.set(model, (rig = new BodyRig(model)));
+  return rig;
+}
+
+const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
+const { clamp, damp } = THREE.MathUtils;
+
+const gaze = new THREE.Euler(0, 0, 0, "YXZ");
+const turn = new THREE.Quaternion();
+const eye = new THREE.Vector3();
 
 /**
- * The visitor's own body, so looking down finds feet and the mirrors find a
- * person. Driven entirely off the camera: where it is, which way it faces and
- * how fast it is moving. No shadow: the shadow map is drawn on demand, and a
- * caster that moves every frame would make it redraw every frame.
+ * The visitor's own body, so looking down finds a chest, hands and feet, and
+ * the mirrors find a person. Driven off the camera while standing. In a seat
+ * the body stays in the seat, and only the head and a held remote follow.
+ * No shadow: the shadow map is drawn on demand, and a caster that moves every
+ * frame would make it redraw every frame.
  */
 export function Body({
   hidden,
-  sitting,
+  seat,
   holding,
   whole = false,
 }: {
   hidden: boolean;
-  sitting: boolean;
-  /** The TV remote, in the right hand, for the mirrors to see. */
+  seat: SeatId | null;
+  /** The TV remote, in the right hand. */
   holding: boolean;
   /** Keeps the head on for the main view too, while something other than the
    *  visitor's eye is drawing the frame. */
   whole?: boolean;
 }) {
-  const { scene, animations } = useGLTF(URL);
-  const palm = useMemo(() => scene.getObjectByName("PalmR") ?? null, [scene]);
-  /* The hand bone sits inside the scaled model and the armature's own scale,
-     so whatever is parented to it shrinks with both. This undoes that, measured
-     relative to the model root so it does not matter whether SCALE is applied
-     yet. */
-  const palmScale = useMemo(() => {
-    if (!palm) return 1;
-    scene.updateWorldMatrix(true, true);
-    const v = new THREE.Vector3();
-    const inner = palm.getWorldScale(v).x / scene.getWorldScale(v).x;
-    return 1 / (SCALE * inner);
-  }, [palm, scene]);
+  const { scene } = useGLTF(URL);
+  const rig = useMemo(() => rigOf(scene), [scene]);
+  const head = useMemo(() => scene.getObjectByName("Head") ?? null, [scene]);
+  const grip = useMemo(() => rig.grip(), [rig]);
   const root = useRef<THREE.Group>(null);
-  const { actions } = useAnimations(animations, root);
-  const current = useRef<Clip | null>(null);
-  const last = useRef(new THREE.Vector3());
-  const speed = useRef(0);
-  const dir = useRef(new THREE.Vector3());
-
-  const neck = useRef<THREE.Object3D | null>(null);
-
-  /* Headless in the visitor's own view, whole in the mirrors: the camera sits
-     inside the head. The skeleton is re-posed on every render call, so the
-     neck is restored before the reflectors render (priority 0) and collapsed
-     before the composer draws the frame (priority 1). Its subtree's matrices
-     are refreshed by hand: the scene's are updated once a frame, not per
-     render (WorldMatrices in PlaceScene.tsx). */
-  const neckScale = (s: number) => {
-    const n = neck.current;
-    if (!n) return;
-    n.scale.setScalar(s);
-    n.updateMatrixWorld(true);
-  };
-  useFrame(() => neckScale(1), -1);
-  useFrame(() => neckScale(whole ? 1 : 0.001), 0.5);
+  const me = useRef({
+    pose: newPose(),
+    stand: newPose(),
+    sit: newPose(),
+    held: newPose(),
+    /** The seat it is in or getting up from, and how far into it. */
+    seat: null as SeatId | null,
+    seated: 0,
+    holding: 0,
+    yaw: null as number | null,
+    phase: 0,
+    last: new THREE.Vector3(),
+    speed: new THREE.Vector2(),
+  });
 
   useEffect(() => {
-    neck.current = scene.getObjectByName("Neck") ?? null;
     scene.traverse((o) => {
       const m = o as THREE.SkinnedMesh;
       if (!m.isMesh) return;
-      // Skinned bounds are the bind pose's; a walking leg leaves them and culls.
+      // Skinned bounds are the rest pose's: a leg on the sofa leaves them and culls.
       m.frustumCulled = false;
-      const mat = m.material as THREE.MeshStandardMaterial;
-      const colour = COLOURS[mat.name];
-      if (colour) mat.color.set(colour);
-      mat.roughness = 0.85;
-      mat.metalness = 0;
+      m.raycast = () => {};
     });
   }, [scene]);
 
-  // eslint-disable-next-line react-hooks/immutability -- the frame loop drives the mixer and the body in place by design
-  useFrame(({ camera }, rawDelta) => {
-    const play = (clip: Clip) => {
-      if (current.current === clip) return;
-      const next = actions[clip];
-      if (!next) return;
-      next.reset().fadeIn(0.25).play();
-      if (current.current) actions[current.current]?.fadeOut(0.25);
-      current.current = clip;
-    };
+  /* Headless in the visitor's own view, whole in the mirrors: the camera is
+     inside the head. The mirrors render at priority 0 and the frame after 0.5. */
+  const showHead = (on: boolean) => {
+    // eslint-disable-next-line react-hooks/immutability -- the loaded model is posed in place
+    if (head) head.visible = on;
+  };
+  useFrame(() => showHead(true), -1);
+  useFrame(() => showHead(whole), 0.5);
+
+  // After the walk has moved the eye (0) and before the matrices update (0.5).
+  useFrame(({ camera, clock }, rawDelta) => {
     const g = root.current;
     if (!g) return;
-    const delta = Math.max(Math.min(rawDelta, 0.05), 1e-4);
+    const s = me.current;
+    const dt = clamp(rawDelta, 1e-4, 0.05);
     const p = camera.position;
-    const moved = Math.hypot(p.x - last.current.x, p.z - last.current.z) / delta;
-    last.current.copy(p);
-    // A teleport (a seat, the intro) is not a sprint.
-    speed.current = THREE.MathUtils.damp(speed.current, moved > 8 ? 0 : moved, 8, delta);
+    const floor: number = camera.userData.footing ?? 0;
+    gaze.setFromQuaternion(camera.quaternion);
+    const look = gaze.y + Math.PI;
+    const down = clamp(-gaze.x / 1.3, 0, 1);
 
-    camera.getWorldDirection(dir.current);
-    dir.current.y = 0;
-    if (dir.current.lengthSq() < 1e-6) return;
-    dir.current.normalize();
+    const dx = (p.x - s.last.x) / dt;
+    const dz = (p.z - s.last.z) / dt;
+    s.last.copy(p);
+    s.yaw ??= look;
+    // A teleport (the intro) is not a sprint, and being lowered into a seat is not a walk.
+    const still = Math.hypot(dx, dz) > 8 || seat !== null;
+    const [sin, cos] = [Math.sin(s.yaw), Math.cos(s.yaw)];
+    s.speed.x = damp(s.speed.x, still ? 0 : dx * cos - dz * sin, 9, dt);
+    s.speed.y = damp(s.speed.y, still ? 0 : dx * sin + dz * cos, 9, dt);
+    const speed = s.speed.length();
 
-    const low = sitting || p.y < (EYE + SIT_EYE) / 2;
-    const airborne = !sitting && p.y > EYE + 0.06;
-    g.position.set(p.x - dir.current.x * BACK, p.y - (low ? SIT_EYE : EYE) - DROP, p.z - dir.current.z * BACK);
-    g.rotation.y = Math.atan2(dir.current.x, dir.current.z);
+    const off = wrap(look - s.yaw);
+    // Looking down at yourself, you stand straight under your own eyes.
+    const spare = speed > 0.2 ? 0 : FOLLOW * (1 - down);
+    const over = Math.sign(off) * Math.max(0, Math.abs(off) - spare);
+    const turned = over * (1 - Math.exp(-14 * dt));
+    s.yaw += turned;
+    // Turning on the spot takes small steps.
+    const stepping = Math.max(speed, Math.min(0.45, Math.abs(turned / dt) * 0.25));
+    s.phase += ((stepping * dt) / stride(stepping)) * Math.PI * 2 * (s.speed.y < -0.1 ? -1 : 1);
 
-    if (airborne) play("Jump");
-    else if (low) play("Sitting");
-    else if (speed.current < 0.15) play("Idle");
-    else if (speed.current < 2.6) play("Walk");
-    else play("Run");
-    const walk = actions.Walk;
-    // eslint-disable-next-line react-hooks/immutability -- see the useFrame above
-    if (walk) walk.timeScale = THREE.MathUtils.clamp(speed.current / 1.5, 0.6, 1.6);
-  });
+    const vz = s.speed.y + (speed < 0.2 ? stepping - speed : 0);
+    // Walking backward runs the cycle backward, along the same line.
+    const back = s.speed.y < -0.1 ? -1 : 1;
+    upright(rig, s.stand, {
+      y: p.y - floor,
+      vx: s.speed.x * back,
+      vz: vz * back,
+      phase: s.phase,
+      down,
+      time: clock.elapsedTime,
+    });
+
+    if (seat) s.seat = seat;
+    s.seated = damp(s.seated, seat ? 1 : 0, 6, dt);
+    const k = THREE.MathUtils.smoothstep(s.seated, 0.02, 0.98);
+    let yaw = s.yaw;
+    g.position.set(p.x, floor, p.z);
+    if (s.seat && k > 0) {
+      const { yaw: faces, pose } = SITS[s.seat];
+      const at = SEATS[s.seat].pos;
+      pose(rig, s.sit, down, clock.elapsedTime);
+      mixPose(s.pose, s.stand, s.sit, k);
+      yaw = s.yaw + wrap(faces - s.yaw) * k;
+      g.position.set(p.x + (at[0] - p.x) * k, floor * (1 - k), p.z + (at[2] - p.z) * k);
+    } else copyPose(s.pose, s.stand);
+    g.rotation.y = yaw;
+
+    const side = wrap(look - yaw);
+    pitched(s.pose.head, side, -gaze.x);
+    const angle = s.pose.chest.angleTo(s.pose.head);
+    if (angle > NECK_TURN) s.pose.head.slerpQuaternions(s.pose.chest, turn.copy(s.pose.head), NECK_TURN / angle);
+
+    s.holding = damp(s.holding, holding ? 1 : 0, 10, dt);
+    if (s.holding > 0.01) {
+      copyPose(s.held, s.pose);
+      eye.copy(p).sub(g.position).applyAxisAngle(THREE.Object3D.DEFAULT_UP, -yaw);
+      hold(rig, s.held, eye, pitched(turn, clamp(side, -0.9, 0.9), clamp(-gaze.x, -0.5, 0.7)));
+      mixPose(s.pose, copyPose(s.sit, s.pose), s.held, s.holding);
+    }
+    rig.apply(s.pose);
+  }, 0.4);
 
   return (
-    <group ref={root} visible={!hidden}>
-      <primitive object={scene} scale={SCALE} />
+    <group ref={root} visible={!hidden} userData={VISITOR}>
+      <primitive object={scene} />
       {holding &&
-        palm &&
         createPortal(
-          <group scale={palmScale} rotation={[Math.PI / 2, 0, 0]}>
+          <group position={grip.position} quaternion={grip.quaternion}>
             <RemoteModel />
           </group>,
-          palm,
+          grip.bone,
         )}
     </group>
   );
 }
 
-useGLTF.preload(URL);
+/** Marks what belongs to the visitor, which is not a surface to put things on. */
+const VISITOR = { visitor: true };
+
+export const preloadBody = () => useGLTF.preload(URL);

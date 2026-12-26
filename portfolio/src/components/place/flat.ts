@@ -216,10 +216,12 @@ export const MARKS = {
   desk: { x0: 0.15, z0: 5.35, x1: 1.55, z1: 6.05 },
 } as const satisfies Record<string, Rect>;
 
-/** Where the lantern stands, in plan metres: on the west wall just south of
- *  the cabinet. The rig hangs its sources off this so the fitting and the
+/** Where the lantern stands, in plan metres: on the west wall, against the
+ *  south end of the cabinet. The rig hangs its sources off this so the fitting and the
  *  light it casts cannot drift apart. */
-export const LANTERN = { x: px(0.5), z: pz(2.9) };
+export const LANTERN = { x: px(0.3), z: pz(2.71) };
+/** The blanket basket, between the lantern and the chimney breast. */
+export const BASKET = at(0.34, 0, 3.07);
 
 /**
  * The wood stove, mid-way along the west wall between the cabinet and the
@@ -250,7 +252,7 @@ export const TABLE = { x: px(0.51), z: pz(4.495) };
  * frame and mapped out through `deskWorld` in Room.tsx. Writing them as world coordinates
  * instead means remembering to flip two signs at every call site.
  */
-export const DESK = { x: 0.95, z: 5.7, w: 1.6, d: 0.72 };
+export const DESK = { x: 0.95, z: 5.69, w: 1.6, d: 0.8, top: 0.755 };
 export const DESK_X = px(DESK.x);
 export const DESK_Z = pz(DESK.z);
 export const DESK_D = DESK.d;
@@ -258,7 +260,7 @@ export const DESK_D = DESK.d;
 /** Where the chair is tucked in. Exported because FirstPerson has to put a
  *  collision box in the same place, and a chair you can walk through is worse
  *  than no chair. */
-export const CHAIR_Z = pz(DESK.z - 0.62);
+export const CHAIR_Z = pz(DESK.z - 0.66);
 
 /** The ceiling spots, in world space: eight in the living room, two in the
  *  bedroom, four in the bathroom, two in the hall. */

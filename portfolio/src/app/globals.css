@@ -611,7 +611,7 @@ body.place-immersive > main {
 }
 
 /* The room's own fittings coming on over the poster, one per real load stage.
-   --x, --y and --r are positions in room-evening.webp, counted as if it were 640x450, mapped through the
+   --x, --y and --r are positions in room-flat.webp, counted as if it were 640x450, mapped through the
    same object-cover fit and 50% 58% position the poster is drawn with, so a
    glow stays on its lamp at any viewport. The layer carries .room-enter__poster
    too, or the dolly would slide the poster out from under the lights. */

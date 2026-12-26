@@ -1,5 +1,6 @@
 "use client";
 
+import * as THREE from "three";
 import { RoundedBox } from "@/components/scene/RoundedBox";
 import { OAK } from "@/components/materials/oak";
 import { cloth } from "@/components/materials/cloth";
@@ -11,7 +12,8 @@ import { MERGE_STATIC } from "../StaticMerge";
 import type { Dict } from "@/lib/i18n";
 import { useRoomLang } from "../lang";
 import { MyStuff } from "../Contents";
-import { BLACK, STEEL, frame, marks, plate, sweep } from "./parts";
+import { once } from "./geo";
+import { BLACK, frame, marks, plate } from "./parts";
 
 export { TaskChair, WALNUT, WoodChair } from "./Chairs";
 export { WoodStove } from "./WoodStove";
@@ -50,7 +52,7 @@ const TURNED_GRAIN: [number, number] = [0.4, 0.3];
  * chaise's collision box in FirstPerson is built from the rest, so what you
  * walk into cannot drift from what is drawn.
  */
-export const SOFA = { length: 2.1, depth: 0.9, arm: 0.13, armTop: 0.62, chaiseW: 0.62, chaiseExt: 0.6 };
+export const SOFA = { length: 2.1, depth: 0.9, arm: 0.13, armTop: 0.62, seatTop: 0.46, chaiseW: 0.62, chaiseExt: 0.6 };
 
 /** Well darker than the photograph's olive: under the lamps and the filmic
  *  tone map, anything lighter renders as mustard. */
@@ -222,39 +224,45 @@ export function Sofa({
  * on the panel instead of carrying a second set of numbers that has to agree
  * with this one. `z` is the front face of the glass, in the set's own frame.
  */
-export const TV_PANEL = { y: 0.16 + 0.345, w: 1.22, h: 0.69, z: 0.019 };
+export const TV_PANEL = { y: 0.036 + 0.307, w: 1.07, h: 0.614, z: 0.019 };
 
 /** The glass inside the bezel. The dashboard is authored at this ratio, so it
  *  fills the glass edge to edge. */
-export const TV_GLASS = { w: TV_PANEL.w - 0.03, h: TV_PANEL.h - 0.025 };
+export const TV_GLASS = { w: TV_PANEL.w - 0.016, h: TV_PANEL.h - 0.018 };
 
 export function Television({ position }: { position: [number, number, number] }) {
-  const metal = <meshStandardMaterial {...STEEL} color="#3b3e41" />;
   const black = <meshStandardMaterial {...BLACK} />;
   return (
     <group position={position}>
-      {/* the foot: a thin metal plate, and a neck standing in a collar on it */}
-      <mesh geometry={plate(0.42, 0.2, 0.014, 0.009, 0.003, true)} castShadow={false}>
-        {metal}
+      {/* The foot: one wide slab that slopes up from the front edge to the
+          panel, so the set stands low and shows no neck. */}
+      <mesh
+        geometry={once("tv-foot", () => {
+          const side = new THREE.Shape([
+            new THREE.Vector2(-0.138, 0),
+            new THREE.Vector2(-0.138, 0.005),
+            new THREE.Vector2(-0.012, 0.035),
+            new THREE.Vector2(0.07, 0.035),
+            new THREE.Vector2(0.085, 0),
+          ]);
+          return new THREE.ExtrudeGeometry(side, { depth: 0.446, bevelSize: 0.0015, bevelThickness: 0.002, bevelSegments: 2 }).rotateY(Math.PI / 2).translate(-0.223, 0.0015, 0);
+        })}
+        castShadow={false}
+        receiveShadow
+      >
+        <meshStandardMaterial color="#7c7f8a" roughness={0.42} metalness={0.55} />
       </mesh>
-      <mesh geometry={sweep(0.1, 0.05, 0.02, [[0, 0.008], [0, 0.012], [0.004, 0.017], [0.012, 0.019]], { up: true })} position={[0, 0, -0.012]}>
-        {black}
-      </mesh>
-      <mesh geometry={sweep(0.07, 0.024, 0.011, [[0, 0.01], [0, 0.17]], { up: true })} position={[0, 0, -0.012]}>
-        {metal}
-      </mesh>
-      {/* 55" panel: 1.22 x 0.69 */}
+      {/* LG OLED C4, 48": 1.07 x 0.61, a thin sheet with the housing low on its back */}
       <group position={[0, TV_PANEL.y, 0]}>
-        <RoundedBox args={[TV_PANEL.w, TV_PANEL.h, 0.035]} radius={0.004} smoothness={3} castShadow={false}>
+        <RoundedBox position={[0, 0, 0.012]} args={[TV_PANEL.w, TV_PANEL.h, 0.011]} radius={0.003} smoothness={2} castShadow={false}>
           {black}
         </RoundedBox>
-        {/* the deeper housing low on its back, with the vents over it */}
-        <RoundedBox position={[0, -0.12, -0.028]} args={[0.82, 0.34, 0.03]} radius={0.01} smoothness={2} castShadow={false}>
+        <RoundedBox position={[0, -0.13, -0.014]} args={[0.98, 0.33, 0.042]} radius={0.01} smoothness={2} castShadow={false}>
           {black}
         </RoundedBox>
         {/* the metal bezel, clear of the glass so it never crosses the picture */}
-        <mesh geometry={frame(TV_PANEL.w + 0.002, TV_PANEL.h + 0.002, 0.005, 0.0105, 0.0235, 0.0016)}>
-          {metal}
+        <mesh geometry={frame(TV_PANEL.w + 0.002, TV_PANEL.h + 0.002, 0.005, 0.0105, 0.0205, 0.001)}>
+          {black}
         </mesh>
         {/* the sensor's lip under the middle of the bezel */}
         <mesh geometry={plate(0.05, 0.008, 0.003, 0.012, 0.001)} position={[0, -TV_PANEL.h / 2 - 0.004, 0.004]}>

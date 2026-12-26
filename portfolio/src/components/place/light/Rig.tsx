@@ -82,8 +82,8 @@ export function GlowMaterial({
 }: Omit<ThreeElements["meshStandardMaterial"], "ref"> & {
   channel: Channel;
   strength: number;
-  /** A shade deepens the colour of the lamp behind it. */
-  paper?: boolean;
+  /** A shade deepens the colour of the lamp behind it. A number says how much. */
+  paper?: boolean | number;
 }) {
   const ref = useRef<THREE.MeshStandardMaterial>(null);
   const rig = useRig();
@@ -94,7 +94,7 @@ export function GlowMaterial({
     const k = Math.max(r, g, b);
     m.emissiveIntensity = strength * Math.min(k, 1.2) ** 0.7;
     if (k === 0) return;
-    const p = !paper ? 1.6 : r === k ? 5 : 2;
+    const p = !paper ? 1.6 : r !== k ? 2 : paper === true ? 5 : paper;
     m.emissive.setRGB((r / k) ** p, (g / k) ** p, (b / k) ** p);
   });
   return <meshStandardMaterial ref={ref} emissiveIntensity={0} {...props} />;

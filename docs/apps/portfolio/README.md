@@ -32,7 +32,7 @@ there and a `registerTool` call in the route. The path sits behind the same Trae
 the rest of the site.
 
 The hero shows stills before or instead of WebGL: `public/images/globe-poster.webp`,
-`globe-poster-mobile.webp` and `room-evening.webp`. They are frames of the live scenes. After a
+`globe-poster-mobile.webp` and `room-flat.webp`. They are frames of the live scenes. After a
 change to the globe or the scene, run `make hero-posters` in `portfolio/` to capture them again.
 The target builds the prod image and screenshots both scenes with headless Chromium on
 SwiftShader (`scripts/hero-posters.mts`).

@@ -31,9 +31,7 @@ import { useRoomLang } from "./lang";
 import type { Dict } from "@/lib/i18n";
 import { Html } from "@react-three/drei";
 import type { CareerData, ShelfBook, ShelfCert, ShelfData } from "./shelf";
-import { Prop } from "./props";
 import { useSurface, type Surface } from "@/components/materials/surface";
-import { OAK } from "@/components/materials/oak";
 import { useDarkOak } from "@/components/materials/darkOak";
 import { PAINT, lightWood } from "@/components/materials/paint";
 import type { Box } from "./flat";
@@ -42,6 +40,7 @@ import {
   DESK,
   DESK_X,
   DESK_Z,
+  BASKET,
   LANTERN,
   TABLE,
   FLAT,
@@ -57,6 +56,8 @@ import { MERGE_STATIC, StaticMerge } from "./StaticMerge";
 import { MyStuff } from "./Contents";
 import { Duck } from "./Duck";
 import { Painting } from "./Paintings";
+import { Desk } from "./furniture/Desk";
+import { BlanketBasket, LampShelf, LampShelfThings } from "./furniture/LampShelf";
 import type { RemotePlace } from "./HeldRemote";
 import {
   DiningTable,
@@ -550,7 +551,7 @@ export function deskWorld(dx: number, y: number, dz: number): [number, number, n
  * centre line, and a seat that leaves x out sits the visitor in mid-floor
  * looking back at the monitors from the side.
  */
-export const SEAT = { x: DESK_X, z: pz(DESK.z - 0.44), eye: 1.25 };
+export const SEAT = { x: DESK_X, z: pz(DESK.z - 0.48), eye: 1.25 };
 
 export type Placement = {
   position: [number, number, number];
@@ -651,7 +652,7 @@ export const SEATS = {
        The back is on the east side, away from the television. */
     pos: [
       px((MARKS.sofa.x0 + MARKS.sofa.x1) / 2) + 0.1,
-      1.02,
+      1.14,
       pz((MARKS.sofa.z0 + MARKS.sofa.z1) / 2),
     ],
     look: TV_SCREEN.position,
@@ -661,7 +662,7 @@ export const SEATS = {
     /* A head on the walkway-side pillow, clear of the wall units' ledge. Looks
        up and toward the feet, never straight up: lookAt degenerates when the
        sight line is parallel to the up vector. */
-    pos: at(5.9, 0.8, 1.55),
+    pos: at(5.9, 0.93, 1.55),
     look: at(5.0, 2.4, 1.55),
   },
 } satisfies Record<string, Seat>;
@@ -706,102 +707,16 @@ function Lantern({
   on: boolean;
   onToggle: () => void;
 }) {
-  const S = 0.3; // outside width and depth
-  const H = 1.46; // overall height
-  const POST = 0.028;
-  const SHADE_Y = 0.66; // underside of the shade
-  const SHADE_H = 0.6;
-  const oakCol = "#a98a5f";
-  const half = S / 2 - POST / 2;
   const t = text[useRoomLang()];
-
-  const corners: [number, number][] = [
-    [-half, -half],
-    [half, -half],
-    [-half, half],
-    [half, half],
-  ];
-
   return (
-    <Interactive
-      label={t.lantern}
-      verb={on ? t.turnOff : t.turnOn}
-      detail={t.lanternDetail}
-      onActivate={onToggle}
-    >
-      <group position={position}>
-        <group userData={MERGE_STATIC}>
-          {/* Four corner posts, full height. Nothing on the frame casts — see the
-              rails below. The posts were left casting at first on the theory that
-              striping the floor pool would look good; what they actually did was
-              throw two hard diagonal streaks up the wall and across the ceiling,
-              because the light is level with them and they are thin. A fitting
-              should not shadow the room from a light it encloses, and that turns
-              out to apply to every part of it. */}
-          {corners.map(([x, z], i) => (
-            <mesh key={i} position={[x, H / 2, z]}>
-              <boxGeometry args={[POST, H, POST]} />
-              <meshStandardMaterial color={oakCol} roughness={0.6} />
-            </mesh>
-          ))}
-
-          {/* Rails: at the foot, under and over the shade, and at the top. A
-              casting top rail silhouettes itself onto the ceiling directly above
-              as a hard-edged floating box. */}
-          {[0.07, SHADE_Y, SHADE_Y + SHADE_H, H - POST / 2].map((y) => (
-            <group key={y} position={[0, y, 0]}>
-              {[-half, half].map((z) => (
-                <mesh key={`x${z}`} position={[0, 0, z]}>
-                  <boxGeometry args={[S - POST, POST, POST]} />
-                  <meshStandardMaterial color={oakCol} roughness={0.6} />
-                </mesh>
-              ))}
-              {[-half, half].map((x) => (
-                <mesh key={`z${x}`} position={[x, 0, 0]}>
-                  <boxGeometry args={[POST, POST, S - POST]} />
-                  <meshStandardMaterial color={oakCol} roughness={0.6} />
-                </mesh>
-              ))}
-            </group>
-          ))}
-
-          {/* a board across the foot rails, so it stands like furniture */}
-          <mesh position={[0, 0.086, 0]} receiveShadow>
-            <boxGeometry args={[S - POST, 0.014, S - POST]} />
-            <meshStandardMaterial color={oakCol} roughness={0.68} />
-          </mesh>
+    <group position={position} rotation={[0, Math.PI / 2, 0]}>
+      <Interactive label={t.lantern} verb={on ? t.turnOff : t.turnOn} detail={t.lanternDetail} onActivate={onToggle}>
+        <group>
+          <LampShelf />
         </group>
-
-        {/* The four paper panels.
-            The base colour is nearly black on purpose. These sit directly in
-            front of the lamp's own point light, so a light base colour gets lit
-            *and* emits, the two sum past what the tone mapper can hold, and the
-            shade clips to flat white — a paper lantern rendered as a lightbulb.
-            Emitting from a dark base is the only way the panel keeps its colour
-            at this brightness. */}
-        {([0, Math.PI / 2, Math.PI, -Math.PI / 2] as const).map((ry, i) => (
-          <mesh
-            key={i}
-            position={[
-              Math.sin(ry) * (S / 2 - 0.004),
-              SHADE_Y + SHADE_H / 2,
-              Math.cos(ry) * (S / 2 - 0.004),
-            ]}
-            rotation={[0, ry, 0]}
-          >
-            <planeGeometry args={[S - POST * 1.6, SHADE_H - POST]} />
-            <GlowMaterial
-              channel="lantern"
-              strength={2.3}
-              paper
-              color="#2a1405"
-              roughness={0.92}
-              side={THREE.DoubleSide}
-            />
-          </mesh>
-        ))}
-      </group>
-    </Interactive>
+      </Interactive>
+      <LampShelfThings />
+    </group>
   );
 }
 
@@ -859,16 +774,6 @@ function MushroomLamp({
    a plant and its pot come as one asset, take them as one asset rather than
    parenting a hand-built pot under scanned leaves and matching the scale by
    eye. */
-function Plant({ position }: { position: [number, number, number] }) {
-  return (
-    <MyStuff>
-      <group userData={MERGE_STATIC}>
-        <Prop name="potted_plant_04" position={position} height={0.78} />
-      </group>
-    </MyStuff>
-  );
-}
-
 /**
  * The front door, at joinery dimensions (825 x 2040 x 40mm leaf), with its own
  * architrave and lining: it stands against the perimeter wall rather than in a
@@ -1159,7 +1064,11 @@ export const Room = memo(function Room({
           it is the homelab cabinet, because in this flat they are one piece of
           furniture. Every device in it is named from the README tables. */}
       <group position={TV_BENCH_AT} rotation={[0, Math.PI / 2, 0]}>
-        <Sideboard position={[0, 0, 0]} onInspect={onInspect} onOpenCard={onOpenCard} onWatch={onWatchCamera} />
+        <Sideboard
+          position={[0, 0, 0]}
+          lampOn={lights.lantern}
+          onToggleLamp={() => onToggleLight("lantern")}
+          onInspect={onInspect} onOpenCard={onOpenCard} onWatch={onWatchCamera} />
         {/* On the cabinet's front edge, in front of the set, pointing down at
             the hardware in the shelves. Out at the end it read as the speaker's. */}
         <Marker position={[0.2, SIDEBOARD_H + 0.1, 0.17]} />
@@ -1299,27 +1208,12 @@ export const Room = memo(function Room({
           The desk, on the blue mark: south-west corner, facing the wall.
           --------------------------------------------------------------- */}
       <group position={[DESK_X, 0, DESK_Z]} rotation={[0, Math.PI, 0]}>
-        <RoundedBox position={[0, 0.735, 0]} args={[DESK.w, 0.04, DESK.d]} radius={0.008} smoothness={3} castShadow receiveShadow>
-          <meshStandardMaterial {...darkOak} color={OAK.case} roughness={0.62} metalness={0} />
-        </RoundedBox>
-        {[-1, 1].map((sgn) => (
-          <RoundedBox
-            key={sgn}
-            position={[sgn * (DESK.w / 2 - 0.04), 0.36, 0]}
-            args={[0.05, 0.72, DESK.d - 0.06]}
-            radius={0.006}
-            smoothness={3}
-            castShadow
-            receiveShadow
-          >
-            <meshStandardMaterial {...darkOak} color={OAK.carcass} roughness={0.66} metalness={0} />
-          </RoundedBox>
-        ))}
+        <Desk />
         {/* keyboard, mouse, mug */}
-        <RoundedBox position={[-0.05, 0.765, 0.19]} args={[0.43, 0.018, 0.14]} radius={0.004} smoothness={3} castShadow>
+        <RoundedBox position={[-0.05, 0.765, 0.23]} args={[0.43, 0.018, 0.14]} radius={0.004} smoothness={3} castShadow>
           <meshStandardMaterial color="#1c1f22" roughness={0.8} />
         </RoundedBox>
-        <RoundedBox position={[0.33, 0.768, 0.19]} args={[0.06, 0.025, 0.1]} radius={0.011} smoothness={4} castShadow>
+        <RoundedBox position={[0.33, 0.768, 0.23]} args={[0.06, 0.025, 0.1]} radius={0.011} smoothness={4} castShadow>
           <meshStandardMaterial color="#1c1f22" roughness={0.8} />
         </RoundedBox>
         {/* 0.8025, not 0.795: the mug is 0.095 tall and the top is at 0.755, so
@@ -1375,8 +1269,7 @@ export const Room = memo(function Room({
           door, which is the whole point of it. */}
       <Lantern position={[LANTERN.x, 0, LANTERN.z]} on={lights.lantern} onToggle={() => onToggleLight("lantern")} />
 
-      {/* y=0: Prop seats a model on its own base, so no manual lift. */}
-      <Plant position={at(0.4, 0, 0.4)} />
+      <BlanketBasket position={BASKET} />
 
       {/* The wood stove on the west wall, its chimney breast standing proud to
           the ceiling the way it does in the flat. Set 0.13 north of the middle

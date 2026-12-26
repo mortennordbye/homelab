@@ -88,4 +88,4 @@ export function BakedLight() {
   return grids.map((g, i) => <primitive key={i} object={g} />);
 }
 
-useLoader.preload(THREE.FileLoader, URL_BIN, asBuffer);
+export const preloadLight = () => useLoader.preload(THREE.FileLoader, URL_BIN, asBuffer);

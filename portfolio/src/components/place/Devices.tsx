@@ -13,13 +13,14 @@ import { useRoomLang } from "./lang";
 import { MERGE_STATIC } from "./StaticMerge";
 import { Sonos } from "./Sonos";
 import { Led } from "./Leds";
+import { BenchTopThings, OpalLamp } from "./furniture/BenchTop";
 import { Television } from "./furniture/living";
+import { Door } from "./openable";
 import { lightWood } from "@/components/materials/paint";
 
 /**
- * The real homelab, modelled from reference photos of the actual flat, in an
- * open-fronted oak sideboard — never hide the one thing the room exists to
- * show. Dimensions are the real products in metres: relative scale does more
+ * The real homelab, modelled from reference photos of the actual flat, behind
+ * the three oak fronts of the TV bench. Dimensions are the real products in metres: relative scale does more
  * for believability than detail.
  */
 
@@ -478,11 +479,15 @@ type Where =
   | "frontDoor"
   | "sink";
 
-const text: Dict<{ location: string; inspect: string; lookThrough: string; where: Record<Where, string> }> = {
+const text: Dict<{ location: string; inspect: string; lookThrough: string; bench: string; opal: string; turnOn: string; turnOff: string; where: Record<Where, string> }> = {
   en: {
     location: "location",
     inspect: "inspect",
     lookThrough: "look through",
+    bench: "the homelab",
+    opal: "the table lamp",
+    turnOn: "turn on",
+    turnOff: "turn off",
     where: {
       left: "Living room, TV bench, left bay",
       middle: "Living room, TV bench, middle bay",
@@ -502,6 +507,10 @@ const text: Dict<{ location: string; inspect: string; lookThrough: string; where
     location: "sted",
     inspect: "undersøke",
     lookThrough: "se gjennom",
+    bench: "homelaben",
+    opal: "bordlampa",
+    turnOn: "slå på",
+    turnOff: "slå av",
     where: {
       left: "Stua, TV-benken, venstre del",
       middle: "Stua, TV-benken, midtre del",
@@ -568,17 +577,25 @@ function Inspectable({
  * Exported because the dashboard on its glass is placed from Room.tsx, which is
  * the only file that knows where the cabinet itself stands.
  */
-export const SIDEBOARD_H = 0.42;
-export const SIDEBOARD_TV: [number, number, number] = [-0.08, SIDEBOARD_H + 0.021, 0];
+export const SIDEBOARD_H = 0.48;
+export const SIDEBOARD_TV: [number, number, number] = [0.03, SIDEBOARD_H + 0.021, 0];
 
+/** The three fronts: where each one starts, and the edge it hangs on. */
+const FRONTS = [
+  { x: -0.6, hinge: -1 },
+  { x: 0, hinge: -1 },
+  { x: 0.6, hinge: 1 },
+] as const;
 
-/** The sideboard: an open-fronted oak unit with the homelab living in it. */
+/** The TV bench: an oak unit with three fronts and the homelab living in it. */
 export function Sideboard({
   position,
   rotation = [0, 0, 0],
   onInspect,
   onOpenCard,
   onWatch,
+  lampOn,
+  onToggleLamp,
 }: {
   position: [number, number, number];
   rotation?: [number, number, number];
@@ -586,23 +603,27 @@ export function Sideboard({
   onOpenCard: (card: InfoCard) => void;
   /** Looking through the security camera. */
   onWatch: () => void;
+  lampOn: boolean;
+  onToggleLamp: () => void;
 }) {
   const { lang, device } = useDevices();
   const house = HOUSE[lang];
 
   // The real cabinet, at the size /infrastructure models it: a BESTÅ at
-  // 180 x 42 x 38 with three bays. The television stands on it, because in the
+  // 180 x 42 x 38 with three bays, on 10 cm legs. The television stands on it, because in the
   // flat the TV bench and the homelab are the same piece of furniture.
   const W = 1.8;
   const H = SIDEBOARD_H;
   const D = 0.42;
-  const LEG = 0.06;
+  const LEG = 0.1;
   const bodyH = H - LEG;
   const bodyY = LEG + bodyH / 2;
   const floorY = LEG + 0.02;
 
   // The worktop's oak, grain along the bench.
   const oak = { ...lightWood("oakVeneer", [1, 1], true, 0.6), metalness: 0 };
+  const front = { ...lightWood("oakVeneer", [1, 1], false, 0.6), color: "#cfcabd", metalness: 0 };
+  const t = text[lang];
 
   return (
     <group position={position} rotation={rotation}>
@@ -630,26 +651,33 @@ export function Sideboard({
           <meshStandardMaterial {...oak} />
         </mesh>
       ))}
-      {/* top slab, slightly proud */}
+      {/* top slab, behind the fronts */}
       <RoundedBox
-        position={[0, H + 0.008, 0]}
-        args={[W + 0.03, 0.026, D + 0.03]}
-        radius={0.004}
-        smoothness={3}
+        position={[0, H + 0.008, -0.009]}
+        args={[W, 0.026, D + 0.014]}
+        radius={0.0015}
+        smoothness={1}
         castShadow
         receiveShadow
       >
         <meshStandardMaterial {...oak} />
       </RoundedBox>
       {/* legs */}
-      {[-W / 2 + 0.09, W / 2 - 0.09].map((x) =>
-        [-D / 2 + 0.08, D / 2 - 0.08].map((z) => (
+      {[-W / 2 + 0.05, 0.3, W / 2 - 0.05].map((x) =>
+        [-D / 2 + 0.05, D / 2 - 0.05].map((z) => (
           <mesh key={`${x}:${z}`} position={[x, LEG / 2, z]} castShadow>
-            <boxGeometry args={[0.035, LEG, 0.035]} />
-            <meshStandardMaterial {...oak} />
+            <boxGeometry args={[0.06, LEG, 0.06]} />
+            <meshStandardMaterial {...front} />
           </mesh>
         )),
       )}
+      {FRONTS.map(({ x, hinge }) => (
+        <Door key={x} label={t.bench} pivot={[x + hinge * 0.298, bodyY, D / 2 + 0.008]} angle={hinge * 1.85}>
+          <RoundedBox position={[x, bodyY + 0.003, D / 2 + 0.009]} args={[0.597, bodyH + 0.012, 0.018]} radius={0.002} smoothness={1} castShadow receiveShadow>
+            <meshStandardMaterial {...front} />
+          </RoundedBox>
+        </Door>
+      ))}
       {/* interior floor and dividers, so the inside reads as compartments */}
       {[-0.297, 0.297].map((x) => (
         <mesh key={x} position={[x, bodyY, -0.012]} receiveShadow>
@@ -705,28 +733,32 @@ export function Sideboard({
 
       {/* access point on top, flat, where a TV would sit in front of it */}
       <Inspectable hw={located(device("ap"), "benchTop", lang)} onInspect={onInspect}>
-        <UnifiAccessPoint position={[0.62, H + 0.032, -0.1]} />
+        <UnifiAccessPoint position={[-0.27, H + 0.032, -0.09]} />
       </Inspectable>
 
-      {/* Between the access point and the Sonos, tipped up at whoever stands
+      {/* Right of the television, tipped up at whoever stands
           in front of the bench. Pressing it looks through it rather than
           opening a spec sheet. */}
       <Interactive label={house.camera.model} verb={text[lang].lookThrough} detail={house.camera.tag} onActivate={onWatch}>
         <group userData={MERGE_STATIC}>
-          <G6Instant position={[0.75, H + 0.021, 0.04]} rotation={[0, -0.45, 0]} tilt={-0.22} />
+          <G6Instant position={[0.545, H + 0.021, 0.1]} rotation={[0, -0.2, 0]} tilt={-0.22} />
         </group>
       </Interactive>
 
-      {/* The Sonos, on the free end of the top past the television.
-          Not an <Inspectable>: it owns its own label and card because pressing
-          it plays something rather than opening a spec sheet.
-          Placed at x 0.85 rather than tucked beside the access point at 0.62,
-          which the two of them would fight over — the access point has been
-          occluded once already and is not being buried a second time. */}
-      <Sonos position={[0.85, H + 0.021, 0.1]} onOpen={onOpenCard} />
+      {/* Not an <Inspectable>: it owns its label and card, because pressing it
+          plays something. */}
+      <Sonos position={[-0.62, H + 0.021, -0.07]} onOpen={onOpenCard} />
+      <group position={[0, H + 0.021, 0]}>
+        <BenchTopThings />
+        <group position={[0.705, 0, -0.09]}>
+          <Interactive label={t.opal} verb={lampOn ? t.turnOff : t.turnOn} onActivate={onToggleLamp}>
+            <group>
+              <OpalLamp />
+            </group>
+          </Interactive>
+        </group>
+      </group>
 
-      {/* The television on the cabinet top. Its stand is centred; the access
-          point and the speaker sit either side of it, under the panel. */}
       <Television position={SIDEBOARD_TV} />
     </group>
   );

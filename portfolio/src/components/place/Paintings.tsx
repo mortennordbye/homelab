@@ -3,6 +3,8 @@
 import { useEffect, useMemo } from "react";
 import * as THREE from "three";
 import type { Dict, Lang } from "@/lib/i18n";
+import { lightWood } from "@/components/materials/paint";
+import { once } from "./furniture/geo";
 import { Interactive, useSay } from "./interaction";
 import { useRoomLang } from "./lang";
 
@@ -18,7 +20,16 @@ export type Art =
   | { kind: "fjord"; history?: UptimeDay[] }
   | { kind: "aurora" }
   | { kind: "hytte" }
-  | { kind: "birch" };
+  | { kind: "birch" }
+  | { kind: "riverbank" }
+  | { kind: "tern" };
+
+/** The two prints over the television, which are pictures and not drawings.
+ *  Sources in docs/apps/portfolio/brand/assets.md. */
+const PRINTS: Partial<Record<Art["kind"], string>> = {
+  riverbank: "/textures/place/print_river_bank.webp",
+  tern: "/textures/place/print_arctic_tern.webp",
+};
 
 const TITLES: Dict<Record<Art["kind"], string>> = {
   en: {
@@ -26,12 +37,16 @@ const TITLES: Dict<Record<Art["kind"], string>> = {
     aurora: "northern lights",
     hytte: "hytte by the lake",
     birch: "birch forest",
+    riverbank: "River Bank in Springtime, Vincent van Gogh, 1887",
+    tern: "Arctic Tern, John James Audubon, 1835",
   },
   no: {
     fjord: "fjord i skumringen",
     aurora: "nordlys",
     hytte: "hytte ved vannet",
     birch: "bjørkeskog",
+    riverbank: "Elvebredd om våren, Vincent van Gogh, 1887",
+    tern: "Rødnebbterne, John James Audubon, 1835",
   },
 };
 
@@ -41,12 +56,16 @@ const HINTS: Dict<Record<Art["kind"], string>> = {
     aurora: "count the bright stars",
     hytte: "someone's on holiday",
     birch: "you're being watched",
+    riverbank: "there is a bridge behind the leaves",
+    tern: "it flies from pole to pole every year. mine stays put",
   },
   no: {
     fjord: "hvert hakk i fjellkammen er en dårlig dag for clusteret",
     aurora: "tell de klare stjernene",
     hytte: "noen er på ferie",
     birch: "noen holder øye med deg",
+    riverbank: "det er en bro bak løvet",
+    tern: "den flyr fra pol til pol hvert år. min blir hengende",
   },
 };
 
@@ -414,7 +433,16 @@ function birch(lang: Lang) {
   return finish(c);
 }
 
+function print(url: string) {
+  const t = new THREE.TextureLoader().load(url);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 8;
+  return t;
+}
+
 function draw(art: Art, lang: Lang) {
+  const url = PRINTS[art.kind];
+  if (url) return print(url);
   switch (art.kind) {
     case "fjord":
       return fjord(art.history, lang);
@@ -422,7 +450,7 @@ function draw(art: Art, lang: Lang) {
       return aurora(lang);
     case "hytte":
       return hytte(lang);
-    case "birch":
+    default:
       return birch(lang);
   }
 }
@@ -433,6 +461,23 @@ function draw(art: Art, lang: Lang) {
  *
  * Origin at the wall face, local +z into the room.
  */
+/** The face of a frame, and how far it stands off the wall. */
+const BAR = 0.017;
+const PROUD = 0.024;
+
+/** One mitred length of frame. Its outer edge is y = 0. */
+const moulding = (run: number) =>
+  once(`moulding-${run}`, () => {
+    const h = run / 2;
+    const face = new THREE.Shape([
+      new THREE.Vector2(-h, 0),
+      new THREE.Vector2(-h + BAR, -BAR),
+      new THREE.Vector2(h - BAR, -BAR),
+      new THREE.Vector2(h, 0),
+    ]);
+    return new THREE.ExtrudeGeometry(face, { depth: PROUD, bevelEnabled: false });
+  });
+
 export function Painting({
   position,
   rotation = [0, 0, 0],
@@ -453,7 +498,7 @@ export function Painting({
   // eslint-disable-next-line react-hooks/exhaustive-deps -- `key` stands in for `art`
   const map = useMemo(() => draw(art, lang), [key, lang]);
   useEffect(() => () => map.dispose(), [map]);
-  const inset = Math.min(width, height) * 0.06;
+  const wood = <meshStandardMaterial {...lightWood("oakVeneer", [1, 1], true, 0.5)} color="#6a5a4c" metalness={0} />;
 
   return (
     <Interactive
@@ -463,12 +508,23 @@ export function Painting({
       onActivate={() => say(HINTS[lang][art.kind])}
     >
       <group position={position} rotation={rotation}>
-        <mesh position={[0, 0, 0.012]} castShadow>
-          <boxGeometry args={[width, height, 0.024]} />
-          <meshStandardMaterial color="#4a3323" roughness={0.5} metalness={0} />
+        {/* Four mitred lengths standing proud of the picture, with a back. */}
+        <mesh position={[0, 0, 0.006]}>
+          <boxGeometry args={[width - 0.004, height - 0.004, 0.012]} />
+          {wood}
         </mesh>
-        <mesh position={[0, 0, 0.025]}>
-          <planeGeometry args={[width - inset * 2, height - inset * 2]} />
+        {[0, 1, 2, 3].map((k) => {
+          const upright = k % 2 === 1;
+          const run = upright ? height : width;
+          const out = (upright ? width : height) / 2;
+          return (
+            <mesh key={k} geometry={moulding(run)} rotation={[0, 0, (k * Math.PI) / 2]} position={k === 0 ? [0, out, 0] : k === 1 ? [-out, 0, 0] : k === 2 ? [0, -out, 0] : [out, 0, 0]}>
+              {wood}
+            </mesh>
+          );
+        })}
+        <mesh position={[0, 0, 0.0135]}>
+          <planeGeometry args={[width - BAR * 2 + 0.002, height - BAR * 2 + 0.002]} />
           <meshStandardMaterial map={map} roughness={0.88} metalness={0} />
         </mesh>
       </group>

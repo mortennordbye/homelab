@@ -1,6 +1,6 @@
 /**
  * Re-capture the hero posters from the live scenes: globe-poster.webp and
- * globe-poster-mobile.webp from the hero globe, room-evening.webp from /place.
+ * globe-poster-mobile.webp from the hero globe, room-flat.webp from /place.
  * Run with `make hero-posters`.
  */
 import path from "node:path";
@@ -99,7 +99,7 @@ async function room() {
   await sharp(shot)
     .resize(1280, 900)
     .webp({ quality: 82, effort: 6, smartSubsample: true })
-    .toFile(path.join(OUT, "room-evening.webp"));
+    .toFile(path.join(OUT, "room-flat.webp"));
   await page.close();
 }
 

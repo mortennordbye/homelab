@@ -6,8 +6,8 @@ import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { NO_MERGE } from "./StaticMerge";
 
-/** "Maxwell The cat with bones animation" by Zhuier, CC BY 4.0. Credited in
- *  the room's corner; provenance in docs/apps/portfolio/brand/assets.md. */
+/** "Maxwell The cat with bones animation" by Zhuier, CC BY 4.0. The licence needs a credit, which is in
+ *  the toolbox card in Objects.tsx; provenance in docs/apps/portfolio/brand/assets.md. */
 const URL = "/models/place/maxwell/maxwell.glb";
 
 /** Longest side, so he fits the drum (radius 0.185) standing. */

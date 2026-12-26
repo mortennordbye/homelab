@@ -14,10 +14,9 @@ This is the most useful thing on the page. `/place` already loads CC0 PBR surfac
 and glTF models through a working helper, so none of this needs building:
 
 `portfolio/src/components/materials/surface.ts` holds `useSurface(slug, repeat)`, which loads a
-three-map set and returns cloned, tiled textures. `portfolio/src/components/place/props.tsx`
-holds `useGLTF`-based prop loading with per-instance cloning. Assets live at
+three-map set and returns cloned, tiled textures. Assets live at
 `portfolio/public/textures/{shelf,place}/<name>_{diff,nor,arm}.webp` and
-`portfolio/public/models/place/<name>/<name>.gltf`.
+`portfolio/public/models/place/<name>/`.
 
 The ARM convention is already handled: ambient occlusion, roughness and metalness
 packed into R/G/B of one file, with three.js reading roughness from green and
@@ -218,12 +217,11 @@ endorses the site or anything on it.
 
 ## 12. The visitor's body
 
-`portfolio/public/models/place/man/man.glb` is "Man" by Quaternius, from the
-Animated Men pack, taken from Poly Pizza (`poly.pizza/m/HMnuH5geEG`). Licence
-CC0 1.0, checked on both the Poly Pizza page and quaternius.com rather than
-assumed. Cut down to the Idle, Walk, Run, Sitting and Jump clips with gltf-transform
-(`prune`, `dedup`, `resample`); the materials are untextured and recoloured in
-`Body.tsx`.
+`portfolio/public/models/place/visitor/body.glb` is made in Blender from MakeHuman's base mesh and
+assets through the MPFB add-on (2.0.18). The system asset pack (clothes, skin, hair, brows, lashes,
+eyes) and one normal map from the skins02 pack are listed as CC0 on
+static.makehumancommunity.org. The socks, the folds and the knit are made for this file. The person is generated and is not
+modelled on anyone. The rest pose, the bone names and the size are what `bodyRig.ts` expects.
 
 ## 13. Maxwell, in the washing machine
 
@@ -231,9 +229,16 @@ assumed. Cut down to the Idle, Walk, Run, Sitting and Jump clips with gltf-trans
 Zhuier (sketchfab.com/Zhuier), from Sketchfab
 (`sketchfab.com/3d-models/maxwell-the-cat-with-bones-animation-4175776146ba4550a8dd643363b7b0aa`).
 Licence CC BY 4.0, read from the `license.txt` shipped in the download: commercial use allowed,
-the author must be credited. The credit is in the room's corner beside the Poly Haven line, and
-has to stay there for as long as he does.
+the author must be credited. The credit is a row in the card that the toolbox opens (`BUILT_WITH`
+in `Objects.tsx`), and has to stay there for as long as he does.
 
 Converted with gltf-transform (`copy` to glb, `resize` to 512, `webp` at 85): 150 KB. The one
 clip is a slow head sway; the spin and bob are added in `Cat.tsx`.
 
+## 14. The prints over the television
+
+`portfolio/public/textures/place/print_river_bank.webp` shows "River Bank in Springtime" by Vincent
+van Gogh, 1887, from the Dallas Museum of Art's scan (1961.99) on Wikimedia Commons, cropped to a
+poster with its title set under it. `print_arctic_tern.webp` is plate 250, "Arctic Tern", from John
+James Audubon's "The Birds of America", from the DPLA scan on Wikimedia Commons, cropped to the
+plate. Both are marked public domain there.

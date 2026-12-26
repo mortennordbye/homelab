@@ -46,7 +46,9 @@ export const SOURCES: Source[] = [
   { layer: "window", position: at(2.45, 1.6, 0.02), intensity: 1.3, color: "#8fb4c9", size: [1.1, 1.05] },
   { layer: "window", position: at(5.1, 1.6, 0.02), intensity: 1.6, color: "#8fb4c9", size: [1.3, 1.05] },
   { layer: "kitchen", position: at(3.3, 1.36, 3.6), intensity: 1.0, color: "#ffdfb8", size: 0.12 },
-  { layer: "lantern", position: [at(0, 0, 2.9)[0], 2.0, at(0, 0, 2.9)[2]], intensity: 0.8, color: "#ffe3c2", size: 0.12 },
+  { layer: "lantern", position: at(0.3, 2.0, 2.71), intensity: 0.8, color: "#ffe3c2", size: 0.12 },
+  // The opal lamp on the TV bench. It has the lantern's switch.
+  { layer: "lantern", position: at(0.2, 0.74, 0.835), intensity: 1.0, color: "#ffd9a8", size: 0.12 },
   { layer: "screen", position: at(1.2, 1.25, 5.2), intensity: 1.6, color: "#bcd8ef", size: 0.12 },
   // The living room's are weak, so the lantern stays the main light.
   ...spots("living", SPOTS.living, 0.35, "#ffe6c8"),

@@ -75,7 +75,11 @@ All under `portfolio/src/`.
 | `components/place/Leds.tsx` | The status LEDs, as one instanced mesh. |
 | `components/place/openable.tsx` | Shared motion for doors, drawers and fronts. |
 | `components/place/Outside.tsx` | The view beyond the windows: spruces at real distances for parallax, over a drawn sky. Unlit. |
-| `components/place/Devices.tsx` | Homelab hardware models, the sideboard, and `HouseDevices`: the smart-home kit placed around the flat. |
+| `components/place/Devices.tsx` | Homelab hardware models, the TV bench (`Sideboard`) with its three fronts, and `HouseDevices`: the smart-home kit placed around the flat. |
+| `components/place/furniture/LampShelf.tsx` | The lantern, which is a lamp and a shelf in one, what stands on it, and the blanket basket. |
+| `components/place/furniture/BenchTop.tsx` | What stands on the TV bench. The opal lamp has the lantern's switch and light layer. |
+| `components/place/furniture/Desk.tsx` | The desk, an IKEA MITTZON at 160 by 80. |
+| `components/place/furniture/plants.ts` | The fern and the spider plant, each drawn as one geometry. |
 | `components/place/Cctv.tsx` | Looking through the security camera on the TV bench: the lens's render and the feed's overlay. |
 | `content/hardware.ts` | Hardware names and specs, transcribed from the repo README. `DEVICES` is shared with `/infrastructure`; `HOUSE` is the scene's own. Every entry must have a README row. |
 | `components/place/Bookshelf.tsx` | Case studies as books (`ShelvedBooks`), laid out into the hall cabinet's bays from array length. |
@@ -101,7 +105,6 @@ All under `portfolio/src/`.
 | `components/place/LeaderLabel.tsx`, `components/place/Marker.tsx` | The house annotation device the prompts are built from, and its brass marker. |
 | `components/place/RoomIntro.tsx`, `components/place/RoomLoading.tsx` | The desktop intro card and the loading screen, sharing one poster backdrop. |
 | `components/place/FirstPerson.tsx` | WASD, collision (`BLOCKERS`), head bob. Writes the camera position every frame it is enabled, `y` included: anything else that moves the camera has to switch it off first. |
-| `components/place/props.tsx` | Scanned glTF prop loader (`Prop`). |
 | `components/place/shelf.ts` | Shared data types for shelf and career. |
 | `components/materials/surface.ts` | PBR surface loader (`useSurface`), shared with the shelf and the bench. |
 | `components/materials/paint.ts` | The flat's paint colours, light wood and tiles, drawn to canvas. |
@@ -112,7 +115,8 @@ All under `portfolio/src/`.
 
 Assets: `public/textures/shelf/` (shared with the home page), `public/textures/place/`,
 `public/models/place/` (meshopt geometry and WebP maps), `public/icons/social/`. Surfaces and
-models are CC0 from Poly Haven. The scene credits them bottom-right. No HDRI ships:
+models are CC0 from Poly Haven. They need no credit. The one
+model that does, the cat (CC BY 4.0), is credited in the card that the toolbox opens. No HDRI ships:
 `StudyEnvironment` builds the probe from two `Lightformer`s at no byte cost. Measure the cold
 `/place` payload against `make run-prod` on a port the browser has never seen. Never measure
 against the dev server, and never on a port that served an older build.
@@ -268,23 +272,24 @@ Anything positioned against furniture reads the furniture's numbers. The monitor
 chair's collision box are placed from exported constants, never from copied coordinates.
 Otherwise a chair moved against the desk leaves its blocker behind.
 
+A box with a `top` is something to jump up on: the sofa's seat and arms, the coffee table and the
+bed. It is a wall until the feet are within `STEP` of its top. The height the visitor stands at is
+`camera.userData.footing`, and `Body` puts the feet there. A box without a `top` is a wall at every
+height, which is why the sofa's back and the over-bed units have their own.
+
 A monitor pair is one object. It is placed from one origin, with the bezels almost touching, and
 centred on the chair. The arithmetic uses `width·cos(toe-in)`, because a toed-in screen occupies
 less of the desk than its width.
 
 Detail must be real geometry. A recess laid on a solid box looks like a solid box. A 5mm
 decorative step disappears under any light. The door leaf is a frame of stiles and rails. The
-sideboard carcass is five panels with an open front.
+TV bench is five panels and three fronts, with the homelab behind them.
 
 Depth offsets in a rotated group flip sign. In a group rotated 180° onto the far wall, the local
 `-z` points into the wall. Write offsets as "away from the wall", not as a raw axis.
 
-When a scanned asset includes the thing it stands in (a plant with its pot), take the asset
-whole. Do not parent hand-built parts under scanned ones. `Prop` in `props.tsx` measures each
-model's bounding box after load and seats the model on its own base, because scanned assets
-share no convention for origin or units. One scanned object beside hand-built ones makes the
-hand-built ones look worse, not better. So the scene stays hand-built, except where a scan is
-clearly better.
+One scanned object beside hand-built ones makes the hand-built ones look worse, not better. So
+the furniture is all hand-built. Only the visitor's body and the cat are loaded models.
 
 ### Looking and interacting
 
@@ -299,7 +304,7 @@ full content.
 
 Check occlusion, not only existence. A labelled object that you cannot put a crosshair on does
 not exist. The Hue Bridge, the certificates and the access point have each been hidden behind
-something else. The television stands off the sideboard's centre line for this reason.
+something else. The access point stands left of the television's foot for this reason.
 
 An interaction target must not be the thing that moves. If the target is a door that swings
 away, the door leaves the crosshair and cannot be closed again. Target a fixed invisible face
@@ -462,22 +467,30 @@ to hide a seam. The bedroom and the bathroom have their own, so light does not p
 
 ### Body, mirrors and household stuff
 
-The visitor has a body (`Body.tsx`), driven only from the camera. Position, facing and speed
-pick the clip. Crouching or a seat uses Sitting. The body casts no shadow: the shadow map is
-drawn on demand, and a caster that moves every frame would redraw it every frame. The neck bone
-is collapsed for the visitor's own view and restored for the mirrors, per render. The neck
-subtree's matrices are refreshed by hand, because the scene's matrices are updated once a frame.
+The visitor has a body (`Body.tsx`), driven only from the camera. It uses no clips. `poses.ts`
+says where the hips, the hands and the feet are, and `bodyRig.ts` turns every bone to match: two
+bones for each limb, bent toward a pole. All turns are away from the rest pose, so a new model only
+needs the same bone names. While the visitor walks, the floor covered drives the steps, so a planted
+foot does not slide. The shoulders and the feet follow a turn of the head late.
+
+Each seat has its own pose: hands on the keyboard and the mouse, hands on the thighs, or flat on
+the back. In a seat the body stays where it is and only the head turns. A seat that moves, or
+furniture that changes height, needs its pose checked in `poses.ts` and in `SITS`.
+
+The head is a mesh of its own. It is hidden for the visitor's own view and shown for the mirrors.
+The body casts no shadow: the shadow map is drawn on demand, and a caster that moves every frame
+would redraw it every frame.
 
 The three mirrors (wardrobe, hall arch, bathroom cabinet) are `LiveMirror` from
 `Mirror.tsx`. Each live pane is an extra render of the flat. It draws only the rectangle of the
 picture that the pane covers, through a frustum just as narrow. So a pane is only live
 while the visitor can see it (`useSeen`): in front of it, within 8m, in the frustum, and with a
 clear line through the interior walls from the eye to its centre or a corner. That keeps the
-pane live through a doorway and off behind a wall. The two small bathroom panes render at half
-resolution.
+pane live through a doorway and off behind a wall. Its picture has the size of that rectangle on
+the screen, and never more than 1536 pixels.
 
-The TV remote is picked up, not pressed. In hand it is `HeldRemote`, placed from the camera at
-priority 0.4 so it does not trail a frame. The television is then the target that changes the
+The TV remote is picked up, not pressed. `Body` then holds it in its right hand, and `HeldRemote`
+listens for the keys. The television is then the target that changes the
 channel. While the remote is not in hand, that target is disabled. Q lays the remote on the first
 upward-facing surface that the crosshair finds within reach (the body and the remote itself are
 skipped), turned the way the visitor faces. If the crosshair finds a wall or nothing, the remote
@@ -503,9 +516,10 @@ The microwave's turntable carries a small Norwegian town (`MicroTown.tsx`): hous
 road, a church, spruces, lamps and a car that does laps. The town turns while the door is open.
 It is hand-built, and `NO_MERGE` for the same reason as the cat.
 
-The four paintings are `Painting` from `Paintings.tsx`, drawn on a canvas. Each hides an egg that
-E only hints at. The live feed's uptime history notches the fjord's far ridge, so the painting
-redraws when that history changes. The aurora's moon shows tonight's phase.
+The paintings are `Painting` from `Paintings.tsx`. Four are drawn on a canvas, and the two prints
+over the television are pictures (`PRINTS`). Each hides an egg that E only hints at. The live
+feed's uptime history notches the fjord's far ridge, so the painting redraws when that history
+changes. The aurora's moon shows tonight's phase. Both hang at the foot of the bed.
 
 Info cards take their icons from `cardIcons.ts`: brands through the site's own registry in
 `work/brand-icons.ts`, plus the scene's web stack and the card's row keys. Every kicker, row and
@@ -531,7 +545,7 @@ each size once. The crease pass stays: it gives the large wood tops their soft h
 Profile before you fix. Bisect with the component removed (verify that it is gone). N8AO is the
 dominant post cost. It stays, because it is what makes objects look like they rest on things.
 Pixels are the largest cost, so resolution is what gives way: `Sharpness.tsx` starts at dpr 2
-(1.5 on a phone) and steps down to 1 when a typical frame is slower than 48 a second. It never
+(1.5 on a phone) and steps down to 1 when the average frame is slower than 48 a second. It never
 steps up again. Edges are smoothed by SMAA in its own `EffectGroup`, not by multisampling, which
 costs more than the whole colour pass at dpr 2. Shadow caster count,
 live DOM layers and the interaction raycast have measured free. Do not "optimise" them without a
@@ -539,7 +553,7 @@ measurement first. Always state the pixel count, not the window size. Read the t
 `gl.domElement.width * height`.
 
 Anything that changes after mount must opt out of the merge. `StaticMerge` bakes every static
-mesh into one mesh per material, once, when the scene mounts, and hides the originals. A mesh
+mesh into one mesh per finish (the same maps and values, with the colour kept per vertex), once, when the scene mounts, and hides the originals. A mesh
 whose transform or material changes later looks frozen. `Interactive` carries `NO_MERGE`, which
 covers everything picked, hovered, opened or switched. Meshes with a `visible` prop, transparent
 or shader-patched materials, instanced meshes and anything mounted later are skipped on their
@@ -557,10 +571,19 @@ polygon offset so it wins the depth test).
 
 Door and drawer leaves move, so they cannot be baked. They are not drawn one by one either.
 `Door` and `Drawer` tag the group they animate with `MERGE_LEAF`. `StaticMerge` draws every leaf
-mesh through one `BatchedMesh` per material for the whole flat, and each instance follows its
+mesh through one `BatchedMesh` per finish for the whole flat, and each instance follows its
 leaf's transform. The originals stay hidden and pickable, as with the static merge. The rule is
 the same one level down: nothing inside a leaf may move or change material relative to the leaf
-after mount, unless it has a `NO_MERGE` or a `visible` prop.
+after mount, unless it has a `NO_MERGE` or a `visible` prop. What stands in the cupboards
+(`Items`) is tagged `MERGE_ITEMS` and joins the same batch.
+
+`skipUnlit.ts` changes three.js's light loop so that a pixel does not work out a lamp that is off or
+out of reach. It patches a shader chunk, so check it after each three.js update. The n8ao package
+carries a patch in `portfolio/patches/`: one walk through the scene in place of several, and no
+pass for transparent things when there are none.
+
+A hover changes a small store (`Hover` in `interaction.tsx`), and only the object that is looked at
+renders again. `Scene` and `Room` are `memo`, so keep their props stable.
 
 Status LEDs blink, so they cannot merge either. `Led` in `Leds.tsx` is only an anchor that
 registers itself. `LedField` draws them all as one instanced mesh with a per-instance opacity
@@ -596,7 +619,7 @@ Progress tracks real assets through `useProgress`. Readiness is gated on the Sus
 resolving (`SceneReady`), not on the percentage. Progress reaches 100 while the last texture is
 still uploading.
 
-Preloads run at module scope in `PlaceScene.tsx` (`preloadSurfaces()`, `preloadProps()`). That is
+Preloads run at module scope in `PlaceScene.tsx` (`preloadRoom()`). That is
 before the first render, so they defeat any gate put in front of them. They are skipped for
 coarse pointers and started from the touch gate's own button instead. A broken preload is
 invisible: everything still loads, only later and one asset at a time. So check the call graph,
@@ -607,9 +630,10 @@ reads each program's info log, which forces compilation one program at a time on
 thread. So the Canvas turns it off in production and leaves it on in dev. When the Suspense
 boundary resolves, `SceneReady` calls `gl.compileAsync` (`KHR_parallel_shader_compile`), and the
 Canvas holds `frameloop="never"` until the compile settles. The hold is necessary: any frame
-drawn while programs are still compiling makes three.js wait on them synchronously. After the
-compile, `SceneReady` uploads every texture with `gl.initTexture`, one per task, so the first
-frame does not upload them all in one blocking call. The scene only ever draws into the
+drawn while programs are still compiling makes three.js wait on them synchronously. While the
+compile runs, `SceneReady` uploads the textures with `gl.initTexture`, 8 ms per task, so the first
+frame does not upload them all in one blocking call. The room also stops drawing while the intro
+covers it. The scene only ever draws into the
 composer's linear buffers, so the scene compiles with a render target bound. If it compiled for
 the sRGB screen, every program would be rebuilt on the first frame. The composer's programs are
 not in the scene. So `compilePost` gathers every material that its passes hold (bloom's blur
@@ -624,7 +648,7 @@ On phones, the loading screen lights one of the scene's fittings over the poster
 stage (`LoadStage` in `RoomLoading.tsx`): the lantern when the code arrives, the desk lamp when
 the assets are in, the stove while the scene builds. The stove flicker is an opacity animation,
 because only the compositor keeps running through the build. The glows are placed in the
-poster's own pixels. So a re-cut `public/images/room-evening.webp` (`make hero-posters`) must move
+poster's own pixels. So a re-cut `public/images/room-flat.webp` (`make hero-posters`) must move
 `LIGHTS` with it if the framing changed. Give a new cut a new file name: pictures are cached for 30
 days, in browsers and at the edge. The dev server reads `public/` from a volume, so a new file there
 needs `make build`.

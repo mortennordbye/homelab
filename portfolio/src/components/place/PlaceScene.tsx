@@ -61,8 +61,9 @@ import type { CareerData, ShelfBook, ShelfCert, ShelfData } from "./shelf";
 import type { SourceExcerpt } from "@/lib/source-excerpt";
 import { TerminalScreen } from "./Terminal";
 import { Interactive, InteractionProvider, SayProvider, type Prompt } from "./interaction";
-import { Body } from "./Body";
+import { Body, preloadBody } from "./Body";
 import { Painting } from "./Paintings";
+import { LAMP_SHELF_BULB } from "./furniture/LampShelf";
 import { HeldRemote, ThrownRemote, type RemotePlace } from "./HeldRemote";
 import { Kbd } from "@/components/primitives/Kbd";
 import { EXTRA_CHANNELS, extraTitle } from "./TvChannels";
@@ -72,12 +73,11 @@ import { SleepOverlay, useSleep } from "./Sleep";
 import { Visitor } from "./Visitor";
 import { useInfraFeed } from "./feed";
 import { DESK_X, DESK_Z, LANTERN, STOVE, at, px } from "./flat";
-import { preloadProps } from "./props";
 import { preloadSurfaces, type SurfaceSlug } from "@/components/materials/surface";
 import { RoomReflection } from "./light/RoomReflection";
 import { SHARPNESS, Sharpness } from "./Sharpness";
 import "./light/skipUnlit";
-import { BakedLight } from "./light/BakedLight";
+import { BakedLight, preloadLight } from "./light/BakedLight";
 import { FillLight, Lamp, LightRig } from "./light/Rig";
 import { EVENING, type LightKey, type Lights } from "./light/scenes";
 import { LightPanel, LightsButton } from "./LightPanel";
@@ -121,11 +121,19 @@ const ROOM_SURFACES: SurfaceSlug[] = [
   "plastered_wall_04",
 ];
 
+/** The bedroom face of the wall at the foot of the bed, in plan metres. */
+const BED_FOOT_WALL = 4.005;
+
+function preloadRoom() {
+  preloadSurfaces(ROOM_SURFACES);
+  preloadLight();
+  preloadBody();
+}
+
 const WEBGL_OK = hasWebGL();
 
 if (WEBGL_OK && !window.matchMedia("(pointer: coarse)").matches) {
-  preloadSurfaces(ROOM_SURFACES);
-  preloadProps();
+  preloadRoom();
 }
 
 // Screen placement. Each screen is a live DOM layer composited whether or not
@@ -178,7 +186,6 @@ const text: Dict<{
   touchTitle: string;
   touchBody: string;
   enter: string;
-  credits: string;
   exit: string;
   tvBench: string;
   holdingRemote: string;
@@ -226,7 +233,6 @@ const text: Dict<{
     touchBody:
       "Drag to look around, use the stick to walk, tap an object to open it. It downloads about 2MB, served straight from the cluster in Oslo, so it is worth being on wifi.",
     enter: "come in",
-    credits: "surfaces & models: Poly Haven (CC0) · Maxwell the cat: Zhuier (CC BY 4.0)",
     exit: "exit",
     tvBench: "TV bench",
     holdingRemote: "holding the remote",
@@ -274,7 +280,6 @@ const text: Dict<{
     touchBody:
       "Dra for å se deg rundt, bruk spaken for å gå og trykk på en ting for å åpne den. Siden laster ned rundt 2 MB rett fra clusteret i Oslo, så det lønner seg å være på wifi.",
     enter: "kom inn",
-    credits: "overflater og modeller fra Poly Haven (CC0) · katten Maxwell av Zhuier (CC BY 4.0)",
     exit: "gå ut",
     tvBench: "TV-benken",
     holdingRemote: "du holder fjernkontrollen",
@@ -886,7 +891,7 @@ function Lighting({
           down, which is most of what separates lamplight from daylight. */}
       <Lamp
         channel="lantern"
-        position={[LANTERN.x, 0.96, LANTERN.z]}
+        position={[LANTERN.x, LAMP_SHELF_BULB, LANTERN.z]}
         intensity={6.5}
         distance={8.5}
         decay={1.5}
@@ -1181,10 +1186,9 @@ const Scene = memo(function Scene({
             scene has yet to mount, so a bar driven purely by it finishes to a
             blank canvas. */}
         <Body
-          // Zoomed onto a screen the eye sits low and close: the body drops into
-          // its sitting pose right under the camera and its arm fills the view.
-          hidden={seated === "bed" || visitor || dragging || desktopActive || printerOpen}
-          sitting={seated !== null}
+          // Zoomed onto a screen from a stand, the eye has left the body behind.
+          hidden={visitor || dragging || (seated === null && (desktopActive || printerOpen))}
+          seat={seated}
           holding={holdingRemote}
           whole={watching}
         />
@@ -1193,18 +1197,29 @@ const Scene = memo(function Scene({
         <SceneReady onReady={onSceneReady} onCompiled={onSceneCompiled} composer={composer} />
         </LightRig>
       </Suspense>
-      {/* Over the television, centred on its screen. Here rather than in Room
-          because the fjord reads the live feed's uptime history. */}
+      {/* Over the television, as in the real flat. */}
+      <Painting
+        art={{ kind: "riverbank" }}
+        position={[px(0.005), 1.517, TV_SCREEN.position[2] + 0.4]}
+        rotation={[0, Math.PI / 2, 0]}
+        width={0.5}
+        height={0.7}
+      />
+      <Painting
+        art={{ kind: "tern" }}
+        position={[px(0.005), 1.42, TV_SCREEN.position[2] - 0.17]}
+        rotation={[0, Math.PI / 2, 0]}
+        width={0.28}
+        height={0.41}
+      />
+      {/* At the foot of the bed. Here and not in Room, because the fjord reads
+          the live feed's uptime history. */}
       <Painting
         art={{ kind: "fjord", history: data.status?.history }}
-        position={[px(0.01), 1.85, TV_SCREEN.position[2] - 0.27]}
+        position={at(BED_FOOT_WALL, 1.55, 2.2)}
         rotation={[0, Math.PI / 2, 0]}
       />
-      <Painting
-        art={{ kind: "aurora" }}
-        position={[px(0.01), 1.85, TV_SCREEN.position[2] + 0.27]}
-        rotation={[0, Math.PI / 2, 0]}
-      />
+      <Painting art={{ kind: "aurora" }} position={at(BED_FOOT_WALL, 1.55, 1.66)} rotation={[0, Math.PI / 2, 0]} />
       {connected && (
         <>
           <DesktopScreen
@@ -1766,8 +1781,7 @@ export default function PlaceScene({
             // The module-scope preload skipped touch, so kick it here. Both
             // are cache-backed, so this stays the overlap it is on desktop
             // rather than a second round of fetches.
-            preloadSurfaces(ROOM_SURFACES);
-            preloadProps();
+            preloadRoom();
             setEntered(true);
           }}
           className={NOTICE_BUTTON}
@@ -1892,23 +1906,19 @@ export default function PlaceScene({
         </div>
       </div>
 
-      {/* CC0 asset attribution. Poly Haven does not require it, but shipping
-          other people's work with no credit is not something to be casual
-          about. */}
-      {/* Narrow and wrapped, so it never runs into the centred hint on a laptop screen. */}
-      <div className="pointer-events-none absolute bottom-6 right-6 z-20 flex max-w-[14rem] flex-col gap-3 text-right font-mono text-[10px] max-sm:max-w-[46vw]">
-        {/* The touch controls in words. In one column with the credits, so the two never overlap. */}
-        {coarse && phase === "exploring" && !paused && !seated && (
-          <p className="leading-relaxed text-fg-3" style={{ textShadow: "0 0 8px rgba(0,0,0,0.95)" }}>
-            {t.touchDrag}
-            <br />
-            {t.touchMarkers}
-            <br />
-            {t.touchTap}
-          </p>
-        )}
-        <p className="text-snow/25">{t.credits}</p>
-      </div>
+      {/* The touch controls in words. Narrow and wrapped, so they never run into the centred hint. */}
+      {coarse && phase === "exploring" && !paused && !seated && (
+        <p
+          className="pointer-events-none absolute bottom-6 right-6 z-20 max-w-[14rem] text-right font-mono text-[10px] leading-relaxed text-fg-3 max-sm:max-w-[46vw]"
+          style={{ textShadow: "0 0 8px rgba(0,0,0,0.95)" }}
+        >
+          {t.touchDrag}
+          <br />
+          {t.touchMarkers}
+          <br />
+          {t.touchTap}
+        </p>
+      )}
 
       {/* exit */}
       <Link

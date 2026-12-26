@@ -3,6 +3,7 @@
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
+import { COFFEE_TABLE_TOP } from "./furniture/CoffeeTable";
 import { SOFA } from "./furniture/living";
 import { HALL_SOLIDS } from "./Hallway";
 import { REPO_SHELF } from "./RepoShelf";
@@ -13,6 +14,7 @@ import {
   DESK_X,
   DESK_Z,
   FLAT,
+  BASKET,
   LANTERN,
   MARKS,
   STOVE,
@@ -26,15 +28,27 @@ import {
 
 export const EYE = 1.66;
 /** Held C. Low enough to look under the wall units and into the shelves. */
-const CROUCH_EYE = 1.05;
+export const CROUCH_EYE = 1.05;
 const CROUCH_WALK = 0.9;
 const WALK = 1.9;
 const RUN = 3.2;
 const ACCEL = 11;
 const DAMP = 9;
-/** Take-off speed for a ~0.45m hop, and the pull that brings it back. */
-const JUMP_V = 3.0;
+/** Take-off speed for a ~0.55m hop, which clears the bed, and the pull that
+ *  brings it back. */
+const JUMP_V = 3.3;
 const GRAVITY = 10;
+/** The highest an eye goes under the 2.5m ceiling. */
+const EYE_MAX = 2.38;
+/** Feet this close under a top step up onto it. */
+const STEP = 0.12;
+/** How far past an edge you still stand on it. */
+const LEDGE = 0.12;
+/** How fast you slide off a side you came down against, in metres a second. */
+const SLIDE = 4;
+
+/** `top` makes a box something to jump up on. Without one it is a wall. */
+type Blocker = Box & { top?: number };
 
 /**
  * Everything the camera cannot walk into: every solid piece of interior wall
@@ -45,11 +59,12 @@ const GRAVITY = 10;
  * chair you walked straight through standing next to floor you could not
  * cross.
  */
-const BLOCKERS: Box[] = [
+const BLOCKERS: Blocker[] = [
   ...wallBoxes(),
   { x: DESK_X, z: DESK_Z, hx: DESK.w / 2, hz: DESK_D / 2 },
   { x: DESK_X, z: CHAIR_Z, hx: 0.3, hz: 0.3 },
-  { x: LANTERN.x, z: LANTERN.z, hx: 0.16, hz: 0.15 },
+  { x: LANTERN.x, z: LANTERN.z, hx: 0.14, hz: 0.14 },
+  { x: BASKET[0], z: BASKET[2], hx: 0.18, hz: 0.18 },
   // The stove with its chimney breast, and the table against the west wall
   // with both its chairs pushed in. The crossing north past the kitchen
   // peninsula is 0.95m at the fire and 0.48m at the desk end; it was 0.19m
@@ -60,14 +75,19 @@ const BLOCKERS: Box[] = [
   { x: TABLE.x + 0.065, z: TABLE.z + 0.065, hx: 0.495, hz: 0.34 },
   // The three marked pieces, at the footprints flat.ts gives them.
   rectBox(MARKS.tvBench),
-  rectBox(MARKS.sofa),
-  rectBox(MARKS.coffeeTable),
+  // The sofa: the back is a wall, the seat and the arms are not.
+  rectBox({ ...MARKS.sofa, x0: MARKS.sofa.x1 - 0.19 }),
+  { ...rectBox(MARKS.sofa), top: SOFA.seatTop },
+  { ...rectBox({ ...MARKS.sofa, z1: MARKS.sofa.z0 + SOFA.arm }), top: SOFA.armTop },
+  { ...rectBox({ ...MARKS.sofa, z0: MARKS.sofa.z1 - SOFA.arm }), top: SOFA.armTop },
+  { ...rectBox(MARKS.coffeeTable), top: COFFEE_TABLE_TOP },
   // The sofa's chaise, standing out toward the TV beside the window-end arm.
   {
     x: px(MARKS.sofa.x0 - SOFA.chaiseExt / 2),
     z: pz(MARKS.sofa.z0 + SOFA.arm + SOFA.chaiseW / 2),
     hx: SOFA.chaiseExt / 2,
     hz: SOFA.chaiseW / 2,
+    top: SOFA.seatTop,
   },
   // The run, the peninsula butted into its south end, and the fridge column
   // that ends it at the bedroom-door end. The column is deeper than the run it bookends, so it gets
@@ -79,9 +99,10 @@ const BLOCKERS: Box[] = [
   { x: px(2.83), z: pz(4.32), hx: 0.5, hz: 0.3 },
   // Bedroom: the bed crosswise under the wall units, and the mirrored
   // wardrobe beside it. Both inset a little, so brushing an edge does not stop
-  // you in a room this narrow. The over-bed units are wall-hung and start above
-  // head height, so they have no box.
-  { x: px(5.32), z: pz(1.88), hx: 0.98, hz: 0.66 },
+  // you in a room this narrow. The box of the over-bed units is for whoever
+  // stands on the bed.
+  { x: px(5.32), z: pz(1.88), hx: 0.98, hz: 0.66, top: 0.6 },
+  { x: px(6.11), z: pz(1.88), hx: 0.19, hz: 0.66 },
   { x: px(5.15), z: pz(2.65), hx: 1.15, hz: 0.05 },
   { x: px(6.01), z: pz(0.605), hx: 0.27, hz: 0.55 },
   // Bathroom: the washing machine, the WC with its duct, and the vanity. The
@@ -112,7 +133,17 @@ const BLOCKERS: Box[] = [
 // doorways were passable only along a 10cm knife edge.
 const PLAYER_R = 0.3;
 
-function resolve(x: number, z: number, px: number, pz: number) {
+/** The highest top under this point that feet at `feet` can stand on. */
+function footing(x: number, z: number, feet: number) {
+  let floor = 0;
+  for (const b of BLOCKERS) {
+    if (b.top === undefined || b.top > feet + STEP) continue;
+    if (Math.abs(x - b.x) < b.hx + LEDGE && Math.abs(z - b.z) < b.hz + LEDGE) floor = Math.max(floor, b.top);
+  }
+  return floor;
+}
+
+function resolve(x: number, z: number, px: number, pz: number, feet: number, slide: number) {
   let nx = x;
   let nz = z;
 
@@ -125,6 +156,7 @@ function resolve(x: number, z: number, px: number, pz: number) {
   // blockers: push out along whichever axis the player was already clear on,
   // so sliding along a desk edge feels natural instead of sticking.
   for (const b of BLOCKERS) {
+    if (b.top !== undefined && b.top <= feet + STEP) continue;
     const dx = nx - b.x;
     const dz = nz - b.z;
     const ox = b.hx + PLAYER_R - Math.abs(dx);
@@ -134,7 +166,11 @@ function resolve(x: number, z: number, px: number, pz: number) {
       const wasClearZ = Math.abs(pz - b.z) > b.hz + PLAYER_R;
       if (wasClearX && !wasClearZ) nx = b.x + Math.sign(dx || 1) * (b.hx + PLAYER_R);
       else if (wasClearZ && !wasClearX) nz = b.z + Math.sign(dz || 1) * (b.hz + PLAYER_R);
-      else if (ox < oz) nx = b.x + Math.sign(dx || 1) * (b.hx + PLAYER_R);
+      else if (b.top !== undefined) {
+        // Down off its edge: slid clear, because a jump to clear is a cut.
+        if (ox < oz) nx += Math.sign(dx || 1) * Math.min(ox, slide);
+        else nz += Math.sign(dz || 1) * Math.min(oz, slide);
+      } else if (ox < oz) nx = b.x + Math.sign(dx || 1) * (b.hx + PLAYER_R);
       else nz = b.z + Math.sign(dz || 1) * (b.hz + PLAYER_R);
     }
   }
@@ -177,8 +213,10 @@ export function FirstPerson({
   const vel = useRef(new THREE.Vector3());
   const bob = useRef(0);
   const eye = useRef(EYE);
-  /** Height above the standing eye, and how fast it is changing. */
-  const air = useRef(0);
+  /** Height of the feet over the floor, and how fast it is changing. */
+  const feet = useRef(0);
+  /** Where this left the camera. */
+  const last = useRef(new THREE.Vector3());
   const airVel = useRef(0);
   const jump = useRef(false);
   const fwd = useMemo(() => new THREE.Vector3(), []);
@@ -212,8 +250,15 @@ export function FirstPerson({
     const delta = Math.min(rawDelta, 0.05); // never let a stalled tab teleport the camera
     if (!enabled) {
       vel.current.multiplyScalar(0);
-      air.current = 0;
       airVel.current = 0;
+      // Moved by something else, a seat for example: you stand on whatever is
+      // under the place it left you.
+      if (Math.hypot(camera.position.x - last.current.x, camera.position.z - last.current.z) > 0.02) {
+        feet.current = footing(camera.position.x, camera.position.z, 1);
+        last.current.copy(camera.position);
+        // eslint-disable-next-line react-hooks/immutability -- see the useFrame above
+        camera.userData.footing = feet.current;
+      }
       jump.current = false;
       return;
     }
@@ -224,13 +269,21 @@ export function FirstPerson({
     const f = (k.KeyW || k.ArrowUp ? 1 : 0) - (k.KeyS || k.ArrowDown ? 1 : 0) + (m?.y ?? 0);
     const s = (k.KeyD || k.ArrowRight ? 1 : 0) - (k.KeyA || k.ArrowLeft ? 1 : 0) + (m?.x ?? 0);
     const crouching = !!k.KeyC;
-    if (jump.current && air.current === 0 && !crouching) airVel.current = JUMP_V;
+    const floor = footing(camera.position.x, camera.position.z, feet.current);
+    const grounded = feet.current <= floor && airVel.current <= 0;
+    if (jump.current && grounded && !crouching) airVel.current = JUMP_V;
     jump.current = false;
-    if (air.current > 0 || airVel.current > 0) {
+    if (feet.current > floor || airVel.current > 0) {
       airVel.current -= GRAVITY * delta;
-      air.current = Math.max(0, air.current + airVel.current * delta);
-      if (air.current === 0) airVel.current = 0;
-    }
+      feet.current = Math.max(floor, feet.current + airVel.current * delta);
+      if (feet.current + eye.current > EYE_MAX) {
+        feet.current = Math.max(floor, EYE_MAX - eye.current);
+        airVel.current = Math.min(0, airVel.current);
+      }
+      if (feet.current === floor) airVel.current = 0;
+    } else feet.current = Math.min(floor, feet.current + SLIDE * delta);
+    // What the feet stand on or fall toward, for `Body`.
+    camera.userData.footing = floor;
     const speed = crouching ? CROUCH_WALK : k.ShiftLeft || k.ShiftRight ? RUN : WALK;
 
     camera.getWorldDirection(fwd);
@@ -257,8 +310,9 @@ export function FirstPerson({
       pz + vel.current.z * delta,
       px,
       pz,
+      feet.current,
+      SLIDE * delta,
     );
-    // eslint-disable-next-line react-hooks/immutability -- see the useFrame above
     camera.position.x = nx;
     camera.position.z = nz;
 
@@ -267,8 +321,9 @@ export function FirstPerson({
     bob.current += delta * moving * 2.4;
     // Eased rather than snapped, so crouching is a movement and not a cut.
     eye.current = THREE.MathUtils.damp(eye.current, crouching ? CROUCH_EYE : EYE, 10, delta);
-    const bobbing = air.current > 0 ? 0 : Math.sin(bob.current * 2) * 0.014 * Math.min(1, moving / WALK);
-    camera.position.y = eye.current + air.current + bobbing;
+    const bobbing = !grounded ? 0 : Math.sin(bob.current * 2) * 0.014 * Math.min(1, moving / WALK);
+    camera.position.y = eye.current + feet.current + bobbing;
+    last.current.copy(camera.position);
   });
 
   return null;
