@@ -278,6 +278,26 @@ export function render(repeat: [number, number]) {
   return { map: repeated(map, "render", repeat), normalMap: repeated(normalMap, "renderNormal", repeat) };
 }
 
+/** Tiling cloud noise in three octaves, a different field in red, green and
+ *  blue, so a shader gets its fbm in one read. */
+export const clouds = () =>
+  drawn(
+    "clouds",
+    N,
+    N,
+    (g, rnd) => {
+      const fields = [0, 1, 2].map(() => [noise(rnd, 6), noise(rnd, 13), noise(rnd, 29)]);
+      pixels(g, (x, y) => {
+        const [r, gr, b] = fields.map(([a, c, d]) => {
+          const v = a(x, y) * 0.55 + c(x, y) * 0.3 + d(x, y) * 0.15;
+          return Math.max(0, Math.min(1, (v - 0.5) * 1.5 + 0.5)) * 255;
+        });
+        return [r, gr, b];
+      });
+    },
+    { colour: false },
+  );
+
 /** Which of the seven bars each digit lights: top, upper left, upper right,
  *  middle, lower left, lower right, bottom. */
 const DIGITS = ["1110111", "0010010", "1011101", "1011011", "0111010", "1101011", "1101111", "1010010", "1111111", "1111011"];

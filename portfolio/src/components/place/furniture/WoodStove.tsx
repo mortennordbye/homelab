@@ -1,9 +1,7 @@
 "use client";
 
-import { useFrame } from "@react-three/fiber";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo } from "react";
 import * as THREE from "three";
-import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { useDarkOak } from "@/components/materials/darkOak";
 import { OAK } from "@/components/materials/oak";
 import { PAINT } from "@/components/materials/paint";
@@ -13,6 +11,7 @@ import type { Dict } from "@/lib/i18n";
 import { Interactive } from "../interaction";
 import { MERGE_STATIC } from "../StaticMerge";
 import { useRoomLang } from "../lang";
+import { Fire } from "./Fire";
 import { BRIGHT, VOID, drawn, frame, plate, render, turned } from "./parts";
 
 const text: Dict<{ stove: string; putOut: string; light: string }> = {
@@ -46,87 +45,6 @@ const DOOR_Y = 0.015;
 const STILE = 0.03;
 /** The floor of the fire, from the middle of the box. */
 const BED = -0.215;
-
-/** Tongues of flame on black, for additive blending. Separate soft tongues: an
- *  evenly lit pane reads as a lamp, not a fire. */
-const flames = () =>
-  drawn("flames", 256, 256, (g, rnd) => {
-    g.fillStyle = "#000";
-    g.fillRect(0, 0, 256, 256);
-    g.globalCompositeOperation = "lighter";
-    const puff = (x: number, y: number, r: number, c: string) => {
-      const f = g.createRadialGradient(x, y, 0, x, y, r);
-      f.addColorStop(0, `rgba(${c},0.17)`);
-      f.addColorStop(1, `rgba(${c},0)`);
-      g.fillStyle = f;
-      g.fillRect(x - r, y - r, r * 2, r * 2);
-    };
-    for (let i = 0; i < 11; i++) {
-      const at = (i + 0.5) / 11;
-      const x0 = 34 + at * 188;
-      const high = (105 + rnd() * 125) * (1 - Math.abs(at - 0.48) * 0.9);
-      const wide = 12 + rnd() * 9;
-      const [sway, phase] = [10 + rnd() * 14, rnd() * 6];
-      for (let k = 0; k < 46; k++) {
-        const t = k / 46;
-        const x = x0 + Math.sin(t * 3.4 + phase) * sway * t + (128 - x0) * t * 0.25;
-        const r = wide * Math.pow(1 - t, 0.75) * (0.75 + Math.sin(t * Math.PI) * 0.5) + 1.5;
-        puff(x, 236 - t * high, r, t < 0.3 ? "255,190,92" : t < 0.65 ? "255,128,34" : "214,62,10");
-      }
-    }
-  });
-
-/** Bark burnt to charcoal on the left half, a bed of coals on the right. */
-const coals = () =>
-  drawn("coals", 512, 256, (g, rnd) => {
-    g.fillStyle = "#1d1611";
-    g.fillRect(0, 0, 256, 256);
-    for (let i = 0; i < 420; i++) {
-      g.fillStyle = rnd() < 0.6 ? `rgba(8,6,5,${0.3 + rnd() * 0.5})` : `rgba(84,68,54,${0.1 + rnd() * 0.25})`;
-      g.fillRect(rnd() * 240, rnd() * 256, 10 + rnd() * 46, 1 + rnd() * 3);
-    }
-    g.fillStyle = "#15110e";
-    g.fillRect(256, 0, 256, 256);
-    for (let i = 0; i < 700; i++) {
-      const v = 8 + rnd() * 22;
-      g.fillStyle = `rgb(${v},${v * 0.92},${v * 0.86})`;
-      g.beginPath();
-      g.ellipse(262 + rnd() * 244, rnd() * 256, 3 + rnd() * 9, 2 + rnd() * 6, rnd() * 3, 0, Math.PI * 2);
-      g.fill();
-    }
-  });
-
-const glow = () =>
-  drawn("coalsGlow", 512, 256, (g, rnd) => {
-    g.fillStyle = "#000";
-    g.fillRect(0, 0, 512, 256);
-    // Cracks along the logs, brighter in one band: the side turned to the fire.
-    for (let i = 0; i < 260; i++) {
-      const y = rnd() * 256;
-      const near = Math.exp(-(((y - 128) / 54) ** 2));
-      g.fillStyle = `rgba(255,${60 + rnd() * 50},8,${0.08 + near * 0.75 * rnd()})`;
-      const [x, w, h] = [rnd() * 240, 2 + rnd() * 9, 0.8 + rnd() * 1.6];
-      g.fillRect(x, y, w, h);
-      if (rnd() < 0.4) g.fillRect(x, y, 1, 3 + rnd() * 7);
-    }
-    for (let i = 0; i < 260; i++) {
-      const [x, y, r] = [268 + rnd() * 232, rnd() * 256, 7 + rnd() * 13];
-      const mid = 1 - Math.hypot((x - 384) / 128, (y - 128) / 128);
-      const f = g.createRadialGradient(x, y, 0, x, y, r);
-      f.addColorStop(0, `rgba(255,${70 + rnd() * 80},14,${Math.min(1, Math.max(0, mid) * 1.5) * 0.7})`);
-      f.addColorStop(1, "rgba(160,20,0,0)");
-      g.fillStyle = f;
-      g.fillRect(x - r, y - r, r * 2, r * 2);
-    }
-    // Dark joints between the coals, or the bed is one sheet of light.
-    g.strokeStyle = "rgba(0,0,0,0.85)";
-    for (let i = 0; i < 230; i++) {
-      g.lineWidth = 0.8 + rnd() * 1.4;
-      g.beginPath();
-      g.ellipse(262 + rnd() * 244, rnd() * 256, 4 + rnd() * 9, 3 + rnd() * 7, rnd() * 3, 0, Math.PI * 2);
-      g.stroke();
-    }
-  });
 
 /** Fire bricks, sooted: pale at the edges of the fire and black up the wall. */
 const bricks = () =>
@@ -165,59 +83,24 @@ const pane = () =>
     g.putImageData(d, 0, 0);
   });
 
-/** Three logs on their coals as one mesh, since all of it glows together. */
-function useFire() {
-  return useMemo(() => {
-    const parts: THREE.BufferGeometry[] = [];
-    const log = (r: number, len: number, at: [number, number, number], turn: [number, number, number], spin: number) => {
-      const g = new THREE.CylinderGeometry(r * 0.94, r, len, 16, 6);
-      const [p, uv] = [g.attributes.position, g.attributes.uv];
-      for (let i = 0; i < p.count; i++) {
-        const a = Math.atan2(p.getZ(i), p.getX(i));
-        const k = 1 + 0.07 * Math.sin(a * 3 + p.getY(i) * 14 + spin) + 0.04 * Math.sin(a * 7 + p.getY(i) * 40);
-        p.setX(i, p.getX(i) * k);
-        p.setZ(i, p.getZ(i) * k);
-        const [u, v] = [uv.getX(i), uv.getY(i)];
-        uv.setXY(i, 0.02 + v * 0.44, u);
-      }
-      g.computeVertexNormals();
-      g.rotateY(spin);
-      g.applyMatrix4(
-        new THREE.Matrix4().compose(
-          new THREE.Vector3(...at),
-          new THREE.Quaternion().setFromEuler(new THREE.Euler(...turn)),
-          new THREE.Vector3(1, 1, 1),
-        ),
-      );
-      parts.push(g);
-    };
-    log(0.043, 0.34, [-0.01, BED + 0.052, -0.07], [0, 0.08, Math.PI / 2], 1.1);
-    log(0.038, 0.31, [0.02, BED + 0.047, 0.07], [0, -0.14, Math.PI / 2], 4.2);
-    log(0.034, 0.3, [0, BED + 0.115, 0.005], [0.05, 0.62, Math.PI / 2 - 0.12], 2.4);
-    const bed = new THREE.PlaneGeometry(0.42, 0.34, 18, 14);
-    const [p, uv] = [bed.attributes.position, bed.attributes.uv];
-    for (let i = 0; i < p.count; i++) {
-      const [x, y] = [p.getX(i), p.getY(i)];
-      const heap = Math.max(0, 1 - (x / 0.21) ** 2) * Math.max(0, 1 - (y / 0.17) ** 2);
-      p.setZ(i, heap * (0.03 + 0.012 * Math.sin(x * 90) * Math.cos(y * 110)));
-      uv.setXY(i, 0.52 + uv.getX(i) * 0.46, uv.getY(i));
-    }
-    bed.computeVertexNormals();
-    bed.rotateX(-Math.PI / 2);
-    bed.translate(0, BED, 0);
-    parts.push(bed);
-    const g = mergeGeometries(parts)!;
-    parts.forEach((q) => q.dispose());
-    return g;
-  }, []);
-}
-
 const HANDLE = turned([[0, 0], [0.005, 0], [0.0075, 0.003], [0.0062, 0.05], [0.0085, 0.105], [0.0085, 0.118], [0.006, 0.122]], 4);
 const HINGE = turned([[0, 0], [0.006, 0], [0.0078, 0.0015], [0.0078, 0.0215], [0.0066, 0.022], [0.0066, 0.0235], [0.0078, 0.024], [0.0078, 0.0445], [0.006, 0.046]], 3);
 
+/** Where the fire shows in the sooted glass itself: low, and fading out. */
+const paneGlow = () =>
+  drawn("stovePaneGlow", 64, 64, (g) => {
+    g.fillStyle = "#000";
+    g.fillRect(0, 0, 64, 64);
+    const f = g.createRadialGradient(32, 46, 2, 32, 42, 38);
+    f.addColorStop(0, "#fff");
+    f.addColorStop(1, "#000");
+    g.fillStyle = f;
+    g.fillRect(0, 0, 64, 64);
+  });
+
 /** One glazed face of the box, in its own frame: +z out of the face, origin at
  *  the middle of the box's height. The cast frame, its seal and the pane. */
-function GlazedFace({ w, door }: { w: number; door?: boolean }) {
+function GlazedFace({ w, door, lit }: { w: number; door?: boolean; lit: boolean }) {
   const iron = <meshStandardMaterial {...IRON} />;
   const bright = <meshStandardMaterial {...BRIGHT} color="#8f9293" roughness={0.3} />;
   const dw = w - 0.05;
@@ -274,58 +157,9 @@ function GlazedFace({ w, door }: { w: number; door?: boolean }) {
       </group>
       <mesh position={[0, DOOR_Y, 0.012]}>
         <planeGeometry args={[dw - STILE * 2 + 0.004, DOOR_H - STILE * 2 + 0.004]} />
-        <meshStandardMaterial map={pane()} color="#0c0b0a" roughness={0.06} metalness={0} envMapIntensity={9} transparent depthWrite={false} />
+        <meshStandardMaterial map={pane()} color="#0c0b0a" roughness={0.06} metalness={0} envMapIntensity={9} emissive="#ff5a14" emissiveMap={paneGlow()} emissiveIntensity={lit ? 0.32 : 0} transparent depthWrite={false} />
       </mesh>
     </>
-  );
-}
-
-const flameTime = { value: 0 };
-
-/** One sheet of flame that turns to face the visitor about its upright, since a
- *  fixed one shows its edge through the other door. It sways in the shader, so
- *  the picture itself never changes. */
-function Flames({ lit }: { lit: boolean }) {
-  const ref = useRef<THREE.Mesh>(null);
-  const [reduced] = useState(() => window.matchMedia("(prefers-reduced-motion: reduce)").matches);
-  const material = useMemo(() => {
-    const m = new THREE.MeshBasicMaterial({
-      map: flames(),
-      color: new THREE.Color(1.3, 1.25, 1.15),
-      blending: THREE.AdditiveBlending,
-      transparent: true,
-      depthWrite: false,
-      side: THREE.DoubleSide,
-    });
-    m.onBeforeCompile = (shader) => {
-      shader.uniforms.uTime = flameTime;
-      shader.fragmentShader = shader.fragmentShader
-        .replace("void main() {", "uniform float uTime;\nvoid main() {")
-        .replace(
-          "#include <map_fragment>",
-          `vec2 fuv = vMapUv;
-          float up = fuv.y * fuv.y;
-          fuv.x += (sin(fuv.y * 11.0 - uTime * 6.3) * 0.05 + sin(fuv.y * 23.0 - uTime * 10.7 + fuv.x * 9.0) * 0.022) * up * 2.2;
-          fuv.y *= 1.0 + 0.13 * sin(uTime * 3.1 + fuv.x * 13.0) + 0.07 * sin(uTime * 7.9 - fuv.x * 21.0);
-          diffuseColor *= texture2D(map, clamp(fuv, 0.004, 0.996));`,
-        );
-    };
-    return m;
-  }, []);
-  useEffect(() => () => material.dispose(), [material]);
-
-  const at = useMemo(() => new THREE.Vector3(), []);
-  useFrame(({ camera, clock }) => {
-    const m = ref.current;
-    if (!lit || !m?.parent) return;
-    if (!reduced) flameTime.value = clock.elapsedTime;
-    m.parent.worldToLocal(at.copy(camera.position));
-    m.rotation.y = Math.atan2(at.x - m.position.x, at.z - m.position.z);
-  });
-  return (
-    <mesh ref={ref} position={[0, BED + 0.225, 0.015]} material={material} visible={lit}>
-      <planeGeometry args={[0.38, 0.43]} />
-    </mesh>
   );
 }
 
@@ -360,7 +194,6 @@ export function WoodStove({
   onToggle: () => void;
 }) {
   const txt = text[useRoomLang()];
-  const fire = useFire();
   const grain = useDarkOak([1.1, 1.1]);
   const tint = useMemo(() => new THREE.Color(OAK.carcass).multiplyScalar(2.2), []);
   const pedestal = useMemo(() => {
@@ -453,25 +286,17 @@ export function WoodStove({
             ))}
           </group>
 
-          <mesh geometry={fire}>
-            <meshStandardMaterial
-              map={coals()}
-              emissive="#ffffff"
-              emissiveMap={glow()}
-              emissiveIntensity={lit ? 2.6 : 0}
-              roughness={0.95}
-              metalness={0}
-            />
-          </mesh>
-          <Flames lit={lit} />
+          <group position={[0, BED, 0]}>
+            <Fire lit={lit} />
+          </group>
 
           {/* Glazed on the front and on the return toward the table, which is
               where the set in the flat is glazed. */}
           <group position={[0, 0, BOX_D / 2]}>
-            <GlazedFace w={BOX_W} door />
+            <GlazedFace w={BOX_W} door lit={lit} />
           </group>
           <group position={[-BOX_W / 2, 0, 0]} rotation={[0, -Math.PI / 2, 0]}>
-            <GlazedFace w={BOX_D} />
+            <GlazedFace w={BOX_D} lit={lit} />
           </group>
         </group>
 
@@ -513,7 +338,7 @@ export function WoodStove({
         <mesh geometry={plate(0.8, 0.6, 0.012, 0.009, 0.003, true)} position={[0, 0.002, BODY_Z + 0.01]} receiveShadow>
           <meshStandardMaterial
             color="#0d0b09"
-            roughness={0.1}
+            roughness={0.12}
             metalness={0.2}
             envMapIntensity={1.8}
             transparent
