@@ -356,7 +356,7 @@ export function WallCabinet({
               <meshStandardMaterial {...CHROME} />
             </mesh>
             {/* the glass, laid on the front and inset so the leaf keeps an edge */}
-            <LiveMirror geometry={glass} position={[0, 0, D + 0.0178]} resolution={512} />
+            <LiveMirror geometry={glass} position={[0, 0, D + 0.0178]} />
           </group>
         </Door>
       ))}
