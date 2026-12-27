@@ -132,9 +132,6 @@ export function Small() {
             <boxGeometry args={[0.3, 0.16, 0.24]} />
             <meshStandardMaterial color="#000" emissive={LEDS[i % 3]} emissiveIntensity={3} />
           </mesh>
-          {i < 5 && (
-            <pointLight position={[0, 0.9, 0]} intensity={4} distance={5} decay={1.7} color={LEDS[i % 3]} />
-          )}
         </group>
       ))}
     </>

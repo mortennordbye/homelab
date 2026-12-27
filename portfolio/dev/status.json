@@ -264,7 +264,7 @@
         }
       ]
     },
-    "syncs24h": 6,
+    "syncs24h": 7,
     "syncs30d": 214,
     "lastSync": {
       "name": "portfolio",
@@ -298,5 +298,68 @@
         }
       ]
     }
+  },
+  "apps": {
+    "scaledObjects": 10,
+    "sleepers": 7,
+    "asleep": 1,
+    "tiles": [
+      {
+        "name": "audiobookshelf",
+        "state": "awake"
+      },
+      {
+        "name": "headroom",
+        "state": "awake"
+      },
+      {
+        "name": "homepage",
+        "state": "awake"
+      },
+      {
+        "name": "omni-tools",
+        "state": "awake"
+      },
+      {
+        "name": "open-webui",
+        "state": "awake"
+      },
+      {
+        "name": "portfolio-stage",
+        "state": "asleep"
+      },
+      {
+        "name": "trek",
+        "state": "awake"
+      }
+    ]
+  },
+  "resources": {
+    "cpu": {
+      "used": 5.33,
+      "allocatable": 67.4
+    },
+    "memory": {
+      "usedBytes": 35698024448,
+      "allocatableBytes": 134500335616
+    },
+    "podsRunning": 184,
+    "restarts24h": 272,
+    "images": 128,
+    "uptimeDays": 10.2,
+    "diskUsedPct": 64.7
+  },
+  "observability": {
+    "logBytes24h": 769124209,
+    "alerts": {
+      "critical": 1,
+      "warning": 7
+    },
+    "requests24h": 109048,
+    "errors5xx24h": 0
+  },
+  "storage": {
+    "volumes": 80,
+    "claimedGiB": 6548
   }
 }

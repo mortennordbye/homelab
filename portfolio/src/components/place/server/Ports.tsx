@@ -253,9 +253,7 @@ export function Sleepers() {
       {tiles.slice(0, 7).map((a, i) => (
         <Lamp key={a.name} name={a.name} awake={a.state === "awake"} x={-7.4 - i * 1.62} />
       ))}
-      {[-9, -14].map((x) => (
-        <pointLight key={x} position={[x, 2, -32.4]} intensity={9} distance={7} decay={1.6} color="#ffc080" />
-      ))}
+      <pointLight position={[-11.5, 2.4, -31.8]} intensity={20} distance={9.5} decay={1.6} color="#ffc080" />
     </>
   );
 }

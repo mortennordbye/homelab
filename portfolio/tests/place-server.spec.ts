@@ -51,13 +51,14 @@ for (const { lang, path, enter, ready } of LANGS) {
     await expect(server.getByText("Intel Core i7-8700T")).toBeVisible();
     await server.getByRole("button", { name: t.hardware }).tap();
 
-    // The first project stands to the left of where the visitor lands.
-    await drag(-170, 60);
-    await expect(server.getByText("logeverylift")).toBeVisible({ timeout: 30_000 });
+    // Down the street until the processor stops them.
+    for (let i = 0; i < 3; i++) await walk();
+    await expect(server.getByText(t.read)).toBeVisible({ timeout: 30_000 });
     await tap(195, 350);
-    await expect(server.getByRole("heading", { name: "logeverylift" })).toBeVisible({ timeout: 30_000 });
+    const card = server.getByRole("heading", { name: "Intel Core i7-8700T" });
+    await expect(card).toBeVisible({ timeout: 30_000 });
     await server.locator("div.overflow-y-auto").getByRole("button").first().tap();
-    await expect(server.getByRole("heading", { name: "logeverylift" })).toBeHidden({ timeout: 30_000 });
+    await expect(card).toBeHidden({ timeout: 30_000 });
 
     await back.tap();
     await expect(server).toHaveCount(0, { timeout: 30_000 });

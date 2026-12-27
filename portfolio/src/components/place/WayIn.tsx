@@ -62,14 +62,14 @@ const DUST = {
   fragmentShader: `varying float vA; void main(){ float d = length(gl_PointCoord - 0.5); gl_FragColor = vec4(vec3(1.0, 0.68, 0.34) * 2.2, smoothstep(0.5, 0.05, d) * vA); }`,
 };
 
-/** What makes this one of the three machines the one to look at. Sits at the
+/** No lamp in here: one more light costs every pixel in the flat.
+ *  What makes this one of the three machines the one to look at. Sits at the
  *  machine's own origin; `onNear` runs when someone comes up to the bench. */
 export function Lure({ depth, onNear }: { depth: number; onNear: () => void }) {
   const comb = useMemo(() => honeycomb(), []),
     halo = useMemo(() => glow(), []);
   const panel = useRef<THREE.MeshBasicMaterial>(null),
     spill = useRef<THREE.MeshBasicMaterial>(null),
-    light = useRef<THREE.PointLight>(null),
     dust = useRef<THREE.ShaderMaterial>(null);
   const { reduced } = useContext(WayInContext);
   const told = useRef(false);
@@ -100,8 +100,7 @@ export function Lure({ depth, onNear }: { depth: number; onNear: () => void }) {
       beat = reduced ? 0.6 : 0.5 + 0.5 * Math.sin(t * (near ? 3.1 : 1.7)),
       power = (near ? 1.25 : 0.8) * (0.55 + beat * 0.45);
     panel.current!.color.setScalar(power * 2.3);
-    spill.current!.opacity = power * 0.55;
-    light.current!.intensity = power * 0.34;
+    spill.current!.opacity = power * 0.7;
     const u = dust.current?.uniforms;
     if (!u) return;
     u.uTime.value = t;
@@ -125,7 +124,6 @@ export function Lure({ depth, onNear }: { depth: number; onNear: () => void }) {
           depthWrite={false}
         />
       </mesh>
-      <pointLight ref={light} position={[0, PANEL.y, 0.07]} distance={1.3} decay={1.6} color="#ff9a45" />
       {!reduced && (
         <points geometry={seeds} frustumCulled={false} raycast={() => null}>
           <shaderMaterial
