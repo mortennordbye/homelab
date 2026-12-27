@@ -42,8 +42,7 @@ const spots = (layer: Layer, at: [number, number, number][], intensity: number, 
 
 /** Light with no lamp in the running scene. It exists only in the bake. */
 export const SOURCES: Source[] = [
-  { layer: "window", position: at(1.075, 1.6, 0.02), intensity: 1.3, color: "#8fb4c9", size: [1.1, 1.05] },
-  { layer: "window", position: at(2.45, 1.6, 0.02), intensity: 1.3, color: "#8fb4c9", size: [1.1, 1.05] },
+  { layer: "window", position: at(1.825, 1.435, 0.02), intensity: 3.4, color: "#8fb4c9", size: [2.35, 1.35] },
   { layer: "window", position: at(5.1, 1.6, 0.02), intensity: 1.6, color: "#8fb4c9", size: [1.3, 1.05] },
   { layer: "kitchen", position: at(3.3, 1.36, 3.6), intensity: 1.0, color: "#ffdfb8", size: 0.12 },
   { layer: "lantern", position: at(0.3, 2.0, 2.71), intensity: 0.8, color: "#ffe3c2", size: 0.12 },

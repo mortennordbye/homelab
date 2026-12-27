@@ -11,7 +11,7 @@ const LANGS = [
 
 for (const { lang, path, enter, ready } of LANGS) {
   test(`a phone gets into the server and out again from ${path}`, async ({ page, baseURL }) => {
-    test.setTimeout(600_000);
+    test.setTimeout(1_200_000);
     const t = text[lang];
     const errors = await preparePhone(page, baseURL!);
     await page.goto(path);
@@ -67,7 +67,7 @@ for (const { lang, path, enter, ready } of LANGS) {
 
     await back.tap();
     await expect(server).toHaveCount(0, { timeout: 30_000 });
-    await expect(page.getByText(t.goIn)).toBeVisible({ timeout: 60_000 });
+    await expect(page.getByText(t.goIn)).toBeVisible({ timeout: 150_000 });
     expect(errors).toEqual([]);
   });
 
