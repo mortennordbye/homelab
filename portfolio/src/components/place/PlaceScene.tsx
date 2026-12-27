@@ -46,7 +46,8 @@ import {
   type Seat,
   type SeatId,
 } from "./Room";
-import { DesktopScreen } from "./Desktop";
+import { DeskComputer } from "./Desktop";
+import type { ScreenId } from "./MacShell";
 import { Dashboard } from "./Screen";
 import {
   Crosshair,
@@ -60,7 +61,6 @@ import type { Inspected } from "./Devices";
 import { Pull, WayInContext, type PullState, type Spot } from "./WayIn";
 import type { CareerData, ShelfBook, ShelfCert, ShelfData } from "./shelf";
 import type { SourceExcerpt } from "@/lib/source-excerpt";
-import { TerminalScreen } from "./Terminal";
 import { Interactive, InteractionProvider, SayProvider, type Prompt } from "./interaction";
 import { Body, preloadBody } from "./Body";
 import { Painting } from "./Paintings";
@@ -602,11 +602,8 @@ function LoadingScreen({
   return <RoomLoading progress={progress} done={done} stage={stage} />;
 }
 
-/**
- * How far back from the panel the seated view sits. Set so the 0.72m portrait
- * screen fills most of a 72° view without its edges reaching the frame.
- */
-const TERMINAL_VIEW_DIST = 0.72;
+/** The tall screen fills nearly all of the view's height, so its text can be read. */
+const TERMINAL_VIEW_DIST = 0.55;
 
 /** How far back from the printer's lid screen the zoomed view sits. */
 const PRINTER_VIEW_DIST = 0.22;
@@ -637,20 +634,23 @@ const printerAim: Aim = () => ({
  * Leans the camera in at a screen and puts it back exactly where it was.
  * FirstPerson writes the camera every enabled frame (including y = EYE), so
  * it must stay off for the whole move — including the way back, after
- * `terminalActive` is already false; `onSettling` owns that window. The
- * return pose is captured, never recomputed: the visitor must end up where
- * they stood.
+ * `active` is already false; `onSettling` owns that window. A new `aim` while
+ * active moves on to that screen. The return pose is captured, never
+ * recomputed: the visitor must end up where they stood.
  */
 function ScreenFocus({
   active,
   aim,
   dist,
+  fit = 0,
   onSettling,
   reduced,
 }: {
   active: boolean;
   aim: Aim;
   dist: number;
+  /** A width to keep in view, by standing further back on an upright phone. */
+  fit?: number;
   onSettling: (busy: boolean) => void;
   reduced: boolean;
 }) {
@@ -663,12 +663,13 @@ function ScreenFocus({
 
   useEffect(() => {
     if (active) {
+      view.current = null;
       mode.current = "in";
     } else if (saved.current) {
       mode.current = "out";
       onSettling(true);
     }
-  }, [active, onSettling]);
+  }, [active, aim, onSettling]);
 
   useFrame((_, rawDelta) => {
     if (mode.current === "idle") return;
@@ -680,7 +681,9 @@ function ScreenFocus({
     if (mode.current === "in") {
       if (!view.current) {
         const { screen, normal } = aim();
-        const pos = screen.clone().addScaledVector(normal, dist);
+        const { fov, aspect } = camera as THREE.PerspectiveCamera;
+        const whole = (fit * 1.04) / 2 / (Math.tan(THREE.MathUtils.degToRad(fov / 2)) * aspect);
+        const pos = screen.clone().addScaledVector(normal, Math.max(dist, whole));
         const quat = new THREE.Quaternion().setFromRotationMatrix(
           new THREE.Matrix4().lookAt(pos, screen, new THREE.Vector3(0, 1, 0)),
         );
@@ -716,6 +719,13 @@ function ScreenFocus({
 
   return null;
 }
+
+/** The two screens of the desk computer. */
+const DESK = { wide: DESK_SCREEN, tall: DESK_TERMINAL };
+const DESK_VIEW = {
+  wide: { aim: desktopAim, dist: DESKTOP_VIEW_DIST, fit: DESK_SCREEN.width },
+  tall: { aim: terminalAim, dist: TERMINAL_VIEW_DIST, fit: DESK_TERMINAL.width },
+};
 
 /** How close the seat move has to get before the camera is handed back. */
 const SEAT_ARRIVE = 0.02;
@@ -999,12 +1009,9 @@ const Scene = memo(function Scene({
   printerOpen,
   onClosePrinter,
   freeLook,
-  desktopActive,
-  onDesktopEnter,
-  onDesktopExit,
-  terminalActive,
-  onTerminalEnter,
-  onTerminalExit,
+  atDesk,
+  onDeskEnter,
+  onDeskExit,
   onCrash,
   remoteHand,
   tv,
@@ -1049,13 +1056,10 @@ const Scene = memo(function Scene({
   onClosePrinter: () => void;
   /** Turning the view without the lock, after an Esc exit. */
   freeLook: boolean;
-  /** Zoomed onto the desk computer's desktop. */
-  desktopActive: boolean;
-  onDesktopEnter: () => void;
-  onDesktopExit: () => void;
-  terminalActive: boolean;
-  onTerminalEnter: () => void;
-  onTerminalExit: () => void;
+  /** The screen of the desk computer the visitor is at. */
+  atDesk: ScreenId | null;
+  onDeskEnter: (screen: ScreenId) => void;
+  onDeskExit: () => void;
   onCrash: () => void;
   /** The television: its channel, stepping it, and whether Snake has the keys. */
   tv: {
@@ -1201,7 +1205,7 @@ const Scene = memo(function Scene({
             blank canvas. */}
         <Body
           // Zoomed onto a screen from a stand, the eye has left the body behind.
-          hidden={visitor || dragging || pulled || (seated === null && (desktopActive || printerOpen))}
+          hidden={visitor || dragging || pulled || (seated === null && (atDesk !== null || printerOpen))}
           seat={seated}
           holding={holdingRemote}
           whole={watching}
@@ -1236,14 +1240,13 @@ const Scene = memo(function Scene({
       <Painting art={{ kind: "aurora" }} position={at(BED_FOOT_WALL, 1.55, 1.66)} rotation={[0, Math.PI / 2, 0]} />
       {connected && (
         <>
-          <DesktopScreen
-            position={DESK_SCREEN.position}
-            rotation={DESK_SCREEN.rotation}
-            width={DESK_SCREEN.width}
+          <DeskComputer
+            places={DESK}
             powered={poweredCount > 0}
-            active={desktopActive}
-            onActivate={onDesktopEnter}
-            onExit={onDesktopExit}
+            active={atDesk}
+            onActivate={onDeskEnter}
+            onExit={onDeskExit}
+            onCrash={onCrash}
             data={data}
             source={source}
             shelf={shelf}
@@ -1261,18 +1264,6 @@ const Scene = memo(function Scene({
             remote={{ held: holdingRemote, detail: remoteDetail, onPress: nextChannel }}
             snake={{ playing: playingSnake, exit: stopSnake }}
           />
-          <TerminalScreen
-            position={DESK_TERMINAL.position}
-            rotation={DESK_TERMINAL.rotation}
-            width={DESK_TERMINAL.width}
-            portrait
-            shelf={shelf}
-            data={data}
-            active={terminalActive}
-            onActivate={onTerminalEnter}
-            onExit={onTerminalExit}
-            onCrash={onCrash}
-          />
         </>
       )}
       {/* Must sit inside the provider, not merely inside the Canvas: a tap
@@ -1288,8 +1279,7 @@ const Scene = memo(function Scene({
       />
       </InteractionProvider>
       </SayProvider>
-      <ScreenFocus active={terminalActive} aim={terminalAim} dist={TERMINAL_VIEW_DIST} onSettling={setSettling} reduced={reduced} />
-      <ScreenFocus active={desktopActive} aim={desktopAim} dist={DESKTOP_VIEW_DIST} onSettling={setSettling} reduced={reduced} />
+      <ScreenFocus active={atDesk !== null} {...DESK_VIEW[atDesk ?? "wide"]} onSettling={setSettling} reduced={reduced} />
       <ScreenFocus active={printerOpen} aim={printerAim} dist={PRINTER_VIEW_DIST} onSettling={setSettling} reduced={reduced} />
       <SeatedFocus seat={seated ? SEATS[seated] : null} onStandingUp={setStandingUp} reduced={reduced} />
       <Visitor active={visitor} dragging={dragging} onDragged={onStand} />
@@ -1469,10 +1459,9 @@ export default function PlaceScene({
   const [contextLost, setContextLost] = useState(false);
   const onContextLost = useCallback(() => setContextLost(true), []);
   const [card, setCard] = useState<InfoCard | null>(null);
-  const [terminalActive, setTerminalActive] = useState(false);
   const [watching, setWatching] = useState(false);
   const [printerOpen, setPrinterOpen] = useState(false);
-  const [desktopActive, setDesktopActive] = useState(false);
+  const [atDesk, setAtDesk] = useState<ScreenId | null>(null);
   const [seated, setSeated] = useState<SeatId | null>(null);
   /* All on from the start, always. The room is a lamplit evening and that is
      what it should be the first time you see it — the switches are something to
@@ -1530,26 +1519,20 @@ export default function PlaceScene({
     () => ({ near: onNearServer, enter: enterServer, touch: coarse, reduced }),
     [onNearServer, enterServer, coarse, reduced],
   );
-  const paused = away || pull !== "idle" || card !== null || terminalActive || introOpen || playingSnake || watching || printerOpen || desktopActive || lightsOpen;
+  const paused = away || pull !== "idle" || card !== null || introOpen || playingSnake || watching || printerOpen || atDesk !== null || lightsOpen;
 
   /* Opening a card releases the pointer, because the card is a DOM panel and
      the visitor needs a cursor to click its link. Closing it hands the pointer
      straight back so they are not left looking at a room they cannot move in. */
   const openCard = useCallback((c: InfoCard) => {
     setCard(c);
-    setTerminalActive(false);
+    setAtDesk(null);
     controlsRef.current?.unlock();
   }, []);
   const openHardware = useCallback((hw: Parameters<typeof hardwareCard>[0]) => openCard(hardwareCard(hw, lang)), [openCard, lang]);
   const openBook = useCallback((b: Parameters<typeof bookCard>[0]) => openCard(bookCard(b, lang)), [openCard, lang]);
   const openCert = useCallback((c: Parameters<typeof certCard>[0]) => openCard(certCard(c, lang)), [openCard, lang]);
 
-  /* The terminal needs the cursor released to take keystrokes, same as a card,
-     but it stays in the room rather than opening an overlay. */
-  const enterTerminal = useCallback(() => {
-    setTerminalActive(true);
-    controlsRef.current?.unlock();
-  }, []);
   /* Every way out but Esc re-locks, so the visitor is straight back in the
      room. requestPointerLock needs transient user activation: a click, E or
      Enter carry it, Esc never does, so the Esc paths leave the lock to the next
@@ -1562,10 +1545,6 @@ export default function PlaceScene({
   useEffect(() => {
     if (where === "out") relock();
   }, [where, relock]);
-  const exitTerminal = useCallback(() => {
-    setTerminalActive(false);
-    relock();
-  }, [relock]);
 
   /* Released on the way in like a card, so the feed's button can be clicked. */
   const watchCamera = useCallback(() => {
@@ -1598,13 +1577,13 @@ export default function PlaceScene({
     relock();
   }, [relock]);
 
-  /* The desk computer: released like the printer so its desktop takes clicks. */
-  const enterDesktop = useCallback(() => {
-    setDesktopActive(true);
+  /* The desk computer: released like the printer so its screens take clicks. */
+  const enterDesk = useCallback((screen: ScreenId) => {
+    setAtDesk(screen);
     controlsRef.current?.unlock();
   }, []);
-  const exitDesktop = useCallback(() => {
-    setDesktopActive(false);
+  const exitDesk = useCallback(() => {
+    setAtDesk(null);
     relock();
   }, [relock]);
 
@@ -1675,13 +1654,14 @@ export default function PlaceScene({
   // releasing the cursor, but the cursor is deliberately released while a card
   // is up, so Esc has nothing else to do and closing is what you expect.
   useEffect(() => {
-    if (!card && !terminalActive && !watching && !printerOpen && !desktopActive) return;
+    if (!card && !watching && !printerOpen && atDesk === null) return;
     const onKey = (e: KeyboardEvent) => {
       // E closes too, and carries the activation to re-lock; Esc cannot.
-      if (e.code === "KeyE" && (watching || card || printerOpen || desktopActive)) {
+      // In the computer's terminal it is a letter.
+      if (e.code === "KeyE" && !isTyping(e.target) && (watching || card || printerOpen || atDesk !== null)) {
         if (watching) stopWatching();
         else if (printerOpen) closePrinter();
-        else if (desktopActive) exitDesktop();
+        else if (atDesk !== null) exitDesk();
         else closeCard();
         return;
       }
@@ -1689,13 +1669,12 @@ export default function PlaceScene({
       if (!coarse) setFreeLook(true);
       if (watching) setWatching(false);
       else if (printerOpen) setPrinterOpen(false);
-      else if (desktopActive) setDesktopActive(false);
-      else if (card) setCard(null);
-      else setTerminalActive(false);
+      else if (atDesk !== null) setAtDesk(null);
+      else setCard(null);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [card, terminalActive, watching, printerOpen, desktopActive, coarse, closeCard, stopWatching, closePrinter, exitDesktop]);
+  }, [card, watching, printerOpen, atDesk, coarse, closeCard, stopWatching, closePrinter, exitDesk]);
 
   // H hides the keybind card, for people who want a clean look.
   useEffect(() => {
@@ -1928,12 +1907,9 @@ export default function PlaceScene({
             printerOpen={printerOpen}
             onClosePrinter={closePrinter}
             freeLook={freeLook}
-            desktopActive={desktopActive}
-            onDesktopEnter={enterDesktop}
-            onDesktopExit={exitDesktop}
-            terminalActive={terminalActive}
-            onTerminalEnter={enterTerminal}
-            onTerminalExit={exitTerminal}
+            atDesk={atDesk}
+            onDeskEnter={enterDesk}
+            onDeskExit={exitDesk}
             onCrash={crash}
             remoteHand={remoteHand}
             tv={tv}

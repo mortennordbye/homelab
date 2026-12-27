@@ -1,33 +1,20 @@
 "use client";
 
-import { Html } from "@react-three/drei";
-import { RoundedBox } from "@/components/scene/RoundedBox";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { site } from "@/content/site";
 import { siteNo } from "@/content/no/site";
 import { mcp } from "@/content/api";
 import { localePath, type Dict, type Lang } from "@/lib/i18n";
 import { certDaysLeft } from "@/lib/cluster-feed";
-import { Interactive } from "./interaction";
 import { useRoomLang } from "./lang";
 import type { PanelProps } from "./Panels";
-import {
-  PANEL_PX_H,
-  PANEL_PX_W,
-  PORTRAIT_PX_H,
-  PORTRAIT_PX_W,
-  distanceFactor,
-} from "./Screen";
 import type { ShelfData } from "./shelf";
 
 /**
- * A working shell on the middle desk monitor, not a desktop environment —
- * pointer lock means no cursor, and a shell drives the public API, which the
- * site shows nowhere else. Commands are thin; `curl` does a real fetch
+ * A working shell, in a window of the desk computer. It drives the public API,
+ * which the site shows nowhere else. Commands are thin; `curl` does a real fetch
  * against the real endpoints, so the output is not a mock.
  */
-
-const ACCENT = "#81b288";
 
 /** Rows `kubectl get apps` prints before summarising, the same as the desk
  *  monitor's ArgoCD view. The full list overflows the portrait screen. */
@@ -117,13 +104,6 @@ const text: Dict<{
   blameOnly: string;
   hack: [string, string, string];
   notFound: (cmd: string) => string;
-  label: string;
-  verb: string;
-  detail: string;
-  leave: string;
-  close: string;
-  pressE: string;
-  title: string;
 }> = {
   en: {
     help: [
@@ -134,7 +114,7 @@ const text: Dict<{
       "contact             email and phone",
       "brand               colour, type and imagery system",
       // Kept to 57 characters. The portrait monitor fits 60 before the
-      // second column wraps — see PORTRAIT_PX_W in Screen.tsx.
+      // second column wraps — see the terminal in MacShell.tsx.
       "curl <path>         GET an endpoint, e.g. /api/v1/profile",
       "api                 list the public API endpoints",
       "mcp [tool] [arg]    ask the site's MCP server",
@@ -188,13 +168,6 @@ const text: Dict<{
     blameOnly: "git: this shell only does `git blame`",
     hack: ["accessing the mainframe...", "bypassing the firewall...", "just kidding. try `curl /api/v1/profile`, it is public."],
     notFound: (cmd) => `${cmd}: command not found — try \`help\``,
-    label: "the terminal",
-    verb: "use",
-    detail: "a shell on the public API",
-    leave: "leave the terminal",
-    close: "close",
-    pressE: "press E to use",
-    title: "SHELL",
   },
   no: {
     help: [
@@ -257,13 +230,6 @@ const text: Dict<{
     blameOnly: "git: dette skallet kan bare `git blame`",
     hack: ["kobler til stormaskinen...", "går forbi brannmuren...", "bare tull. prøv `curl /api/v1/profile`, den er åpen."],
     notFound: (cmd) => `${cmd}: fant ikke kommandoen, prøv \`help\``,
-    label: "terminalen",
-    verb: "bruke",
-    detail: "et skall mot det åpne API-et",
-    leave: "gå ut av terminalen",
-    close: "lukk",
-    pressE: "trykk E for å bruke",
-    title: "SKALL",
   },
 };
 
@@ -393,7 +359,7 @@ function useCommands(
           if (verb !== "get")
             return err(m.kubectlTry);
 
-          // Widths chosen against PORTRAIT_PX_W's 60-character line, same as
+          // Widths chosen against the window's 60-character line, same as
           // the help text above.
           const row = (a: string, b: string, c: string) =>
             `${a.padEnd(17)}${b.padEnd(12)}${c}`;
@@ -633,62 +599,18 @@ function useCommands(
  * an effect up in TerminalScreen fires while the input is still disabled and
  * the focus call is dropped.
  */
-function FocusWhen({
-  active,
-  target,
-}: {
-  active: boolean;
-  target: React.RefObject<HTMLInputElement | null>;
-}) {
-  useEffect(() => {
-    if (active) target.current?.focus();
-  }, [active, target]);
-  return null;
-}
-
-export function TerminalScreen({
-  position,
-  rotation,
-  width,
-  shelf,
-  data,
-  active,
-  onActivate,
-  onExit,
-  onCrash,
-  /** Stand the monitor on its end. The shell is the one thing in the room a
-   *  tall narrow screen genuinely suits — output scrolls vertically. */
-  portrait = false,
-}: {
-  position: [number, number, number];
-  rotation: [number, number, number];
-  width: number;
-  shelf: ShelfData;
-  data: PanelProps;
-  active: boolean;
-  onActivate: () => void;
-  onExit: () => void;
-  /** `rm -rf /` takes the whole viewport down with a fake kernel panic. */
-  onCrash: () => void;
-  portrait?: boolean;
-}) {
+/** What was typed and answered. Kept above the window, which is a new one on
+ *  each screen it is dragged to. */
+export function useShell(shelf: ShelfData, data: PanelProps, onExit: () => void, onCrash: () => void) {
   const lang = useRoomLang();
-  const t = text[lang];
   const [lines, setLines] = useState<Line[]>(BANNER[lang]);
   const [value, setValue] = useState("");
   const [busy, setBusy] = useState(false);
-  const inputRef = useRef<HTMLInputElement>(null);
-  const scrollRef = useRef<HTMLDivElement>(null);
-
   const openUrl = useCallback((url: string) => {
     window.open(url, "_blank", "noopener,noreferrer");
   }, []);
+  /** `rm -rf /` takes the whole viewport down with a fake kernel panic. */
   const run = useCommands(shelf, data, openUrl, onCrash, lang);
-
-  useEffect(() => {
-    const el = scrollRef.current;
-    if (el) el.scrollTop = el.scrollHeight;
-  }, [lines]);
 
   const submit = useCallback(async () => {
     const raw = value;
@@ -708,162 +630,60 @@ export function TerminalScreen({
     setBusy(false);
     setLines((l) => [...l, ...result]);
   }, [value, run, onExit, lang]);
+  return { lines, value, setValue, busy, submit };
+}
 
-  const pxW = portrait ? PORTRAIT_PX_W : PANEL_PX_W;
-  const pxH = portrait ? PORTRAIT_PX_H : PANEL_PX_H;
-  const h = width * (pxH / pxW);
+const TONE: Record<Line["kind"], string> = { in: "#eef2f6", err: "#ff9d8a", note: "#8b97a5", out: "#c3d0dc" };
 
+/** `focused` gives it the keys: the window in front, while someone is at the computer. */
+export function TerminalApp({ shell, focused }: { shell: ReturnType<typeof useShell>; focused: boolean }) {
+  const { lines, value, setValue, busy, submit } = shell;
+  const inputRef = useRef<HTMLInputElement>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (el) el.scrollTop = el.scrollHeight;
+  }, [lines]);
+  useEffect(() => {
+    if (focused) inputRef.current?.focus({ preventScroll: true });
+    else inputRef.current?.blur();
+  }, [focused]);
   return (
-    <group position={position} rotation={rotation}>
-      <RoundedBox
-        position={[0, 0, -0.018]}
-        args={[width + 0.022, h + 0.022, 0.03]}
-        radius={0.005}
-        smoothness={4}
-        castShadow
-      >
-        <meshStandardMaterial color="#121417" roughness={0.62} metalness={0.25} />
-      </RoundedBox>
-      <mesh>
-        <planeGeometry args={[width, h]} />
-        <meshBasicMaterial color="#060b11" />
-      </mesh>
-
-      {/* The whole panel is the interaction target. Sitting down is `E`; the
-          shell only accepts typing once the pointer is released, because a
-          locked pointer swallows keystrokes the room needs for movement. */}
-      {!active && (
-        <Interactive
-          label={t.label}
-          verb={t.verb}
-          detail={t.detail}
-          onActivate={onActivate}
-        >
-          <mesh position={[0, 0, 0.01]} visible={false}>
-            <planeGeometry args={[width, h]} />
-            <meshBasicMaterial />
-          </mesh>
-        </Interactive>
-      )}
-
-      <Html
-        transform
-        occlude="blending"
-        geometry={<planeGeometry args={[width, h]} />}
-        distanceFactor={distanceFactor(width, pxW)}
-        position={[0, 0, 0.008]}
-        zIndexRange={[10, 0]}
-        style={{
-          width: `${pxW}px`,
-          height: `${pxH}px`,
-          pointerEvents: active ? "auto" : "none",
-          userSelect: active ? "text" : "none",
+    <div
+      ref={scrollRef}
+      className="h-full select-text overflow-y-auto px-4 py-3 font-mono"
+      style={{ background: "#0c1017", fontSize: 14.5, lineHeight: 1.5 }}
+      onClick={() => {
+        // A click that ends a selection must not throw it away.
+        if (focused && !window.getSelection()?.toString()) inputRef.current?.focus({ preventScroll: true });
+      }}
+    >
+      {lines.map((l, i) => (
+        <div key={i} className="whitespace-pre-wrap break-words [font-variant-ligatures:none]" style={{ color: TONE[l.kind] }}>
+          {l.kind === "in" ? `$ ${l.text}` : l.text}
+        </div>
+      ))}
+      {busy && <div style={{ color: TONE.note }}>…</div>}
+      <form
+        className="flex items-center gap-2"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (!busy) void submit();
         }}
       >
-        <div
-          className="relative flex h-full w-full flex-col overflow-hidden font-mono"
-          style={{
-            background:
-              "linear-gradient(160deg, #0a1119 0%, #070d14 55%, #060a10 100%)",
-            border: `1px solid ${ACCENT}3d`,
-            boxShadow: `inset 0 0 60px ${ACCENT}14`,
-            color: "#c8d8e8",
-            padding: "18px 20px 16px",
-            fontSize: "13px",
-          }}
-          onClick={() => active && inputRef.current?.focus()}
-        >
-          <div
-            className="mb-3 flex items-center justify-between border-b pb-2"
-            style={{ borderColor: `${ACCENT}26` }}
-          >
-            <span
-              className="text-[12px] tracking-[0.22em]"
-              style={{ color: ACCENT }}
-            >
-              {t.title}
-            </span>
-            {/* A real target, not just the `esc` hint this used to be. Touch
-                visitors have no Esc key, and entering the terminal pauses the
-                room — which hides the walk stick and the look handler — so the
-                hint was advertising a key they could not press while every
-                other way back was gone. A click also carries user activation,
-                which a keypress does not. */}
-            {active ? (
-              <button
-                type="button"
-                aria-label={t.leave}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onExit();
-                }}
-                className="focus-ring border px-2 py-0.5 text-[10px] tracking-[0.14em] transition-colors"
-                style={{ borderColor: `${ACCENT}3d`, color: ACCENT }}
-              >
-                {t.close}
-              </button>
-            ) : (
-              <span className="text-[10px] tracking-[0.14em] text-[#3f4d5c]">
-                {t.pressE}
-              </span>
-            )}
-          </div>
-
-          <div ref={scrollRef} className="flex-1 overflow-y-auto pr-1 leading-[1.5]">
-            {lines.map((l, i) => (
-              <div
-                key={i}
-                className="whitespace-pre-wrap break-words [font-variant-ligatures:none]"
-                style={{
-                  color:
-                    l.kind === "in"
-                      ? "#e8f2fb"
-                      : l.kind === "err"
-                        ? "#ff9d8a"
-                        : l.kind === "note"
-                          ? "#5d768a"
-                          : "#9fb6cc",
-                }}
-              >
-                {l.kind === "in" ? `$ ${l.text}` : l.text}
-              </div>
-            ))}
-            {busy && <div style={{ color: "#5d768a" }}>…</div>}
-          </div>
-
-          <form
-            className="mt-2 flex items-center gap-2 border-t pt-2"
-            style={{ borderColor: `${ACCENT}1f` }}
-            onSubmit={(e) => {
-              e.preventDefault();
-              if (!busy) void submit();
-            }}
-          >
-            <span style={{ color: ACCENT }}>$</span>
-            <FocusWhen active={active} target={inputRef} />
-            <input
-              ref={inputRef}
-              value={value}
-              onChange={(e) => setValue(e.target.value)}
-              disabled={!active}
-              spellCheck={false}
-              autoComplete="off"
-              className="flex-1 bg-transparent outline-none"
-              style={{ color: "#e8f2fb", fontSize: "13px" }}
-              placeholder={active ? "" : t.pressE}
-            />
-          </form>
-
-          <div
-            aria-hidden
-            className="pointer-events-none absolute inset-0"
-            style={{
-              background:
-                "repeating-linear-gradient(0deg, rgba(255,255,255,0.028) 0px, rgba(255,255,255,0.028) 1px, transparent 1px, transparent 3px)",
-            }}
-          />
-        </div>
-      </Html>
-    </group>
+        <span style={{ color: "#7ee787" }}>$</span>
+        <input
+          ref={inputRef}
+          value={value}
+          onChange={(e) => setValue(e.target.value)}
+          aria-label="shell"
+          spellCheck={false}
+          autoComplete="off"
+          autoCapitalize="off"
+          className="flex-1 bg-transparent outline-none"
+          style={{ color: TONE.in, caretColor: "#eef2f6" }}
+        />
+      </form>
+    </div>
   );
 }

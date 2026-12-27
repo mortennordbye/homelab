@@ -93,7 +93,7 @@ All under `portfolio/src/`.
 | `components/place/Touch.tsx` | Phone controls. `TouchLook` (inside the Canvas and inside `InteractionProvider`) does drag-to-look and tap-to-activate; `TouchStick` is the DOM walk stick. |
 | `components/place/Sonos.tsx` | The speaker on the sideboard and the Web Audio rickroll it plays. No audio files: melody and drum kit are synthesised. |
 | `components/place/Sleep.tsx`, `components/place/Visitor.tsx` | Lying down on the bed, and who turns up if you stay there after the alarm. |
-| `components/place/Terminal.tsx` | The shell on the portrait desk monitor. |
+| `components/place/Terminal.tsx` | The shell, in a window of the desk computer. |
 | `components/place/Desktop.tsx` | The landscape desk monitor as a small Mac: Files, a browser with mock Argo CD and Grafana, room controls, a text editor with real source from this repo, Mines and Snake. |
 | `components/place/MacShell.tsx` | The frame around those apps: menu bar, dock, windows, icons and wallpaper. |
 | `components/place/Screen.tsx` | Monitor mesh and DOM panel mount. `Screen` is one panel; `Dashboard` is the television carrying six at once; `PanelCard` is the chrome both share. |
@@ -208,15 +208,20 @@ never fetch on their own. Two pollers on their own schedules will disagree at so
 shell that contradicts the television one desk away is worse than no shell.
 `kubectl get applications|nodes|certs` is the worked example. Each of its branches also prints
 how much to trust the output (stale feed, or build-time snapshot). A bare table presents old
-data as good, and the scene's rules forbid that. Keep output inside 60 characters. The portrait
-monitor wraps past that.
+data as good, and the scene's rules forbid that. Keep output inside 60 characters. The terminal
+window wraps past that.
 
 ### The desk computer
 
-The landscape monitor is a small desktop (`Desktop.tsx`). It needs no overlay. E zooms onto it
-with `ScreenFocus` and releases the pointer, in the same way as the shell and the printer screen.
-Its `Html` takes clicks only while zoomed. From across the scene it is a screen with a browser
-open on it.
+The two desk monitors are one small computer (`Desktop.tsx`): the landscape one with the dock,
+and the portrait one, which starts with the terminal. It needs no overlay. E zooms onto a screen
+with `ScreenFocus` and releases the pointer, in the same way as the printer screen. Its `Html`
+layers take clicks only while zoomed. From across the scene it is a screen with a browser open on
+it, next to a terminal.
+
+The view shows one screen at a time, because text is too small to read when both fit. It moves to
+the other screen when you click there, open an app that is there, or drop a window there. On an
+upright phone it stands further back, so that the full width of the screen stays in view.
 
 Its apps must not become a second website inside the website. They act on the scene (Room
 switches the real lamps and the TV channel), or they link out to the page that owns the content.
@@ -230,10 +235,17 @@ Apple logo, Apple's icons or its wallpapers: they are not ours to publish. Every
 something. Do not add one that is only for show. Do not use `backdrop-filter` there, because the
 browser would redraw the blur on each frame that the camera moves.
 
-Desktop state lives in `DesktopScreen`, above the `Html`, for the same reason as the old monitor
-tab: drei renders `Html` children in their own root. Window dragging divides pointer deltas by
-the rendered scale, because a desktop pixel is not a screen pixel once the desktop is laid into
-the scene.
+All state lives in `DeskComputer`, above the two `Html` layers: drei renders `Html` children in
+their own root, and a window gets a new body when it moves to the other screen. State kept inside
+an app is lost on the way.
+
+A drag finds the spot under the pointer with a ray onto the plane of each screen (`useSpot`),
+because the screens stand at an angle and have different pixel sizes. The bar that was grabbed
+holds the pointer capture, so the window stays in the list of its first screen until you let go,
+and the other screen draws a second copy (`second`). A copy must not take keys. When the view is
+too narrow to show the other screen, the side of the browser window counts as that screen.
+
+E steps back, but it is a letter while the terminal has the keyboard. There the menu bar says Esc.
 
 ### A new blog post
 
@@ -340,7 +352,7 @@ value, so inline `onActivate` closures do not re-register on every render. Both 
 commented in `interaction.tsx`. Do not "simplify" them.
 
 Two things must not drive the camera at the same time. `ScreenFocus` eases the view in to a
-screen, and back out when you leave. It serves the shell on the desk and the printer's lid screen
+screen, and back out when you leave. It serves the desk computer and the printer's lid screen
 (aimed through `PRINTER_SCREEN`, because only the laid-out printer knows where the screen is).
 `paused` covers the way in. On the way back, the screen's flag is already false, so `FirstPerson`
 would take the camera in the middle of the move and snap it to eye height. The `settling` flag
@@ -416,8 +428,8 @@ live DOM layer composited for no one. All panels stay mounted. If the scene grow
 screens, cull by distance and view angle together. Distance alone darkens the wall you face.
 
 Text on a screen has a measurable width budget. The shell's help output is two columns held
-apart with `padEnd`. It looks aligned only while every line fits on one row. `PORTRAIT_PX_W` is
-derived from the mono face's advance (0.6em), the longest line and the padding. Measure it in
+apart with `padEnd`. It looks aligned only while every line fits on one row. The
+width of the terminal window (`APPS` in `MacShell.tsx`) is derived from the mono face's advance (0.6em), the longest line and the padding. Measure it in
 the browser. Check it against the face in `layout.tsx` whenever the font changes.
 
 drei's `Html` is patched (`portfolio/patches/@react-three+drei+*.patch`, applied by

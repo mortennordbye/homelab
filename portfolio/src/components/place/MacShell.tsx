@@ -11,10 +11,13 @@ import { createContext, useContext, useEffect, useRef, useState } from "react";
  * there is redrawn on every frame the camera moves.
  */
 
-export const DESK_PX_W = 1280;
-export const DESK_PX_H = 752;
+export type ScreenId = "wide" | "tall";
+/** The two screens in their own pixels. Only the wide one has the dock. */
+export const SCREENS: Record<ScreenId, { w: number; h: number; dock: number }> = {
+  wide: { w: 1280, h: 752, dock: 90 },
+  tall: { w: 620, h: 1056, dock: 0 },
+};
 export const MENU = 28;
-const DOCK_ROOM = 90;
 /** Above any window: window z counts up by one per focus. */
 const SHELL_Z = 1_000_000;
 
@@ -30,8 +33,8 @@ export const UI = {
   pick: "rgba(255,255,255,0.12)",
 };
 
-export type AppId = "files" | "web" | "room" | "mines" | "snake" | "editor";
-export type Win = { id: AppId; x: number; y: number; z: number; hidden?: boolean; large?: boolean };
+export type AppId = "files" | "web" | "room" | "mines" | "snake" | "editor" | "terminal";
+export type Win = { id: AppId; screen: ScreenId; x: number; y: number; z: number; hidden?: boolean; large?: boolean };
 
 /** `fixed` windows hold a board of one size, so their green button is off. */
 export const APPS: Record<AppId, { w: number; h: number; fixed?: boolean }> = {
@@ -41,8 +44,12 @@ export const APPS: Record<AppId, { w: number; h: number; fixed?: boolean }> = {
   editor: { w: 600, h: 460 },
   mines: { w: 340, h: 420, fixed: true },
   snake: { w: 560, h: 440, fixed: true },
+  // Holds 60 characters of the shell on one row. Its help is columns, which a wrap breaks.
+  terminal: { w: 576, h: 470 },
 };
-export const DOCK: AppId[] = ["files", "web", "room", "editor", "mines", "snake"];
+/** Narrower where the screen is, and its own width again on the way back. */
+export const widthOn = (id: AppId, screen: ScreenId) => Math.min(APPS[id].w, SCREENS[screen].w - 24);
+export const DOCK: AppId[] = ["files", "web", "room", "editor", "mines", "snake", "terminal"];
 
 /* ---------------------------------------------------------------- icons -- */
 
@@ -53,6 +60,7 @@ const TILE: Record<AppId, [string, string]> = {
   editor: ["#ffffff", "#e3e5e8"],
   mines: ["#5b626d", "#23272e"],
   snake: ["#4fd08a", "#12804a"],
+  terminal: ["#2a2e38", "#14171d"],
 };
 
 const GLYPH: Record<AppId, React.ReactNode> = {
@@ -104,6 +112,12 @@ const GLYPH: Record<AppId, React.ReactNode> = {
       <circle cx="69" cy="30" r="1.9" fill="#0d5a33" />
       <circle cx="74" cy="66" r="6" fill="#ff5a4d" />
     </>
+  ),
+  terminal: (
+    <g fill="none" strokeWidth="7" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M24 34l15 13-15 13" stroke="#7ee787" />
+      <path d="M47 64h24" stroke="#fff" />
+    </g>
   ),
 };
 
@@ -160,7 +174,7 @@ export function Wallpaper() {
     </linearGradient>
   );
   return (
-    <svg aria-hidden className="absolute inset-0 h-full w-full" viewBox="0 0 1280 752" preserveAspectRatio="none">
+    <svg aria-hidden className="absolute inset-0 h-full w-full" viewBox="0 0 1280 752" preserveAspectRatio="xMidYMax slice">
       <defs>
         {g("sky", [[0, "#1f2f4d"], [0.35, "#7d5f7c"], [0.6, "#ee9b62"], [0.78, "#ffd08e"]])}
         {g("far", [[0, "#a7646a"], [1, "#d98a62"]])}
@@ -279,7 +293,12 @@ export function Dock({ open, titles, onLaunch }: { open: AppId[]; titles: Record
 
 /* -------------------------------------------------------------- windows -- */
 
-type BarProps = Pick<React.HTMLAttributes<HTMLDivElement>, "onPointerDown" | "onPointerMove" | "onPointerUp" | "onDoubleClick">;
+type BarProps = Pick<
+  React.HTMLAttributes<HTMLDivElement>,
+  "onPointerDown" | "onPointerMove" | "onPointerUp" | "onPointerCancel" | "onDoubleClick"
+>;
+/** Moves a window. Points are in the browser's pixels. */
+export type Drag = { start: (x: number, y: number) => void; move: (x: number, y: number) => void; end: () => void };
 const BarContext = createContext<BarProps>({});
 
 /** The top of a window, which moves it. An app with a toolbar of its own puts it in here. */
@@ -325,7 +344,7 @@ export function Window({
   onClose,
   onHide,
   onLarge,
-  onMove,
+  drag,
   children,
 }: {
   win: Win;
@@ -338,28 +357,30 @@ export function Window({
   onClose: () => void;
   onHide: () => void;
   onLarge: () => void;
-  onMove: (x: number, y: number) => void;
+  drag: Drag;
   children: React.ReactNode;
 }) {
   const A = APPS[win.id];
-  const drag = useRef<{ px: number; py: number; x: number; y: number; scale: number } | null>(null);
-  /* The desktop is scaled into the room, so a screen pixel is not a desktop
-     pixel: deltas are divided by the scale. */
+  const { w, h, dock } = SCREENS[win.screen];
+  const held = useRef(false);
+  const drop = () => {
+    if (!held.current) return;
+    held.current = false;
+    drag.end();
+  };
   const bar: BarProps = {
     onPointerDown: (e) => {
       // A captured pointer takes the click away from the button under it.
       if (win.large || (e.target as HTMLElement).closest("button")) return;
-      const root = (e.currentTarget.closest("[data-desk]") as HTMLElement | null)?.getBoundingClientRect();
-      drag.current = { px: e.clientX, py: e.clientY, x: win.x, y: win.y, scale: root ? root.width / DESK_PX_W : 1 };
+      held.current = true;
+      drag.start(e.clientX, e.clientY);
       e.currentTarget.setPointerCapture(e.pointerId);
     },
     onPointerMove: (e) => {
-      const d = drag.current;
-      if (d) onMove(d.x + (e.clientX - d.px) / d.scale, d.y + (e.clientY - d.py) / d.scale);
+      if (held.current) drag.move(e.clientX, e.clientY);
     },
-    onPointerUp: () => {
-      drag.current = null;
-    },
+    onPointerUp: drop,
+    onPointerCancel: drop,
     onDoubleClick: (e) => {
       if (!A.fixed && !(e.target as HTMLElement).closest("button")) onLarge();
     },
@@ -376,8 +397,8 @@ export function Window({
       className="absolute flex flex-col overflow-hidden"
       style={{
         ...(win.large
-          ? { left: 0, top: MENU, width: DESK_PX_W, height: DESK_PX_H - MENU - DOCK_ROOM }
-          : { left: win.x, top: win.y, width: A.w, height: A.h }),
+          ? { left: 0, top: MENU, width: w, height: h - MENU - dock }
+          : { left: win.x, top: win.y, width: widthOn(win.id, win.screen), height: A.h }),
         borderRadius: win.large ? 0 : 16,
         // Hidden and not unmounted, so that what is scrolled stays scrolled.
         display: win.hidden ? "none" : undefined,

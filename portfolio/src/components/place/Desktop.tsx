@@ -1,6 +1,7 @@
 "use client";
 
 import { Html } from "@react-three/drei";
+import { useThree } from "@react-three/fiber";
 import { RoundedBox } from "@/components/scene/RoundedBox";
 import {
   Award,
@@ -16,7 +17,8 @@ import {
   Tv,
   type LucideIcon,
 } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import * as THREE from "three";
 import { site } from "@/content/site";
 import { localePath, type Dict } from "@/lib/i18n";
 import type { SourceExcerpt } from "@/lib/source-excerpt";
@@ -27,21 +29,24 @@ import type { BlogPost } from "./PrintedPosts";
 import type { LightKey, Lights } from "./light/scenes";
 import { distanceFactor } from "./Screen";
 import type { ShelfData } from "./shelf";
+import { TerminalApp, useShell } from "./Terminal";
 import {
   APPS,
   BackForward,
   Bar,
-  DESK_PX_H,
-  DESK_PX_W,
   Dock,
   FileIcon,
   LIGHTS_W,
   MENU,
   MenuBar,
+  SCREENS,
   UI,
   Wallpaper,
   Window,
+  widthOn,
   type AppId,
+  type Drag,
+  type ScreenId,
   type Win,
 } from "./MacShell";
 import { SnakeChannel } from "./TvChannels";
@@ -49,8 +54,9 @@ import { certDaysLeft, relative } from "@/lib/cluster-feed";
 import { useRepos } from "./feed";
 
 /**
- * The landscape desk monitor as a small Mac: its apps, inside the frame that
- * MacShell draws. E zooms onto it (`ScreenFocus` in PlaceScene) and frees the
+ * The two desk monitors as one small Mac: its apps, inside the frame that
+ * MacShell draws. A window can be dragged from one screen to the other. E zooms
+ * onto a screen (`ScreenFocus` in PlaceScene) and frees the
  * cursor; from across the room it is simply a screen with windows on it.
  *
  * Its apps do things or link out; they never carry a second copy of what the
@@ -58,7 +64,7 @@ import { useRepos } from "./feed";
  * pages in a new tab; the browser's ArgoCD and Grafana are mock interfaces over
  * the same live feed the television reads, and say so.
  *
- * All state lives in DesktopScreen, outside the Html: drei's Html renders its
+ * All state lives in DeskComputer, outside the Html: drei's Html renders its
  * children in a root of its own, and state kept down there does not survive.
  */
 
@@ -69,6 +75,8 @@ const text: Dict<{
   locale: string;
   controls: string;
   stepBack: string;
+  /** At the terminal, where E is a letter. */
+  stepBackEsc: string;
   leave: string;
   close: (title: string) => string;
   hide: string;
@@ -107,13 +115,14 @@ const text: Dict<{
   noSource: string;
   label: string;
   verb: string;
-  detail: string;
+  detail: Record<ScreenId, string>;
 }> = {
   en: {
-    apps: { files: "Files", web: "Web", room: "My place", mines: "Mines", snake: "Snake", editor: "Text Editor" },
+    apps: { files: "Files", web: "Web", room: "My place", mines: "Mines", snake: "Snake", editor: "Text Editor", terminal: "Terminal" },
     locale: "en-GB",
     controls: "lights and television",
     stepBack: "E to step back",
+    stepBackEsc: "Esc to step back",
     leave: "leave the computer",
     close: (title) => `close ${title}`,
     hide: "put the window in the dock",
@@ -152,13 +161,14 @@ const text: Dict<{
     noSource: "Source unavailable.",
     label: "the computer",
     verb: "use",
-    detail: "a Mac on the homelab",
+    detail: { wide: "a Mac on the homelab", tall: "the second screen of the Mac" },
   },
   no: {
-    apps: { files: "Filer", web: "Nett", room: "Hjemme", mines: "Minesveiper", snake: "Snake", editor: "Tekstredigering" },
+    apps: { files: "Filer", web: "Nett", room: "Hjemme", mines: "Minesveiper", snake: "Snake", editor: "Tekstredigering", terminal: "Terminal" },
     locale: "nb-NO",
     controls: "lys og TV",
     stepBack: "E for å gå tilbake",
+    stepBackEsc: "Esc for å gå tilbake",
     leave: "gå fra datamaskinen",
     close: (title) => `lukk ${title}`,
     hide: "legg vinduet i docken",
@@ -197,7 +207,7 @@ const text: Dict<{
     noSource: "Kildekoden er ikke tilgjengelig.",
     label: "datamaskinen",
     verb: "bruke",
-    detail: "en Mac i homelaben",
+    detail: { wide: "en Mac i homelaben", tall: "den andre skjermen til Macen" },
   },
 };
 
@@ -336,7 +346,7 @@ function WebApp({ page, onPage, steps, data }: { page: Page; onPage: (p: Page) =
     <div className="flex h-full flex-col">
       <Bar className="gap-3 pr-3" style={{ height: 50, background: UI.bar, paddingLeft: LIGHTS_W }}>
         <BackForward {...steps} labels={t.nav} />
-        <span className="mx-auto flex h-[31px] w-[460px] items-center justify-center gap-2 rounded-[10px]" style={{ background: "#1c1c1f", fontSize: 13.5 }}>
+        <span className="mx-auto flex h-[31px] min-w-0 max-w-[460px] flex-1 items-center justify-center gap-2 rounded-[10px]" style={{ background: "#1c1c1f", fontSize: 13.5 }}>
           <Lock size={11} color={UI.dim} />
           {page === "argocd" ? "argocd.genesis.lan" : "grafana.genesis.lan"}
         </span>
@@ -716,27 +726,73 @@ function EditorApp({ source }: { source: SourceExcerpt }) {
 
 /* -------------------------------------------------------------- monitor -- */
 
-export function DesktopScreen({
-  position,
-  rotation,
-  width,
+type Placement = { position: [number, number, number]; rotation: [number, number, number]; width: number };
+type Point = { x: number; y: number };
+const BOTH: ScreenId[] = ["wide", "tall"];
+const other = (s: ScreenId): ScreenId => (s === "wide" ? "tall" : "wide");
+const heightOf = (s: ScreenId, width: number) => width * (SCREENS[s].h / SCREENS[s].w);
+/** The visible window on top, of one screen or of both. */
+const topOf = (wins: Win[], screen: ScreenId) =>
+  wins.filter((w) => w.screen === screen && !w.hidden).reduce<Win | null>((m, w) => (m && m.z > w.z ? m : w), null);
+
+/** Finds the spot on a screen under a point of the browser window. The spot may
+ *  be past the screen's edge: the plane goes on. */
+function useSpot(places: Record<ScreenId, Placement>) {
+  const get = useThree((s) => s.get);
+  return useCallback(
+    (screen: ScreenId, cx: number, cy: number): Point | null => {
+      const { camera, gl } = get();
+      const r = gl.domElement.getBoundingClientRect();
+      const { position, rotation, width } = places[screen];
+      const face = new THREE.Matrix4().compose(
+        new THREE.Vector3(...position),
+        new THREE.Quaternion().setFromEuler(new THREE.Euler(...rotation)),
+        new THREE.Vector3(1, 1, 1),
+      );
+      camera.updateMatrixWorld();
+      const ray = new THREE.Raycaster();
+      ray.setFromCamera(new THREE.Vector2(((cx - r.left) / r.width) * 2 - 1, 1 - ((cy - r.top) / r.height) * 2), camera);
+      const back = face.clone().invert();
+      const from = ray.ray.origin.clone().applyMatrix4(back);
+      const dir = ray.ray.direction.clone().transformDirection(back);
+      const far = -from.z / dir.z;
+      if (!(far > 0)) return null;
+      const { w, h } = SCREENS[screen];
+      return {
+        x: ((from.x + dir.x * far) / width + 0.5) * w,
+        y: (0.5 - (from.y + dir.y * far) / heightOf(screen, width)) * h,
+      };
+    },
+    [get, places],
+  );
+}
+
+/** A window in the hand: where it is on each screen, and the screen it would land on. */
+type Held = { id: AppId; at: Record<ScreenId, Point>; over: ScreenId };
+/** This close to the side of the browser window counts as the other screen, for a view too narrow to show it. */
+const SIDE = 12;
+
+export function DeskComputer({
+  places,
   powered,
   active,
   onActivate,
   onExit,
+  onCrash,
   data,
   source,
   shelf,
   room,
 }: {
-  position: [number, number, number];
-  rotation: [number, number, number];
-  width: number;
+  /** Must be a constant: the drag reads it on every move. */
+  places: Record<ScreenId, Placement>;
   powered: boolean;
-  /** Zoomed in, with the cursor free: the desktop takes clicks. */
-  active: boolean;
-  onActivate: () => void;
+  /** The screen someone is at, with the cursor free. Both take clicks then. */
+  active: ScreenId | null;
+  /** Go to a screen, from the room or from the other screen. */
+  onActivate: (screen: ScreenId) => void;
   onExit: () => void;
+  onCrash: () => void;
   data: PanelProps;
   source: SourceExcerpt;
   shelf: ShelfData;
@@ -744,33 +800,51 @@ export function DesktopScreen({
 }) {
   const lang = useRoomLang();
   const t = text[lang];
-  const h = width * (DESK_PX_H / DESK_PX_W);
+  const spot = useSpot(places);
 
-  // A browser on Grafana, so the screen reads as a desktop from across the room.
-  const [wins, setWins] = useState<Win[]>([{ id: "web", x: 190, y: 64, z: 1 }]);
+  // A browser on Grafana, so the wide screen reads as a desktop from across the room.
+  const [wins, setWins] = useState<Win[]>([
+    { id: "web", screen: "wide", x: 190, y: 64, z: 1 },
+    { id: "terminal", screen: "tall", x: 22, y: 52, z: 2 },
+  ]);
+  const [held, setHeld] = useState<Held | null>(null);
   const web = useTrail<Page>("grafana");
   const files = useTrail<Folder>({ place: "work", cert: null });
   const { place } = files.now;
   const [posts, setPosts] = useState<BlogPost[] | null>(null);
   const [mines, setMines] = useState<MinesState>(NEW_MINES);
   const [snake, setSnake] = useState(false);
+  const shell = useShell(shelf, data, onExit, onCrash);
 
-  const front = wins.filter((w) => !w.hidden).reduce<Win | null>((m, w) => (m && m.z > w.z ? m : w), null);
-  const focus = useCallback((id: AppId) => {
-    setWins((ws) => {
-      const z = ws.reduce((m, w) => Math.max(m, w.z), 0);
-      return ws.map((w) => (w.id === id && w.z !== z ? { ...w, z: z + 1 } : w));
-    });
-  }, []);
-  const launch = useCallback((id: AppId) => {
+  const front = active && topOf(wins, active);
+  const raise = useCallback((id: AppId, change: Partial<Win> = {}) => {
     setWins((ws) => {
       const z = ws.reduce((m, w) => Math.max(m, w.z), 0) + 1;
-      if (ws.some((w) => w.id === id)) return ws.map((w) => (w.id === id ? { ...w, z, hidden: false } : w));
-      const A = APPS[id];
-      const n = ws.length;
-      return [...ws, { id, x: Math.min(DESK_PX_W - A.w - 20, 120 + n * 36), y: Math.min(DESK_PX_H - A.h - 90, MENU + 26 + n * 30), z }];
+      return ws.map((w) => (w.id === id ? { ...w, ...change, z } : w));
     });
   }, []);
+  const launch = (id: AppId) => {
+    const there = wins.find((w) => w.id === id);
+    if (there) {
+      raise(id, { hidden: false });
+      onActivate(there.screen);
+      return;
+    }
+    const screen = id === "terminal" ? "tall" : (active ?? "wide");
+    const { w, h, dock } = SCREENS[screen];
+    const n = wins.filter((o) => o.screen === screen).length;
+    setWins((ws) => [
+      ...ws,
+      {
+        id,
+        screen,
+        x: Math.max(12, Math.min(w - widthOn(id, screen) - 20, (screen === "wide" ? 120 : 22) + n * 36)),
+        y: Math.min(h - APPS[id].h - dock, MENU + 26 + n * 30),
+        z: ws.reduce((m, o) => Math.max(m, o.z), 0) + 1,
+      },
+    ]);
+    onActivate(screen);
+  };
   const close = useCallback((id: AppId) => {
     setWins((ws) => ws.filter((w) => w.id !== id));
     if (id === "snake") setSnake(false);
@@ -781,16 +855,56 @@ export function DesktopScreen({
     if (id === "snake") setSnake(false);
   }, []);
   const large = useCallback((id: AppId) => setWins((ws) => ws.map((w) => (w.id === id ? { ...w, large: !w.large } : w))), []);
-  const move = useCallback((id: AppId, x: number, y: number) => {
-    const A = APPS[id];
-    setWins((ws) =>
-      ws.map((w) =>
-        w.id === id
-          ? { ...w, x: Math.max(-A.w + 80, Math.min(DESK_PX_W - 80, x)), y: Math.max(MENU, Math.min(DESK_PX_H - 50, y)) }
-          : w,
-      ),
-    );
-  }, []);
+
+  /* The bar that was grabbed keeps the pointer until it is let go, so the window
+     stays on its own screen's list for that long, and the other screen draws a
+     second one. The state moves over at the end. */
+  const grab = useRef<{ win: Win; x: number; y: number; over: ScreenId; last: Held | null } | null>(null);
+  const dragOf = (win: Win): Drag => ({
+    start: (cx, cy) => {
+      const p = spot(win.screen, cx, cy);
+      if (p) grab.current = { win, x: p.x - win.x, y: p.y - win.y, over: win.screen, last: null };
+    },
+    move: (cx, cy) => {
+      const g = grab.current;
+      if (!g) return;
+      const from = g.win.screen;
+      const p = { wide: spot("wide", cx, cy), tall: spot("tall", cx, cy) };
+      const on = (s: ScreenId) => {
+        const q = p[s];
+        return !!q && q.x >= 0 && q.x <= SCREENS[s].w && q.y >= 0 && q.y <= SCREENS[s].h;
+      };
+      const atSide = from === "wide" ? cx >= window.innerWidth - SIDE : cx <= SIDE;
+      if (on(from)) g.over = atSide ? other(from) : from;
+      else if (on(other(from)) || atSide) g.over = other(from);
+      const at = (s: ScreenId): Point => ({
+        // Held at the same share of its width, which may differ between the two.
+        x: (p[s]?.x ?? 0) - g.x * (widthOn(win.id, s) / widthOn(win.id, from)),
+        y: (p[s]?.y ?? 0) - g.y,
+      });
+      g.last = { id: win.id, at: { wide: at("wide"), tall: at("tall") }, over: g.over };
+      setHeld(g.last);
+    },
+    end: () => {
+      const last = grab.current?.last;
+      const from = grab.current?.win.screen;
+      grab.current = null;
+      setHeld(null);
+      if (!last) return;
+      const { w, h, dock } = SCREENS[last.over];
+      const wide = widthOn(last.id, last.over);
+      const { x, y } = last.at[last.over];
+      // One that crossed lands whole. One that stayed may hang over the edge.
+      const stayed = last.over === from;
+      const side = stayed ? 80 - wide : 12;
+      raise(last.id, {
+        screen: last.over,
+        x: Math.max(side, Math.min(w - wide - side, x)),
+        y: Math.max(MENU, Math.min(stayed ? h - 50 : h - dock - APPS[last.id].h - 8, y)),
+      });
+      onActivate(last.over);
+    },
+  });
 
   // The blog list is fetched the first time Files shows it, never with the room.
   useEffect(() => {
@@ -805,7 +919,7 @@ export function DesktopScreen({
     };
   }, [place, posts]);
 
-  const body = (id: AppId) => {
+  const body = (id: AppId, second: boolean) => {
     switch (id) {
       case "files":
         return <FilesApp shelf={shelf} at={files.now} onGo={files.go} steps={{ back: files.back, forward: files.forward }} posts={posts} />;
@@ -823,90 +937,109 @@ export function DesktopScreen({
           />
         );
       case "snake":
-        // Only while at the computer: a running game takes every key.
-        return <SnakeApp playing={snake && active} onPlay={() => setSnake(true)} onExit={() => setSnake(false)} />;
+        // Only in front, at the computer and in one place: a running game takes every key.
+        return <SnakeApp playing={snake && front?.id === "snake" && !second} onPlay={() => setSnake(true)} onExit={() => setSnake(false)} />;
       case "editor":
         return <EditorApp source={source} />;
+      case "terminal":
+        return <TerminalApp shell={shell} focused={front?.id === "terminal" && !second} />;
     }
   };
 
-  return (
-    <group position={position} rotation={rotation}>
-      <RoundedBox position={[0, 0, -0.018]} args={[width + 0.022, h + 0.022, 0.03]} radius={0.005} smoothness={4} castShadow>
-        <meshStandardMaterial color="#131614" roughness={0.62} metalness={0.25} />
-      </RoundedBox>
-      <mesh>
-        <planeGeometry args={[width, h]} />
-        <meshBasicMaterial color="#0b0d10" />
-      </mesh>
+  return BOTH.map((screen) => {
+    const { position, rotation, width } = places[screen];
+    const px = SCREENS[screen];
+    const h = heightOf(screen, width);
+    const top = topOf(wins, screen);
+    const shown = wins.flatMap((w) => {
+      const drag = held?.id === w.id ? held : null;
+      if (w.screen !== screen && !drag) return [];
+      // In the hand it is above the rest on both.
+      return [{ win: drag ? { ...w, ...drag.at[screen], screen, z: 999_999 } : w, own: w, second: w.screen !== screen }];
+    });
+    return (
+      <group key={screen} position={position} rotation={rotation}>
+        <RoundedBox position={[0, 0, -0.018]} args={[width + 0.022, h + 0.022, 0.03]} radius={0.005} smoothness={4} castShadow>
+          <meshStandardMaterial color="#131614" roughness={0.62} metalness={0.25} />
+        </RoundedBox>
+        <mesh>
+          <planeGeometry args={[width, h]} />
+          <meshBasicMaterial color="#0b0d10" />
+        </mesh>
 
-      {/* The whole screen is the target while you are not using it. */}
-      {!active && (
-        <Interactive label={t.label} verb={t.verb} detail={t.detail} onActivate={onActivate}>
-          <mesh position={[0, 0, 0.01]} visible={false}>
-            <planeGeometry args={[width, h]} />
-            <meshBasicMaterial />
-          </mesh>
-        </Interactive>
-      )}
+        {/* The whole screen is the target while you are not using it. */}
+        {!active && (
+          <Interactive label={t.label} verb={t.verb} detail={t.detail[screen]} onActivate={() => onActivate(screen)}>
+            <mesh position={[0, 0, 0.01]} visible={false}>
+              <planeGeometry args={[width, h]} />
+              <meshBasicMaterial />
+            </mesh>
+          </Interactive>
+        )}
 
-      <Html
-        transform
-        occlude="blending"
-        geometry={<planeGeometry args={[width, h]} />}
-        distanceFactor={distanceFactor(width, DESK_PX_W)}
-        position={[0, 0, 0.008]}
-        zIndexRange={[10, 0]}
-        style={{
-          width: `${DESK_PX_W}px`,
-          height: `${DESK_PX_H}px`,
-          opacity: powered ? 1 : 0,
-          transition: "opacity 520ms ease-out",
-          pointerEvents: active ? "auto" : "none",
-          userSelect: "none",
-        }}
-      >
-        <RoomLangContext value={lang}>
-          <div
-            data-desk
-            className="relative h-full w-full overflow-hidden"
-            style={{
-              fontFamily: '-apple-system, "SF Pro Text", "Inter", system-ui, "Segoe UI", sans-serif',
-              color: UI.fg,
-            }}
-            onContextMenu={(e) => e.preventDefault()}
-          >
-            <Wallpaper />
-            <MenuBar
-              app={t.apps[front?.id ?? "files"]}
-              locale={t.locale}
-              stepBack={active ? t.stepBack : null}
-              leave={t.leave}
-              controls={t.controls}
-              onExit={onExit}
-              onControls={() => launch("room")}
-            />
-            {wins.map((w) => (
-              <Window
-                key={w.id}
-                win={w}
-                title={t.apps[w.id]}
-                bare={w.id === "web" || w.id === "files"}
-                focused={w === front}
-                labels={{ close: t.close(t.apps[w.id]), hide: t.hide, large: t.large }}
-                onFocus={() => focus(w.id)}
-                onClose={() => close(w.id)}
-                onHide={() => hide(w.id)}
-                onLarge={() => large(w.id)}
-                onMove={(x, y) => move(w.id, x, y)}
-              >
-                {body(w.id)}
-              </Window>
-            ))}
-            <Dock open={wins.map((w) => w.id)} titles={t.apps} onLaunch={launch} />
-          </div>
-        </RoomLangContext>
-      </Html>
-    </group>
-  );
+        <Html
+          transform
+          occlude="blending"
+          geometry={<planeGeometry args={[width, h]} />}
+          distanceFactor={distanceFactor(width, px.w)}
+          position={[0, 0, 0.008]}
+          zIndexRange={[10, 0]}
+          style={{
+            width: `${px.w}px`,
+            height: `${px.h}px`,
+            opacity: powered ? 1 : 0,
+            transition: "opacity 520ms ease-out",
+            pointerEvents: active ? "auto" : "none",
+            userSelect: "none",
+          }}
+        >
+          <RoomLangContext value={lang}>
+            <div
+              data-desk={screen}
+              className="relative h-full w-full overflow-hidden"
+              style={{
+                fontFamily: '-apple-system, "SF Pro Text", "Inter", system-ui, "Segoe UI", sans-serif',
+                color: UI.fg,
+              }}
+              // On the click and not on the press: the view moves, and the button would slide out from under it.
+              onClick={() => active && active !== screen && onActivate(screen)}
+              onContextMenu={(e) => e.preventDefault()}
+            >
+              <Wallpaper />
+              {/* A launch picks the screen itself, which the click above must not undo. */}
+              <div onClick={(e) => e.stopPropagation()}>
+                <MenuBar
+                  app={t.apps[top?.id ?? "files"]}
+                  locale={t.locale}
+                  stepBack={active === screen ? (front?.id === "terminal" ? t.stepBackEsc : t.stepBack) : null}
+                  leave={t.leave}
+                  controls={t.controls}
+                  onExit={onExit}
+                  onControls={() => launch("room")}
+                />
+                {px.dock > 0 && <Dock open={wins.map((w) => w.id)} titles={t.apps} onLaunch={launch} />}
+              </div>
+              {shown.map(({ win, own, second }) => (
+                <Window
+                  key={win.id}
+                  win={win}
+                  title={t.apps[win.id]}
+                  bare={win.id === "web" || win.id === "files"}
+                  focused={active ? own === front : own === top}
+                  labels={{ close: t.close(t.apps[win.id]), hide: t.hide, large: t.large }}
+                  onFocus={() => own !== top && raise(win.id)}
+                  onClose={() => close(win.id)}
+                  onHide={() => hide(win.id)}
+                  onLarge={() => large(win.id)}
+                  drag={dragOf(own)}
+                >
+                  {body(win.id, second)}
+                </Window>
+              ))}
+            </div>
+          </RoomLangContext>
+        </Html>
+      </group>
+    );
+  });
 }
