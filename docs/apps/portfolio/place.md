@@ -94,7 +94,8 @@ All under `portfolio/src/`.
 | `components/place/Sonos.tsx` | The speaker on the sideboard and the Web Audio rickroll it plays. No audio files: melody and drum kit are synthesised. |
 | `components/place/Sleep.tsx`, `components/place/Visitor.tsx` | Lying down on the bed, and who turns up if you stay there after the alarm. |
 | `components/place/Terminal.tsx` | The shell on the portrait desk monitor. |
-| `components/place/Desktop.tsx` | The landscape desk monitor as a GNOME-style desktop: Files, a browser with mock Argo CD and Grafana, Room controls, a text editor with real source from this repo, Mines and Snake. |
+| `components/place/Desktop.tsx` | The landscape desk monitor as a small Mac: Files, a browser with mock Argo CD and Grafana, room controls, a text editor with real source from this repo, Mines and Snake. |
+| `components/place/MacShell.tsx` | The frame around those apps: menu bar, dock, windows, icons and wallpaper. |
 | `components/place/Screen.tsx` | Monitor mesh and DOM panel mount. `Screen` is one panel; `Dashboard` is the television carrying six at once; `PanelCard` is the chrome both share. |
 | `components/place/Panels.tsx` | Content of the live infra panels. Authored at one size (640x376); the television scales them down, so there is no second "small" variant to keep in step. |
 | `components/place/feed.ts` | `/api/v1/infra` polling and staleness rules, `useRepos` and `useProjectRepos`. |
@@ -223,6 +224,11 @@ Files opens case studies, blog posts and repositories in a new tab, and lists ce
 name. Never copy the body of a case study or a post into a window. The browser's Argo CD and
 Grafana are mock interfaces, drawn over the same `PanelProps` that the television reads. The
 status line says so.
+
+The frame looks like a Mac (`MacShell.tsx`), and every part of it is drawn in code. Do not add the
+Apple logo, Apple's icons or its wallpapers: they are not ours to publish. Every control does
+something. Do not add one that is only for show. Do not use `backdrop-filter` there, because the
+browser would redraw the blur on each frame that the camera moves.
 
 Desktop state lives in `DesktopScreen`, above the `Html`, for the same reason as the old monitor
 tab: drei renders `Html` children in their own root. Window dragging divides pointer deltas by
