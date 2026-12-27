@@ -65,10 +65,10 @@ All under `portfolio/src/`.
 | `app/place/page.tsx` | Server component. Reads case studies, certs and career from disk and passes them down. |
 | `app/place/PlaceClient.tsx` | Thin client wrapper: `next/dynamic` with `ssr:false` is illegal in a Server Component. |
 | `components/place/PlaceScene.tsx` | The root: scene composition, lighting, post-processing, HUD, all card state, the loading flow. |
-| `components/place/light/` | The bounced light: `grids.ts` (probe volumes and baked sources), `bake.ts` (development only), `light.bin` (the result) and `BakedLight.tsx` (loads and mixes it). `scenes.ts` holds the ten light scenes and turns the state of the switches into a level per lamp, `Rig.tsx` fades to it. `RoomReflection.tsx` photographs the flat after each lamp change: what metal, glass and glaze mirror. |
+| `components/place/light/` | The bounced light: `grids.ts` (probe volumes and baked sources), `bake.ts` (development only), `light.bin` (the result) and `BakedLight.tsx` (loads and mixes it). `scenes.ts` holds the ten light scenes and turns the state of the switches into a level per lamp, `Rig.tsx` fades to it. `RoomReflection.tsx` photographs the flat after each lamp change: what metal, glass and glaze mirror. `nap.ts` gives cloth its pale edge. |
 | `components/place/Room.tsx` | Room shell and furniture: walls, floor, desk, door, lantern, sideboard placement, object placement. Also owns `DESK_SCREEN` / `DESK_TERMINAL`, because the stands have to agree with them. |
 | `components/place/flat.ts` | The floor plan: zones, wall runs with door openings, the positions of the desk, chair, stove, table and lantern that the collision boxes also read, and the plan-to-world helpers (`at`, `px`, `pz`). Placements are written in plan metres so they can be checked against the drawing. |
-| `components/place/furniture/` | One file per room (`living`, `kitchen`, `bathroom`, `bedroom`), `textiles` for rugs, curtains and the blind, and `shared` for what more than one room uses. Objects with many parts have their own file. `parts.ts` (metal, glass, bevels), `geo.ts` (shapes) and `sanitary.ts` (bathroom finishes) hold what they share. |
+| `components/place/furniture/` | One file per room (`living`, `kitchen`, `bathroom`, `bedroom`), `textiles` for rugs, curtains and the blind, and `shared` for what more than one room uses. Objects with many parts have their own file. `parts.ts` (metal, glass, bevels), `geo.ts` (shapes) and `sanitary.ts` (bathroom finishes) hold what they share. `softgoods.tsx` holds the hanging and folded cloth, the storage bins, the snake plant and the mug, and `desktools.tsx` the keyboard, mouse, tool tote and pleated lamp, `wearables.tsx` the shoes, hats and scarf. |
 | `components/place/Hallway.tsx` | The entré: coat run, shoe rack, and the tall cabinet (`CABINET`) that holds the case studies. |
 | `components/place/Downlights.tsx` | The recessed ceiling spots, placed by `SPOTS` in `flat.ts`. Their light is baked. |
 | `components/place/Contents.tsx` | What stands inside cupboards, drawers and the fridge, as two instanced meshes. |
@@ -465,6 +465,11 @@ bounced light. Each layer is baked with its lamp at full, whatever the panel say
 The living room and the hall share one probe grid, because the opening between them has no wall
 to hide a seam. The bedroom and the bathroom have their own, so light does not pass their walls.
 
+Paper that is drawn as DOM (the fridge note, the contact card, the leaflets, the album) gets no light
+from the scene. `PaperLight` in `Rig.tsx` writes the colour of the lamps to the CSS variable `--lamp`,
+and `litPaper()` in `paper.ts` multiplies the sheet by it. Use `litPaper()` for every new sheet, or it
+glows white in a dim flat.
+
 ### Body, mirrors and household stuff
 
 The visitor has a body (`Body.tsx`), driven only from the camera. It uses no clips. `poses.ts`
@@ -578,7 +583,9 @@ after mount, unless it has a `NO_MERGE` or a `visible` prop. What stands in the 
 (`Items`) is tagged `MERGE_ITEMS` and joins the same batch.
 
 `skipUnlit.ts` changes three.js's light loop so that a pixel does not work out a lamp that is off or
-out of reach. It patches a shader chunk, so check it after each three.js update. The n8ao package
+out of reach. `nap.ts` adds the pale edge of cloth in the same way, for each
+material that takes its maps from `cloth()`. Both patch a shader chunk, so check them after each
+three.js update. The n8ao package
 carries a patch in `portfolio/patches/`: one walk through the scene in place of several, and no
 pass for transparent things when there are none.
 
@@ -595,7 +602,8 @@ behind one interior wall, for the visitor's view and for each mirror's. The wall
 `wallBoxes()`, and a doorway is always a hole, so nothing pops when a door moves. The meshes are
 hidden only while the renderer draws. A frame that also draws the shadow map hides nothing. A wall
 nearer than 0.25m does not count, because the camera's near plane can cut through it. The static
-merge keeps the bedroom and the bathroom in their own meshes, so a wall can hide the whole room.
+merge keeps the bedroom, the bathroom and the entré in their own meshes, so a wall or the edge of the
+view can hide the whole room.
 
 A mirror is a second copy of what it shows, so the floor is a plain standard material. A mirror that
 is not live shows a stand-in. Hide a pane, never unmount it, so its shader is compiled behind the

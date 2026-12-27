@@ -16,19 +16,19 @@ export const eased = (path: V3[], n = 24) =>
 export function Bin({ position, size: [w, h, d], colour }: { position: P; size: P; colour: string }) {
   const lid = 0.045;
   const body = once(`bin${w},${h},${d}`, () => {
-    const rows = 10;
+    const rows = 6;
     const rings: V3[][] = [];
     for (let j = 0; j <= rows; j++) {
       const t = 1 - j / rows;
       const belly = Math.sin(Math.PI * t) * 0.006;
-      rings.push(rrect(w / 2 - 0.004 + belly, d / 2 - 0.004 + belly, 0.02, t * (h - lid), 0, 0, 5, 8)
+      rings.push(rrect(w / 2 - 0.004 + belly, d / 2 - 0.004 + belly, 0.02, t * (h - lid), 0, 0, 3, 5)
         .map(([x, y, z]) => [x + noise(z * 14, y * 11, 3) * 0.003, y, z + noise(x * 13, y * 12, 7) * 0.004] as V3));
     }
     return loft(rings);
   });
   const top = once(`lid${w},${h},${d}`, () => {
-    const r = (i: number, y: number) => rrect(w / 2 + i, d / 2 + i, 0.022, y, 0, 0, 5, 8);
-    const c = rrect(0.001, 0.001, 0.0005, h, 0, 0, 5, 8);
+    const r = (i: number, y: number) => rrect(w / 2 + i, d / 2 + i, 0.022, y, 0, 0, 3, 5);
+    const c = rrect(0.001, 0.001, 0.0005, h, 0, 0, 3, 5);
     return loft([c, r(-0.03, h + 0.001), r(-0.004, h), r(0, h - 0.004), r(0.001, h - lid), r(-0.004, h - lid - 0.001)]);
   });
   const felt = <meshStandardMaterial {...cloth("linen", [w * 2 + d * 2, h])} color={colour} roughness={0.96} metalness={0} />;
@@ -50,8 +50,8 @@ export function Bin({ position, size: [w, h, d], colour }: { position: P; size: 
 /** Hanging cloth: a flattened tube with folds that deepen towards the hem. `bias` above 1 gathers its rows at the top. */
 function hang(key: string, len: number, width: (t: number) => number, deep: (t: number) => number, folds: number, seed: number, bias = 1) {
   return once(key, () => {
-    const N = 56;
-    const R = 26;
+    const N = 36;
+    const R = 14;
     return surface(N, R, (i, j) => {
       const a = ((i % N) / N) * Math.PI * 2;
       const t = (j / R) ** bias;
@@ -124,9 +124,9 @@ export const snakePlant = () =>
         const h = 0.44 - (k / 13) * 0.2 + f(1) * 0.06;
         const lean = 0.05 + (k / 13) * 0.24;
         const wide = 0.017 + f(2) * 0.006;
-        return surface(6, 14, (i, j) => {
-          const t = j / 14;
-          const s = i / 3 - 1;
+        return surface(4, 10, (i, j) => {
+          const t = j / 10;
+          const s = i / 2 - 1;
           const w = wide * (0.55 + 0.75 * Math.sin(Math.PI * Math.min(1, t * 0.62 + 0.18))) * (t > 0.7 ? Math.sqrt(Math.max(0.0004, 1 - ((t - 0.7) / 0.3) ** 1.6)) : 1);
           const yaw = a0 + Math.PI / 2 + (f(3) - 0.5) * 1.4 * t;
           const r = out + Math.sin(lean) * h * t * (0.6 + 0.4 * t);

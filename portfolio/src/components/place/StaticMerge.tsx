@@ -111,8 +111,9 @@ function meshKey(mesh: THREE.Mesh): string | null {
   return `${material}#${attrs.sort().join(",")}#${g.index ? "i" : "n"}#${mesh.castShadow}${mesh.receiveShadow}`;
 }
 
-/* The two rooms with walls all round. */
-const CLOSED = [ZONES.bedroom, ZONES.bath].map(
+/* The two rooms with walls all round, and the entré with the coat alcove in its
+   east wall. The rest of the flat is seen as one. */
+const ROOMS = [ZONES.bedroom, ZONES.bath, { ...ZONES.hall, x1: 7 }].map(
   (r) =>
     new THREE.Box3(
       new THREE.Vector3(px(r.x0) - WALL_T / 2, -Infinity, pz(r.z0) - WALL_T / 2),
@@ -121,12 +122,12 @@ const CLOSED = [ZONES.bedroom, ZONES.bath].map(
 );
 const bounds = new THREE.Box3();
 
-/** Which closed room a mesh is wholly in, or -1. The merge keeps those rooms
- *  apart, so a wall can hide a whole room from the eye (see wallCull.ts). */
-function closedRoom(mesh: THREE.Mesh) {
+/** Which of those a mesh is wholly in, or -1. The merge keeps them apart, so a
+ *  wall or the edge of the view can hide a whole room (see wallCull.ts). */
+function roomOf(mesh: THREE.Mesh) {
   if (!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox();
   bounds.copy(mesh.geometry.boundingBox!).applyMatrix4(mesh.matrixWorld);
-  return CLOSED.findIndex((r) => r.containsBox(bounds));
+  return ROOMS.findIndex((r) => r.containsBox(bounds));
 }
 
 /** One thing in a BatchedMesh, following the leaf it belongs to. */
@@ -207,7 +208,7 @@ export function StaticMerge({ children }: { children: React.ReactNode }) {
         const mover = items ? holder : leaf;
         if (key && mover) leafBuckets.set(key, [...(leafBuckets.get(key) ?? []), ...pieces(mesh, mover)]);
         else if (key) {
-          const bucket = `${closedRoom(mesh)}#${key}`;
+          const bucket = `${roomOf(mesh)}#${key}`;
           buckets.set(bucket, [...(buckets.get(bucket) ?? []), mesh]);
         }
       }

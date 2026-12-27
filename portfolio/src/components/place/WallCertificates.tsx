@@ -122,7 +122,7 @@ function Certificate({
           <RoundedBox
             args={[CERT_W, CERT_H, 0.014]}
             radius={0.003}
-            smoothness={3}
+            smoothness={1}
             receiveShadow
             visible={hovered}
           >
@@ -138,7 +138,7 @@ function Certificate({
           </RoundedBox>
           <group userData={MERGE_STATIC}>
             {/* frame */}
-            <RoundedBox args={[CERT_W, CERT_H, 0.014]} radius={0.003} smoothness={3} receiveShadow>
+            <RoundedBox args={[CERT_W, CERT_H, 0.014]} radius={0.003} smoothness={1} receiveShadow>
               <meshStandardMaterial color="#2e2219" roughness={0.55} />
             </RoundedBox>
             {/* mount */}
