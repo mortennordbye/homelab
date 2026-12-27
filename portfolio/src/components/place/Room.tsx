@@ -1,5 +1,6 @@
 "use client";
 
+import { mug } from "./furniture/softgoods";
 import { memo } from "react";
 import { RoundedBox } from "@/components/scene/RoundedBox";
 import * as THREE from "three";
@@ -1223,8 +1224,8 @@ export const Room = memo(function Room({
         <MyStuff>
           <group userData={MERGE_STATIC}>
         <mesh position={[-0.44, 0.8025, 0.2]}>
-          <cylinderGeometry args={[0.042, 0.038, 0.095, 16]} />
-          <meshStandardMaterial color="#8d8378" roughness={0.85} />
+          <primitive object={mug()} attach="geometry" />
+          <meshStandardMaterial color="#b9ada0" roughness={0.32} side={THREE.DoubleSide} />
         </mesh>
           </group>
         </MyStuff>

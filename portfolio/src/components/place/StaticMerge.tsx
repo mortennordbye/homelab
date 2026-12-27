@@ -78,6 +78,7 @@ function materialKey(m: THREE.Material): string | null {
     s.fog,
     s.toneMapped,
     s.wireframe,
+    "CLOTH" in (s.defines ?? {}),
     ...KEYED_MAPS.map((k) => textureKey(s[k])),
   ].join("|");
 }

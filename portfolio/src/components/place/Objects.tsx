@@ -12,7 +12,7 @@ import type { InfoCard } from "./Hud";
 import { Interactive } from "./interaction";
 import { useRoomLang } from "./lang";
 import { ACCENT } from "./Panels";
-import { PAPER } from "@/components/materials/paper";
+import { PAPER, litPaper } from "@/components/materials/paper";
 import type { CareerData } from "./shelf";
 
 const text: Dict<{
@@ -237,7 +237,7 @@ export function FridgeMagnets({ onOpen }: { onOpen: (card: InfoCard) => void }) 
           className="flex h-full w-full flex-col"
           /* Top padding clears the magnets: the heading sat under both of
              them at the note's own 34px margin. */
-          style={{ background: PAPER.stock, color: PAPER.ink, padding: "92px 34px 40px" }}
+          style={{ ...litPaper(), color: PAPER.ink, padding: "92px 34px 40px" }}
         >
           <div
             className="font-mono"
@@ -412,7 +412,7 @@ export function ContactCard({
                 style={{
                   padding: "0 46px",
                   color: "#1e2732",
-                  background: "linear-gradient(150deg, #fdfbf6 0%, #f2eee5 100%)",
+                  ...litPaper("linear-gradient(150deg, #fdfbf6 0%, #f2eee5 100%)"),
                 }}
               >
                 <div style={{ fontSize: "46px", fontWeight: 600, lineHeight: 1.1 }}>
@@ -584,7 +584,7 @@ export function ServiceLeaflets({
                   /* Paper painted here, not left to the mesh: the entré has one
                      small lamp in it and an unlit plane behind a transparent
                      layer renders near-black. */
-                  background: PAPER.stock,
+                  ...litPaper(),
                   color: PAPER.ink,
                 }}
               >
@@ -809,7 +809,7 @@ export function PhotoAlbum({
           >
             <div
               className="flex h-full w-full flex-col justify-center"
-              style={{ background: PAPER.stock, color: PAPER.ink, padding: "0 26px" }}
+              style={{ ...litPaper(), color: PAPER.ink, padding: "0 26px" }}
             >
               <div
                 className="font-mono"

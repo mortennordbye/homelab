@@ -77,8 +77,9 @@ import { preloadSurfaces, type SurfaceSlug } from "@/components/materials/surfac
 import { RoomReflection } from "./light/RoomReflection";
 import { SHARPNESS, Sharpness } from "./Sharpness";
 import "./light/skipUnlit";
+import "./light/nap";
 import { BakedLight, preloadLight } from "./light/BakedLight";
-import { FillLight, Lamp, LightRig } from "./light/Rig";
+import { FillLight, Lamp, LightRig, PaperLight } from "./light/Rig";
 import { EVENING, type LightKey, type Lights } from "./light/scenes";
 import { LightPanel, LightsButton } from "./LightPanel";
 import { StudyEnvironment } from "@/components/materials/StudyEnvironment";
@@ -885,6 +886,7 @@ function Lighting({
   return (
     <>
       <FillLight />
+      <PaperLight />
       {/* The lantern. Main light and the only shadow caster, sitting inside
           the shade at the height the shade actually is. A point light this low
           throws long shadows across the floor rather than short ones straight

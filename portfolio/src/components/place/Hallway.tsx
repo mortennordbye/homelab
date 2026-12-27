@@ -1,5 +1,7 @@
 "use client";
 
+import { Bag, Bin, Coat, snakeLeaf, snakePlant } from "./furniture/softgoods";
+import { lathe, once } from "./furniture/geo";
 import { RoundedBox } from "@/components/scene/RoundedBox";
 import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
@@ -196,15 +198,7 @@ function EntryCloset({
               <torusGeometry args={[0.035, 0.005, 6, 12, Math.PI]} />
               <meshStandardMaterial color="#9aa0a4" roughness={0.3} metalness={0.85} />
             </mesh>
-            <RoundedBox
-              position={[0, RAIL_Y - 0.06 - len / 2, 0]}
-              args={[0.19, len, 0.13]}
-              radius={0.045}
-              smoothness={3}
-              castShadow
-            >
-              <meshStandardMaterial color={colour} roughness={0.92} metalness={0} />
-            </RoundedBox>
+            <Coat top={RAIL_Y - 0.04} len={len} colour={colour} seed={i} />
           </group>
         ))}
           </group>
@@ -298,19 +292,10 @@ function ShelfCloset({
       <MyStuff>
         <group userData={MERGE_STATIC}>
       {([
-        [-0.09, 0.44, "#1d1c1a"],
-        [0.06, 0.36, "#26241f"],
+        [-0.09, 0.44, "#cbbfa6"],
+        [0.06, 0.36, "#45433e"],
       ] as const).map(([dx, len, colour], i) => (
-        <RoundedBox
-          key={dx}
-          position={[rx + dx, RAIL_Y - 0.05 - len / 2, DEEP / 2 - 0.03 + i * 0.03]}
-          args={[0.17, len, 0.1]}
-          radius={0.04}
-          smoothness={3}
-          castShadow
-        >
-          <meshStandardMaterial color={colour} roughness={0.92} metalness={0} />
-        </RoundedBox>
+        <Bag key={dx} position={[rx + dx, RAIL_Y, DEEP / 2 - 0.03 + i * 0.05]} size={[0.24, len, 0.09]} colour={colour} turn={i ? 0.35 : -0.25} />
       ))}
 
       {/* The hat and the boots on the top board, which is above the rail and so
@@ -329,26 +314,17 @@ function ShelfCloset({
           plant is the one green thing in the flat and it is on the left at eye
           level, which is where it is in the photograph. */}
       {([
-        [lx, 0, 0.22, "#6b5c46"],
-        [lx, 1, 0.2, "#5c5142"],
-        [lx, 2, 0.26, "#3f4a38"],
-        [lx, 4, 0.18, "#6b5c46"],
-        [rx, 0, 0.24, "#5c5142"],
-        [rx, 1, 0.22, "#6b5c46"],
-        [rx, 2, 0.2, "#232120"],
+        [lx, 0, 0.22, "#a08d70"],
+        [lx, 1, 0.2, "#8b7f6c"],
+        [lx, 2, 0.26, "#6d7a62"],
+        [lx, 4, 0.18, "#a08d70"],
+        [rx, 0, 0.24, "#8b7f6c"],
+        [rx, 1, 0.22, "#a08d70"],
+        [rx, 2, 0.2, "#4a4744"],
       ] as const).map(([x, i, h, colour]) => {
         const ys = x === lx ? LEFT : RIGHT;
         return (
-          <RoundedBox
-            key={`${x}${i}`}
-            position={[x, ys[i] + 0.01 + h / 2, z]}
-            args={[bay - 0.07, h, DEEP - 0.12]}
-            radius={0.022}
-            smoothness={3}
-            castShadow
-          >
-            <meshStandardMaterial color={colour} roughness={0.9} metalness={0} />
-          </RoundedBox>
+          <Bin key={`${x}${i}`} position={[x, ys[i] + 0.01, z]} size={[bay - 0.07, h, DEEP - 0.12]} colour={colour} />
         );
       })}
       <Plant position={[lx + 0.02, LEFT[3] + 0.02, z]} />
@@ -363,20 +339,12 @@ function Plant({ position }: { position: [number, number, number] }) {
   return (
     <group position={position}>
       <mesh position={[0, 0.07, 0]} castShadow>
-        <cylinderGeometry args={[0.055, 0.045, 0.14, 14]} />
-        <meshStandardMaterial color="#5a5148" roughness={0.85} metalness={0} />
+        <primitive object={once("snake-pot", () => lathe([[0, 0.052], [0.05, 0.052], [0.053, 0.066], [0.056, 0.07], [0.0595, 0.068], [0.06, 0.05], [0.057, 0.047], [0.05, -0.062], [0.046, -0.07], [0, -0.07]], 32))} attach="geometry" />
+        <meshStandardMaterial color="#8f6a55" roughness={0.85} metalness={0} />
       </mesh>
-      {([-0.03, 0, 0.03, 0.055] as const).map((dx, i) => (
-        <mesh
-          key={dx}
-          position={[dx, 0.26 + i * 0.02, dx * 0.4]}
-          rotation={[dx * 1.6, 0, -dx * 3.2]}
-          castShadow
-        >
-          <boxGeometry args={[0.032, 0.3 + i * 0.03, 0.008]} />
-          <meshStandardMaterial color="#3f4a38" roughness={0.78} metalness={0} />
-        </mesh>
-      ))}
+      <mesh geometry={snakePlant()} position={[0, 0.12, 0]} castShadow>
+        <meshStandardMaterial map={snakeLeaf()} roughness={0.5} metalness={0} side={THREE.DoubleSide} />
+      </mesh>
     </group>
   );
 }

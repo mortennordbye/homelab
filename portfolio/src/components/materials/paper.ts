@@ -4,9 +4,7 @@
  * pinned repositories and the blog cards are all this paper.
  *
  * Value is the brand `paper` token. Anything lighter reads as a hole cut in
- * the wall rather than a lit sheet — these are unlit DOM layers, so whatever
- * is written here is exactly what renders, next to walls no brighter than
- * `#6a5236` under lamplight.
+ * the wall rather than a lit sheet.
  */
 export const PAPER = {
   /** The sheet. Faces away from the lamps, so the fall is painted in. */
@@ -21,3 +19,8 @@ export const PAPER = {
   /** Mono labels, counts, datelines. */
   label: "#8b8271",
 } as const;
+
+/** Paper drawn as DOM gets no light from the scene, so it takes the colour of
+ *  the lamps from `--lamp`, which `PaperLight` keeps. Ink stays as it is. */
+export const litPaper = (stock: string = PAPER.stock) =>
+  ({ backgroundImage: stock, backgroundColor: "var(--lamp, #fff)", backgroundBlendMode: "multiply" }) as const;
