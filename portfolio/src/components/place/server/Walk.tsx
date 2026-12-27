@@ -10,7 +10,7 @@ import { START, canStand, isOut } from "./layout";
 
 const FOV = 72;
 const SENS = 0.0021;
-const [WALK, RUN] = [2, 3.6];
+const [WALK, RUN] = [3.4, 7.5];
 const SECONDS = 3.6;
 /** In through one hole of the grille, over the processor, down the street of memory. */
 const PATH = new THREE.CatmullRomCurve3(
@@ -165,7 +165,7 @@ export function Walk({
         return;
       }
       const pace = Math.hypot(s.x, s.z);
-      s.bob += pace * dt * 4.8;
+      s.bob += Math.min(pace, 4) * dt * 3.4;
       p.y = START[1] + Math.sin(s.bob) * 0.012 * Math.min(1, pace);
     }
     const hit = paused ? null : pick(camera.position, camera.getWorldDirection(ahead));
