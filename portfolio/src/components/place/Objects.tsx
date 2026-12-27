@@ -9,10 +9,14 @@ import { services as enServices } from "@/content/services";
 import { services as noServices } from "@/content/no/services";
 import { localePath, type Dict } from "@/lib/i18n";
 import type { InfoCard } from "./Hud";
+import { CardStand, ToolTote, magnet } from "./furniture/desktools";
 import { Interactive } from "./interaction";
 import { useRoomLang } from "./lang";
 import { ACCENT } from "./Panels";
-import { PAPER } from "@/components/materials/paper";
+import { PAPER, litPaper } from "@/components/materials/paper";
+import { cloth } from "@/components/materials/cloth";
+import { DuffelTrim, duffelBody } from "./furniture/wearables";
+import { MERGE_STATIC } from "./StaticMerge";
 import type { CareerData } from "./shelf";
 
 const text: Dict<{
@@ -211,12 +215,11 @@ export function FridgeMagnets({ onOpen }: { onOpen: (card: InfoCard) => void }) 
       {MAGNET_AT.map(([mx, my]) => (
         <mesh
           key={`${mx}`}
-          position={[mx, my, 0.006]}
-          rotation={[Math.PI / 2, 0, 0]}
+          geometry={magnet(MAGNET_D)}
+          position={[mx, my, 0.0025]}
           castShadow
         >
-          <cylinderGeometry args={[MAGNET_D / 2, MAGNET_D / 2, 0.007, 20]} />
-          <meshStandardMaterial color="#1b2027" roughness={0.5} metalness={0.25} />
+          <meshStandardMaterial color="#34393f" roughness={0.5} metalness={0} />
         </mesh>
       ))}
 
@@ -237,7 +240,7 @@ export function FridgeMagnets({ onOpen }: { onOpen: (card: InfoCard) => void }) 
           className="flex h-full w-full flex-col"
           /* Top padding clears the magnets: the heading sat under both of
              them at the note's own 34px margin. */
-          style={{ background: PAPER.stock, color: PAPER.ink, padding: "92px 34px 40px" }}
+          style={{ ...litPaper(), color: PAPER.ink, padding: "92px 34px 40px" }}
         >
           <div
             className="font-mono"
@@ -367,17 +370,7 @@ export function ContactCard({
     >
       {(hovered) => (
         <group position={position} rotation={rotation}>
-          {/* brushed steel holder */}
-          <RoundedBox
-            position={[0, 0.006, 0.004]}
-            args={[W + 0.03, 0.012, 0.038]}
-            radius={0.003}
-            smoothness={3}
-            castShadow
-            receiveShadow
-          >
-            <meshStandardMaterial color="#9aa0a6" roughness={0.34} metalness={0.85} />
-          </RoundedBox>
+          <CardStand width={W + 0.03} lean={-LEAN} />
 
           <group position={[0, 0.012 + (H / 2) * Math.cos(LEAN), 0]} rotation={[LEAN, 0, 0]}>
             {/* the card itself */}
@@ -412,7 +405,7 @@ export function ContactCard({
                 style={{
                   padding: "0 46px",
                   color: "#1e2732",
-                  background: "linear-gradient(150deg, #fdfbf6 0%, #f2eee5 100%)",
+                  ...litPaper("linear-gradient(150deg, #fdfbf6 0%, #f2eee5 100%)"),
                 }}
               >
                 <div style={{ fontSize: "46px", fontWeight: 600, lineHeight: 1.1 }}>
@@ -584,7 +577,7 @@ export function ServiceLeaflets({
                   /* Paper painted here, not left to the mesh: the entré has one
                      small lamp in it and an unlit plane behind a transparent
                      layer renders near-black. */
-                  background: PAPER.stock,
+                  ...litPaper(),
                   color: PAPER.ink,
                 }}
               >
@@ -663,34 +656,18 @@ export function GymBag({
     >
       {(hovered) => (
         <group position={position} rotation={rotation}>
-          {/* body */}
-          <RoundedBox
-            position={[0, 0.13, 0]}
-            args={[0.44, 0.24, 0.24]}
-            radius={0.09}
-            smoothness={5}
-            castShadow
-            receiveShadow
-          >
+          <mesh geometry={duffelBody()} castShadow receiveShadow>
             <meshStandardMaterial
-              color={hovered ? "#3f4a55" : "#333c46"}
+              {...cloth("linen")}
+              color={hovered ? "#4a5663" : "#3d4854"}
               roughness={0.88}
               emissive={hovered ? "#ffd9a6" : "#000000"}
               emissiveIntensity={hovered ? 0.22 : 0}
             />
-          </RoundedBox>
-          {/* handles */}
-          {[-0.06, 0.06].map((x) => (
-            <mesh key={x} position={[x, 0.27, 0]} rotation={[0, 0, 0]} castShadow>
-              <torusGeometry args={[0.055, 0.008, 8, 20, Math.PI]} />
-              <meshStandardMaterial color="#20262c" roughness={0.7} />
-            </mesh>
-          ))}
-          {/* zip line */}
-          <mesh position={[0, 0.243, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-            <planeGeometry args={[0.36, 0.012]} />
-            <meshStandardMaterial color="#8b949e" roughness={0.5} metalness={0.6} />
           </mesh>
+          <group userData={MERGE_STATIC}>
+            <DuffelTrim />
+          </group>
         </group>
       )}
     </Interactive>
@@ -809,7 +786,7 @@ export function PhotoAlbum({
           >
             <div
               className="flex h-full w-full flex-col justify-center"
-              style={{ background: PAPER.stock, color: PAPER.ink, padding: "0 26px" }}
+              style={{ ...litPaper(), color: PAPER.ink, padding: "0 26px" }}
             >
               <div
                 className="font-mono"
@@ -891,63 +868,13 @@ export function Toolbox({
   rotation?: [number, number, number];
   onOpen: (card: InfoCard) => void;
 }) {
-  const L = 0.34;
-  const W = 0.16;
-  const H = 0.09;
-  const T = 0.012;
-  const wood = <meshStandardMaterial color="#8a6a45" roughness={0.7} metalness={0} />;
-  const steel = <meshStandardMaterial color="#7d8186" roughness={0.35} metalness={0.85} />;
   const lang = useRoomLang();
   const t = text[lang];
 
   return (
     <Interactive label={t.toolboxLabel} verb={t.open} detail={t.toolboxDetail} onActivate={() => onOpen(BUILT_WITH[lang])}>
       <group position={position} rotation={rotation}>
-        {/* the tray: a floor and four sides */}
-        <mesh position={[0, T / 2, 0]} castShadow receiveShadow>
-          <boxGeometry args={[L, T, W]} />
-          {wood}
-        </mesh>
-        {[-1, 1].map((s) => (
-          <mesh key={`l${s}`} position={[0, H / 2, s * (W / 2 - T / 2)]} castShadow>
-            <boxGeometry args={[L, H, T]} />
-            {wood}
-          </mesh>
-        ))}
-        {[-1, 1].map((s) => (
-          <mesh key={`e${s}`} position={[s * (L / 2 - T / 2), H, 0]} castShadow>
-            <boxGeometry args={[T, H * 2, W]} />
-            {wood}
-          </mesh>
-        ))}
-        {/* the handle bar between the tall ends */}
-        <mesh position={[0, H * 1.75, 0]} rotation={[0, 0, Math.PI / 2]} castShadow>
-          <cylinderGeometry args={[0.012, 0.012, L - T, 12]} />
-          <meshStandardMaterial color="#6e5236" roughness={0.6} metalness={0} />
-        </mesh>
-
-        {/* the hammer, laid across the open top: a handle and a head */}
-        <group position={[0.02, H + 0.012, 0.035]} rotation={[0, 0.35, 0]}>
-          <mesh rotation={[0, 0, Math.PI / 2]} castShadow>
-            <cylinderGeometry args={[0.012, 0.014, 0.3, 12]} />
-            <meshStandardMaterial color="#a3794a" roughness={0.55} metalness={0} />
-          </mesh>
-          <mesh position={[0.15, 0, 0]} castShadow>
-            <boxGeometry args={[0.03, 0.03, 0.11]} />
-            {steel}
-          </mesh>
-        </group>
-        {/* a screwdriver beside it, in the tray */}
-        <group position={[-0.03, T + 0.012, -0.04]} rotation={[0, -0.2, 0]}>
-          <mesh rotation={[0, 0, Math.PI / 2]} position={[-0.05, 0, 0]}>
-            <cylinderGeometry args={[0.013, 0.013, 0.09, 10]} />
-            <meshStandardMaterial color="#b4472f" roughness={0.5} metalness={0} />
-          </mesh>
-          <mesh rotation={[0, 0, Math.PI / 2]} position={[0.04, 0, 0]}>
-            <cylinderGeometry args={[0.003, 0.003, 0.1, 8]} />
-            {steel}
-          </mesh>
-        </group>
+        <ToolTote size={[0.34, 0.09, 0.16]} />
       </group>
     </Interactive>
   );

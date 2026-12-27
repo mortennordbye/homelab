@@ -1,5 +1,10 @@
 "use client";
 
+import { Bag, Bin, Coat, snakeLeaf, snakePlant } from "./furniture/softgoods";
+import { PleatedLamp } from "./furniture/desktools";
+import { Extinguisher } from "./furniture/Extinguisher";
+import { Beanie, Cap, Pair, Scarf } from "./furniture/wearables";
+import { lathe, once } from "./furniture/geo";
 import { RoundedBox } from "@/components/scene/RoundedBox";
 import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
@@ -27,7 +32,6 @@ import { MERGE_STATIC } from "./StaticMerge";
  */
 
 const WOOL = "#4a4438";
-const LINEN = "#ded7cb";
 
 /**
  * The one niche both built-ins are cut from.
@@ -104,28 +108,26 @@ export const BENCH_TOP = at(
   SOUTH - BENCH_D / 2,
 );
 
-/** The coats, off the photograph: mostly black, one blue, one camel. Fixed
+/** The coats, off the photograph: mostly near black, one blue, one camel. Fixed
  *  rather than random — a hall that reshuffles its coats on every load stops
  *  being somewhere you have been before. */
 const COATS: [number, number, string][] = [
-  [0.0, 0.72, "#232120"],
-  [0.16, 0.8, "#1e1c1b"],
-  [0.31, 0.68, "#26241f"],
-  [0.46, 0.78, "#2d3a45"],
-  [0.61, 0.7, "#211f1e"],
-  [0.76, 1.04, "#6a5941"],
-  [0.9, 0.75, "#1c1a19"],
+  [0.0, 0.72, "#3a3734"],
+  [0.16, 0.8, "#33312f"],
+  [0.31, 0.68, "#46423a"],
+  [0.46, 0.78, "#3b4c5b"],
+  [0.61, 0.7, "#383532"],
+  [0.76, 1.04, "#7a6649"],
+  [0.9, 0.75, "#34312f"],
 ];
 
-/** Shoes on the rack and under it: pair offset, tier, and colour. */
-const SHOES: [number, number, string][] = [
-  [0.12, 1, "#1a1a1a"],
-  [0.3, 1, "#232323"],
-  [0.62, 1, "#cdc7bb"],
-  [0.8, 1, "#c6c0b4"],
-  [0.18, 0, "#2b2520"],
-  [0.4, 0, "#1d1c1a"],
-  [0.66, 0, "#d2ccc0"],
+/** Pairs on the rack and under it: offset along it, tier, kind and colour.
+ *  The gap under the rack is 0.133, which a boot does not fit. */
+const SHOES: [number, number, "sneaker" | "boot", string][] = [
+  [0.2, 1, "boot", "#46413b"],
+  [0.74, 1, "sneaker", "#c6c0b4"],
+  [0.27, 0, "sneaker", "#4d4a46"],
+  [0.8, 0, "sneaker", "#a89f8f"],
 ];
 
 /**
@@ -166,18 +168,8 @@ function EntryCloset({
         </mesh>
         <MyStuff>
           <group userData={MERGE_STATIC}>
-        {[-0.19, 0.14].map((x, i) => (
-          <RoundedBox
-            key={x}
-            position={[x, SHELF_Y + 0.1, mid]}
-            args={[0.26 + i * 0.05, 0.17, 0.22]}
-            radius={0.055}
-            smoothness={3}
-            castShadow
-          >
-            <meshStandardMaterial color="#1d1d1f" roughness={0.85} metalness={0.04} />
-          </RoundedBox>
-        ))}
+            <Scarf position={[-0.18, SHELF_Y + 0.016, mid + 0.04]} turn={0.08} colour="#8d7d66" />
+            <Beanie position={[0.13, SHELF_Y + 0.016, mid + 0.04]} turn={0.5} colour="#5d5f63" />
           </group>
         </MyStuff>
 
@@ -196,15 +188,7 @@ function EntryCloset({
               <torusGeometry args={[0.035, 0.005, 6, 12, Math.PI]} />
               <meshStandardMaterial color="#9aa0a4" roughness={0.3} metalness={0.85} />
             </mesh>
-            <RoundedBox
-              position={[0, RAIL_Y - 0.06 - len / 2, 0]}
-              args={[0.19, len, 0.13]}
-              radius={0.045}
-              smoothness={3}
-              castShadow
-            >
-              <meshStandardMaterial color={colour} roughness={0.92} metalness={0} />
-            </RoundedBox>
+            <Coat top={RAIL_Y - 0.04} len={len} colour={colour} seed={i} />
           </group>
         ))}
           </group>
@@ -218,18 +202,14 @@ function EntryCloset({
         </mesh>
         <MyStuff>
           <group userData={MERGE_STATIC}>
-        {SHOES.map(([t, tier, colour], i) => (
-          <RoundedBox
+        {SHOES.map(([t, tier, kind, colour], i) => (
+          <Pair
             key={i}
-            position={[-hangW / 2 + 0.1 + t * (hangW - 0.2), tier ? 0.21 : 0.045, mid - 0.03 + (i % 2) * 0.04]}
-            rotation={[0, (i % 3) * 0.14 - 0.14, 0]}
-            args={[0.1, 0.075, 0.27]}
-            radius={0.032}
-            smoothness={3}
-            castShadow
-          >
-            <meshStandardMaterial color={colour} roughness={0.8} metalness={0} />
-          </RoundedBox>
+            position={[-hangW / 2 + 0.1 + t * (hangW - 0.2), tier ? 0.173 : 0, mid - 0.01 + (i % 2) * 0.02]}
+            turn={(i % 3) * 0.05 - 0.05}
+            kind={kind}
+            colour={colour}
+          />
         ))}
           </group>
         </MyStuff>
@@ -298,57 +278,31 @@ function ShelfCloset({
       <MyStuff>
         <group userData={MERGE_STATIC}>
       {([
-        [-0.09, 0.44, "#1d1c1a"],
-        [0.06, 0.36, "#26241f"],
+        [-0.09, 0.44, "#cbbfa6"],
+        [0.06, 0.36, "#45433e"],
       ] as const).map(([dx, len, colour], i) => (
-        <RoundedBox
-          key={dx}
-          position={[rx + dx, RAIL_Y - 0.05 - len / 2, DEEP / 2 - 0.03 + i * 0.03]}
-          args={[0.17, len, 0.1]}
-          radius={0.04}
-          smoothness={3}
-          castShadow
-        >
-          <meshStandardMaterial color={colour} roughness={0.92} metalness={0} />
-        </RoundedBox>
+        <Bag key={dx} position={[rx + dx, RAIL_Y, DEEP / 2 - 0.03 + i * 0.05]} size={[0.24, len, 0.09]} colour={colour} turn={i ? 0.35 : -0.25} />
       ))}
 
-      {/* The hat and the boots on the top board, which is above the rail and so
+      {/* The hat on the top board, which is above the rail and so
           only exists on the left. */}
-      <RoundedBox
-        position={[lx - 0.06, 2.06, z]}
-        args={[0.19, 0.13, 0.19]}
-        radius={0.05}
-        smoothness={3}
-        castShadow
-      >
-        <meshStandardMaterial color="#1d1d1f" roughness={0.88} metalness={0.03} />
-      </RoundedBox>
+      <Cap position={[lx - 0.06, 1.97, z + 0.02]} turn={0.75} colour="#59606a" />
 
       {/* What stands on the boards: column, board index, height, colour. The
           plant is the one green thing in the flat and it is on the left at eye
           level, which is where it is in the photograph. */}
       {([
-        [lx, 0, 0.22, "#6b5c46"],
-        [lx, 1, 0.2, "#5c5142"],
-        [lx, 2, 0.26, "#3f4a38"],
-        [lx, 4, 0.18, "#6b5c46"],
-        [rx, 0, 0.24, "#5c5142"],
-        [rx, 1, 0.22, "#6b5c46"],
-        [rx, 2, 0.2, "#232120"],
+        [lx, 0, 0.22, "#a08d70"],
+        [lx, 1, 0.2, "#8b7f6c"],
+        [lx, 2, 0.26, "#6d7a62"],
+        [lx, 4, 0.18, "#a08d70"],
+        [rx, 0, 0.24, "#8b7f6c"],
+        [rx, 1, 0.22, "#a08d70"],
+        [rx, 2, 0.2, "#4a4744"],
       ] as const).map(([x, i, h, colour]) => {
         const ys = x === lx ? LEFT : RIGHT;
         return (
-          <RoundedBox
-            key={`${x}${i}`}
-            position={[x, ys[i] + 0.01 + h / 2, z]}
-            args={[bay - 0.07, h, DEEP - 0.12]}
-            radius={0.022}
-            smoothness={3}
-            castShadow
-          >
-            <meshStandardMaterial color={colour} roughness={0.9} metalness={0} />
-          </RoundedBox>
+          <Bin key={`${x}${i}`} position={[x, ys[i] + 0.01, z]} size={[bay - 0.07, h, DEEP - 0.12]} colour={colour} />
         );
       })}
       <Plant position={[lx + 0.02, LEFT[3] + 0.02, z]} />
@@ -363,20 +317,12 @@ function Plant({ position }: { position: [number, number, number] }) {
   return (
     <group position={position}>
       <mesh position={[0, 0.07, 0]} castShadow>
-        <cylinderGeometry args={[0.055, 0.045, 0.14, 14]} />
-        <meshStandardMaterial color="#5a5148" roughness={0.85} metalness={0} />
+        <primitive object={once("snake-pot", () => lathe([[0, 0.052], [0.05, 0.052], [0.053, 0.066], [0.056, 0.07], [0.0595, 0.068], [0.06, 0.05], [0.057, 0.047], [0.05, -0.062], [0.046, -0.07], [0, -0.07]], 32))} attach="geometry" />
+        <meshStandardMaterial color="#8f6a55" roughness={0.85} metalness={0} />
       </mesh>
-      {([-0.03, 0, 0.03, 0.055] as const).map((dx, i) => (
-        <mesh
-          key={dx}
-          position={[dx, 0.26 + i * 0.02, dx * 0.4]}
-          rotation={[dx * 1.6, 0, -dx * 3.2]}
-          castShadow
-        >
-          <boxGeometry args={[0.032, 0.3 + i * 0.03, 0.008]} />
-          <meshStandardMaterial color="#3f4a38" roughness={0.78} metalness={0} />
-        </mesh>
-      ))}
+      <mesh geometry={snakePlant()} position={[0, 0.12, 0]} castShadow>
+        <meshStandardMaterial map={snakeLeaf()} roughness={0.5} metalness={0} side={THREE.DoubleSide} />
+      </mesh>
     </group>
   );
 }
@@ -499,14 +445,7 @@ function TallCabinet({
 
       {/* The lamp: fluted ceramic base, pleated shade, and the light in it. */}
       <group position={[-0.19, CABINET.top, D / 2 + 0.02]}>
-        <mesh position={[0, 0.13, 0]} castShadow>
-          <cylinderGeometry args={[0.055, 0.075, 0.26, 16]} />
-          <meshStandardMaterial color={LINEN} roughness={0.5} metalness={0} />
-        </mesh>
-        <mesh position={[0, 0.33, 0]} castShadow>
-          <coneGeometry args={[0.2, 0.17, 22, 1, true]} />
-          <meshStandardMaterial color="#3f1f26" roughness={0.9} side={THREE.DoubleSide} />
-        </mesh>
+        <PleatedLamp />
         <Lamp channel="living" position={[0, 0.3, 0]} intensity={1.6} distance={3.2} decay={1.8} color="#ffdfb8" />
       </group>
     </group>
@@ -594,16 +533,8 @@ function ShoeBench({
       {/* what lives in the cubbies */}
         <MyStuff>
           <group userData={MERGE_STATIC}>
-      {([[-0.3, "#2b2520"], [-0.02, "#1d1c1a"], [0.3, "#cdc7bb"]] as const).map(([x, colour]) => (
-        <RoundedBox
-          key={x}
-          position={[x, 0.07, D / 2]}
-          args={[0.1, 0.08, 0.26]}
-          radius={0.03}
-          smoothness={3}
-        >
-          <meshStandardMaterial color={colour} roughness={0.82} metalness={0} />
-        </RoundedBox>
+      {([[-0.3, "boot", "#64482f"], [0, "sneaker", "#4d4a46"], [0.3, "sneaker", "#cdc7bb"]] as const).map(([x, kind, colour], i) => (
+        <Pair key={x} position={[x, 0.026, D / 2 + 0.01]} turn={0.06 - i * 0.05} kind={kind} colour={colour} />
       ))}
           </group>
         </MyStuff>
@@ -618,35 +549,6 @@ function ShoeBench({
       >
         <meshStandardMaterial color={WOOL} roughness={0.96} metalness={0} />
       </RoundedBox>
-    </group>
-  );
-}
-
-/** The extinguisher by the way out. Required by law, and the one saturated
- *  thing in the flat — kept dark so it reads as enamel rather than as a toy. */
-function Extinguisher({ position }: { position: [number, number, number] }) {
-  return (
-    <group position={position}>
-      <mesh position={[0, 0.26, 0]} castShadow receiveShadow>
-        <cylinderGeometry args={[0.075, 0.075, 0.44, 18]} />
-        <meshStandardMaterial color="#7d201d" roughness={0.42} metalness={0.25} />
-      </mesh>
-      <mesh position={[0, 0.03, 0]}>
-        <cylinderGeometry args={[0.077, 0.077, 0.06, 18]} />
-        <meshStandardMaterial color="#1a1a1c" roughness={0.7} />
-      </mesh>
-      <mesh position={[0, 0.5, 0]}>
-        <cylinderGeometry args={[0.026, 0.03, 0.09, 12]} />
-        <meshStandardMaterial color="#8d9298" roughness={0.35} metalness={0.8} />
-      </mesh>
-      <mesh position={[0.04, 0.55, 0]} rotation={[0, 0, -0.5]}>
-        <cylinderGeometry args={[0.012, 0.012, 0.12, 8]} />
-        <meshStandardMaterial color="#1a1a1c" roughness={0.8} />
-      </mesh>
-      <mesh position={[0, 0.36, 0.077]}>
-        <planeGeometry args={[0.075, 0.1]} />
-        <meshStandardMaterial color="#d9d2c4" roughness={0.85} />
-      </mesh>
     </group>
   );
 }
@@ -826,7 +728,7 @@ export function Hallway() {
           the flat: the watercolour, and the extinguisher at the foot of it. */}
       {/* A little larger than a print usually hangs here, so the elk can be found. */}
       <Painting art={{ kind: "birch" }} position={at(6.28, 1.46, 5.78)} rotation={[0, -Math.PI / 2, 0]} width={0.28} height={0.37} />
-      <Extinguisher position={at(6.18, 0, 5.96)} />
+      <Extinguisher position={at(6.18, 0, 5.96)} rotation={[0, -2.1, 0]} />
 
       {/* The cabinet on the south wall beside the way out, and the mirror and
           bench facing the coats across the hall. */}

@@ -100,6 +100,26 @@ export function GlowMaterial({
   return <meshStandardMaterial ref={ref} emissiveIntensity={0} {...props} />;
 }
 
+/** Tells the paper that is drawn as DOM how the living room is lit. */
+export function PaperLight() {
+  const rig = useRig();
+  const seen = useRef(0);
+  useFrame(({ gl, events }) => {
+    if (seen.current === rig.moved) return;
+    seen.current = rig.moved;
+    const { lantern, living, kitchen, fill } = rig.now;
+    // The room's own shoulder, by eye: as bright as the white fronts beside it.
+    const lit = [0, 1, 2].map((i) => {
+      const e = 0.35 * (lantern[i] + kitchen[i]) + 1.2 * living[i] + 0.25 * fill[i];
+      return Math.round(255 * Math.max(0.22, (1 - Math.exp(-2.2 * e)) ** 1.3));
+    });
+    // Where drei puts the DOM of an `Html`.
+    const layer = (events.connected ?? gl.domElement.parentNode) as HTMLElement;
+    layer.style.setProperty("--lamp", `rgb(${lit})`);
+  });
+  return null;
+}
+
 /** Light from everywhere, kept low: it flattens the shapes that lamps draw. */
 export function FillLight() {
   const ambient = useRef<THREE.AmbientLight>(null);

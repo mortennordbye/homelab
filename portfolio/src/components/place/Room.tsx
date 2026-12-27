@@ -1,5 +1,7 @@
 "use client";
 
+import { KeyboardAndMouse } from "./furniture/desktools";
+import { mug } from "./furniture/softgoods";
 import { memo } from "react";
 import { RoundedBox } from "@/components/scene/RoundedBox";
 import * as THREE from "three";
@@ -1211,20 +1213,15 @@ export const Room = memo(function Room({
       <group position={[DESK_X, 0, DESK_Z]} rotation={[0, Math.PI, 0]}>
         <Desk />
         {/* keyboard, mouse, mug */}
-        <RoundedBox position={[-0.05, 0.765, 0.23]} args={[0.43, 0.018, 0.14]} radius={0.004} smoothness={3} castShadow>
-          <meshStandardMaterial color="#1c1f22" roughness={0.8} />
-        </RoundedBox>
-        <RoundedBox position={[0.33, 0.768, 0.23]} args={[0.06, 0.025, 0.1]} radius={0.011} smoothness={4} castShadow>
-          <meshStandardMaterial color="#1c1f22" roughness={0.8} />
-        </RoundedBox>
+        <KeyboardAndMouse position={[-0.05, 0.755, 0.23]} mouseAt={[0.38, 0, 0]} />
         {/* 0.8025, not 0.795: the mug is 0.095 tall and the top is at 0.755, so
             the old height buried its base in the desk. Moved clear of the
             contact card's stand as well, which it was standing through. */}
         <MyStuff>
           <group userData={MERGE_STATIC}>
         <mesh position={[-0.44, 0.8025, 0.2]}>
-          <cylinderGeometry args={[0.042, 0.038, 0.095, 16]} />
-          <meshStandardMaterial color="#8d8378" roughness={0.85} />
+          <primitive object={mug()} attach="geometry" />
+          <meshStandardMaterial color="#b9ada0" roughness={0.32} side={THREE.DoubleSide} />
         </mesh>
           </group>
         </MyStuff>

@@ -179,6 +179,7 @@ export function cloth(kind: ClothKind, size: [number, number] = [1, 1]) {
   const wide = kind === "cord" ? span : span * 1.7;
   return {
     normalMap: clothNormal(kind, size),
+    defines: { STANDARD: "", CLOTH: "" },
     map: tiled(`${kind}:c`, [size[0] / wide, size[1] / wide], () => drawColour(kind)),
   };
 }
