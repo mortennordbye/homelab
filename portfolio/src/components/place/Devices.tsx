@@ -648,7 +648,7 @@ export function Sideboard({
   const [ajar, setAjar] = useState(false);
   const comeNear = useCallback(() => {
     setNear(true);
-    way.near();
+    way.near("server");
   }, [way]);
   const server = located(device("hyper3"), "left", lang);
 
@@ -727,7 +727,7 @@ export function Sideboard({
         label={server.model}
         detail={way.touch ? server.tag : `${server.tag} · ${serverText[lang].forHardware}`}
         verb={serverText[lang].goIn}
-        onActivate={way.enter}
+        onActivate={() => way.enter("server")}
       >
         {(hovered) => (
           <>

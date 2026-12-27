@@ -23,7 +23,7 @@ const FADE = 420;
 /** The way between the flat and the server. CSS transforms only: it must keep
  *  moving while the other scene is built on the main thread. With reduced motion
  *  the rays are hidden in globals.css and this is a plain fade. */
-export function Tunnel({ on, back }: { on: boolean; back: boolean }) {
+export function Tunnel({ on, back, dark }: { on: boolean; back: boolean; /** No light in it. */ dark: boolean }) {
   // The layers cost the compositor time for as long as they exist, seen or not.
   const [there, setThere] = useState(on);
   if (on && !there) setThere(true);
@@ -38,7 +38,7 @@ export function Tunnel({ on, back }: { on: boolean; back: boolean }) {
       className="pointer-events-none fixed inset-0 z-[300] overflow-hidden bg-[#050302] transition-opacity"
       style={{ opacity: on ? 1 : 0, transitionDuration: on ? "120ms" : `${FADE}ms` }}
     >
-      {there && (
+      {there && !dark && (
         <>
           {LAYERS.map((l, i) => (
             <div

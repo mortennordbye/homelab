@@ -1,15 +1,21 @@
 "use client";
 
 import { RoundedBox } from "@/components/scene/RoundedBox";
-import { useEffect, useMemo } from "react";
+import { useFrame } from "@react-three/fiber";
+import { useContext, useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { OAK } from "@/components/materials/oak";
 import { cloth } from "@/components/materials/cloth";
 import { PAINT } from "@/components/materials/paint";
 import { ZONES, at } from "../flat";
 import type { Surface } from "@/components/materials/surface";
-import { Door, Drawer, OpenBox } from "../openable";
-import { Occluder } from "../interaction";
+import { Door, OpenBox, leafText, useEase } from "../openable";
+import { Interactive } from "../interaction";
+import { Coats } from "../forest/coats";
+import { COATS } from "../forest/StepIn";
+import { text as forestText } from "../forest/text";
+import { MERGE_LEAF, NO_MERGE } from "../StaticMerge";
+import { WayInContext } from "../WayIn";
 import { LiveMirror } from "../Mirror";
 import type { Dict } from "@/lib/i18n";
 import { useRoomLang } from "../lang";
@@ -68,7 +74,7 @@ export function Bed({
 
 /**
  * The bedroom storage, which in the real room is one continuous run down the
- * long wall: floor-to-ceiling sliding doors at the door end, then wall-hung
+ * long wall: floor-to-ceiling double doors at the door end, then wall-hung
  * units bridging over the head of the bed with a ledge under them.
  *
  * Split into two components rather than one, because the two halves stand at
@@ -76,16 +82,28 @@ export function Bed({
  * against.
  */
 
-/** Anodised aluminium: the sliding-door frames and nothing else in the flat. */
+/** Anodised aluminium: the wardrobe door frames and nothing else in the flat. */
 const ANODISED = { color: "#8d9095", roughness: 0.32, metalness: 0.85 };
 
-/** Where the wardrobe mirrors reflect for real: the bedroom and the half metre
- *  in front of its door. */
+/** Where the coats hang while the doors are shut, from the hinge side to the middle. */
+const COATS_AT = {
+  left: [0.04, 0.11, 0.18, 0.26, 0.41],
+  right: [-0.04, -0.12, -0.19, -0.26, -0.48],
+} as const;
+/** Snow that came in under the coats. Place, half width and height. */
+const DRIFT = [
+  [-0.42, 0.24, 0.05],
+  [-0.22, 0.34, 0.075],
+  [0.08, 0.42, 0.06],
+  [0.33, 0.3, 0.085],
+  [0.47, 0.2, 0.05],
+];
+const wool = new THREE.Vector3();
+
 /**
- * The tall half: two mirrored sliding doors in an aluminium frame, facing the
- * bedroom door. One reflector plane spans both leaves and the centre stile is
- * drawn over it — two reflector meshes would cost two render targets for a
- * seam nobody can see.
+ * The tall half: two mirrored doors that open from the middle, facing the
+ * bedroom door. Behind the coats is the way into the forest. Nothing says so
+ * until the doors are open.
  */
 export function MirrorWardrobe({
   position,
@@ -99,11 +117,52 @@ export function MirrorWardrobe({
   oak: Surface;
 }) {
   const txt = text[useRoomLang()];
+  const forest = forestText[useRoomLang()];
   const H = 2.36;
   const D = 0.58;
   const F = 0.035;
   const lw = width / 2;
-  const stock = useMemo(() => wardrobeStock(width, H - 0.36, H - 0.22 + 0.009), [width, H]);
+  const stock = useMemo(() => wardrobeStock(H - 0.22 + 0.009), [H]);
+  const verbs = leafText[useRoomLang()];
+  const way = useContext(WayInContext);
+  const [open, setOpen] = useState(false);
+  const leaves = useRef<(THREE.Group | null)[]>([]),
+    coats = useRef<(THREE.Group | null)[]>([]);
+  useEase(open, (e) => {
+    [-1, 1].forEach((s, i) => {
+      leaves.current[i]?.rotation.set(0, s * 1.6 * e, 0);
+      coats.current[i]?.scale.setX(1 - 0.5 * e);
+    });
+  });
+  const toggle = () => {
+    if (!open) way.near("forest");
+    setOpen(!open);
+  };
+
+  // Filled in when somebody comes near, so the flat does not pay for it at the start.
+  const wood = useMemo(() => {
+    const t = new THREE.Texture();
+    t.colorSpace = THREE.SRGBColorSpace;
+    return t;
+  }, []);
+  useEffect(() => () => wood.dispose(), [wood]);
+  const asked = useRef(false);
+  /** The furthest from the coats since the last time through. Only a step towards them goes in. */
+  const furthest = useRef(0);
+  useFrame(({ camera }) => {
+    const at = COATS.worldToLocal(wool.copy(camera.position));
+    if (!asked.current && at.length() < 3.4) {
+      asked.current = true;
+      new THREE.ImageLoader().load("/place/forest-view.webp", (img) => {
+        wood.image = img;
+        wood.needsUpdate = true;
+      });
+    }
+    furthest.current = Math.max(furthest.current, at.z);
+    if (!open || Math.abs(at.x) > 0.35 || at.z > 1 || furthest.current - at.z < 0.15) return;
+    furthest.current = at.z;
+    way.enter("forest");
+  });
 
   const pane = useMemo(() => new THREE.PlaneGeometry(lw - F * 2, H - F * 2), [lw]);
   useEffect(() => () => pane.dispose(), [pane]);
@@ -146,43 +205,55 @@ export function MirrorWardrobe({
         <meshStandardMaterial color={OAK.back} roughness={0.8} metalness={0} />
       </mesh>
       <Items items={stock} />
-
-      {/* Two leaves in two tracks, the front one the only one that moves — that
-          is what a slider is, and it is why the carcass behind is only ever
-          half open. The pair used to be one reflector plane with the meeting
-          stile drawn over it, which cost one render target instead of two; a
-          leaf that slides cannot share a plane with the one it slides over. */}
-      {/* The fixed leaf is not a target, but the crosshair must not see the
-          wardrobe's contents through it. */}
-      <Occluder>
-        <group position={[lw / 2, 0, 0]}>{leaf(D / 2 + 0.01)}</group>
-      </Occluder>
-      <Drawer label={txt.wardrobe} to={[lw, 0, 0]}>
-        <group position={[-lw / 2, 0, 0]}>
-          {leaf(D / 2 + 0.032)}
-          {/* the grip profiles down both stiles. Only this leaf has room for
-              them: the fixed one passes 4mm behind. */}
-          {[-1, 1].map((s) => (
-            <RoundedBox
-              key={s}
-              position={[s * (lw / 2 - 0.007), H / 2, D / 2 + 0.043]}
-              args={[0.012, H - F * 2 - 0.004, 0.012]}
-              radius={0.004}
-              smoothness={2}
-              castShadow={false}
+      <primitive object={COATS} position={[0, 1.5, -D / 2 + 0.12]} />
+      <Interactive
+        label={forest.behind}
+        verb={forest.stepIn}
+        disabled={!open}
+        onActivate={() => way.enter("forest")}
+      >
+        <group userData={NO_MERGE}>
+          {(["left", "right"] as const).map((side, i) => (
+            <group
+              key={side}
+              ref={(g) => void (coats.current[i] = g)}
+              position={[(i ? 1 : -1) * (width / 2 - 0.055), H - 0.36, 0]}
             >
-              <meshStandardMaterial {...ANODISED} />
-            </RoundedBox>
+              <Coats x={COATS_AT[side]} y={0} seed={i ? 5 : 2} />
+            </group>
           ))}
+          <mesh position={[0, H / 2, -D / 2 + 0.03]}>
+            <planeGeometry args={[width - 0.002, H - 0.004]} />
+            <meshBasicMaterial map={wood} toneMapped={false} />
+          </mesh>
         </group>
-      </Drawer>
+        {DRIFT.map(([x, r, h]) => (
+          <mesh key={x} position={[x, 0.012, -D / 2 + 0.06]} scale={[r, h, 0.16 + r * 0.3]}>
+            <sphereGeometry args={[1, 28, 10, 0, Math.PI * 2, 0, Math.PI / 2]} />
+            <meshStandardMaterial color="#b9c4de" roughness={0.95} emissive="#7f90b8" emissiveIntensity={0.42} />
+          </mesh>
+        ))}
+      </Interactive>
 
-      {/* head and foot track */}
-      {[H - F / 2, F / 2].map((y) => (
-        <RoundedBox key={y} position={[0, y, D / 2 + 0.026]} args={[width, F - 0.002, 0.056]} radius={0.003} smoothness={1}>
-          <meshStandardMaterial {...ANODISED} />
-        </RoundedBox>
-      ))}
+      <Interactive label={txt.wardrobe} verb={open ? verbs.close : verbs.open} onActivate={toggle}>
+        {[-1, 1].map((s, i) => (
+          <group key={s} position={[(s * width) / 2, 0, D / 2 + 0.01]}>
+            <group ref={(g) => void (leaves.current[i] = g)} userData={MERGE_LEAF}>
+              <group position={[(-s * lw) / 2, 0, 0]}>
+                {leaf(0)}
+                <RoundedBox
+                  position={[-s * (lw / 2 - 0.05), H / 2, 0.026]}
+                  args={[0.014, 0.34, 0.03]}
+                  radius={0.006}
+                  smoothness={2}
+                >
+                  <meshStandardMaterial {...ANODISED} />
+                </RoundedBox>
+              </group>
+            </group>
+          </group>
+        ))}
+      </Interactive>
     </group>
   );
 }

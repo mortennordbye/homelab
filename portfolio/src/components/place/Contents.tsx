@@ -302,27 +302,12 @@ export const VANITY_LOW: Item[] = [
 
 const CLOTH = ["#2b2d30", "#4a5561", "#7b6a55", "#1f2022", "#6b3f3a", "#3e4b3f", "#9a9285", "#2f3a4a"];
 
-/** The wardrobe: a rail of clothes, folded stacks on the shelf, shoe boxes on
- *  the floor. `rail` and `shelf` are the rail's height and the shelf's top. */
-export function wardrobeStock(width: number, rail: number, shelf: number): Item[] {
-  const n = Math.floor((width - 0.1) / 0.1);
-  const garments = Array.from({ length: n }, (_, i): Item => {
-    const len = 0.8 + ((i * 37) % 5) * 0.08;
-    return {
-      shape: "box",
-      at: [-width / 2 + 0.1 + i * 0.1, rail - 0.04 - len, (i % 2) * 0.02],
-      size: [0.045, len, 0.4],
-      colour: CLOTH[i % CLOTH.length],
-    };
-  });
-  const folded = [-0.4, 0, 0.4].flatMap((x, i): Item[] => [
+/** Folded clothes on the wardrobe shelf, whose top is at `shelf`. */
+export function wardrobeStock(shelf: number): Item[] {
+  return [-0.4, 0, 0.4].flatMap((x, i): Item[] => [
     { shape: "box", at: [x, shelf, -0.02], size: [0.3, 0.08, 0.32], colour: CLOTH[(i + 2) % CLOTH.length] },
     { shape: "box", at: [x, shelf + 0.08, -0.02], size: [0.28, 0.07, 0.3], colour: CLOTH[(i + 5) % CLOTH.length] },
   ]);
-  const shoes = [-0.35, 0.05].map(
-    (x): Item => ({ shape: "box", at: [x, 0.004, 0.02], size: [0.32, 0.12, 0.2], colour: "#8a7a62" }),
-  );
-  return [...garments, ...folded, ...shoes];
 }
 
 /** The units over the bed, two rows of three. */
