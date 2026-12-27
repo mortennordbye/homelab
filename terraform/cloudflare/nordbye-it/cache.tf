@@ -1,8 +1,9 @@
 # Without a rule, Cloudflare caches by file extension only. HTML is the slow
 # request from the residential origin, so it needs this rule to be cached.
 #
-# browser_ttl is absent on purpose. The zone default applies only where the
-# origin sets no max-age (HTML alone), so assets keep the value the origin sent.
+# browser_ttl respects the origin. The origin sets no max-age on HTML, so a
+# browser asks for it on each visit. The zone default would keep a page for
+# hours in the browser, where the purge after a deploy cannot reach it.
 #
 # /api/ is excluded so nordbye.it/api/v1/infra (README status card) stays fresh.
 #
@@ -42,6 +43,9 @@ resource "cloudflare_ruleset" "cache" {
               value = -1
             }
           ]
+        }
+        browser_ttl = {
+          mode = "respect_origin"
         }
       }
     }

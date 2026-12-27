@@ -25,9 +25,7 @@ resource "cloudflare_zone_setting" "always_use_https" {
   value      = "on"
 }
 
-# Must stay equal to var.edge_cache_ttl_seconds. The zone default applies only
-# where the origin sets no max-age, which here is HTML. The cache rule pins the
-# same responses at the edge, so two different values give two lifetimes.
+# Does not apply to the hosts of the cache rule, which respects the origin.
 resource "cloudflare_zone_setting" "browser_cache_ttl" {
   zone_id    = data.cloudflare_zone.this.zone_id
   setting_id = "browser_cache_ttl"
