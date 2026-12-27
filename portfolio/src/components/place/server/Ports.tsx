@@ -9,10 +9,10 @@ import { NO_MERGE } from "../StaticMerge";
 import { lathe, sweep } from "../furniture/geo";
 import { useItem } from "./aim";
 import { live, partCard, useServer } from "./facts";
-import { AMBER, CHIP, D, GOLD, MONO, TIN, engraved } from "./layout";
+import { AMBER, CHIP, GOLD, MONO, TIN, engraved } from "./layout";
 
 /** The network port and the disk. */
-export function Ports({ home }: { home: () => void }) {
+export function Ports() {
   const d = useServer(),
     { t, spec } = d;
   const shell = useMemo(() => {
@@ -83,7 +83,6 @@ export function Ports({ home }: { home: () => void }) {
     verb: t.read,
     use: () => partCard(d, { title: t.diskTitle(spec.disk), body: t.diskBody, rows: live.disk(d) }),
   });
-  useItem({ at: [2, 3.2, -D], reach: 11, label: t.grille, verb: t.goOut, use: home });
   return (
     <>
       <group position={[-23.6, 0, -30]} rotation-y={Math.PI / 2}>

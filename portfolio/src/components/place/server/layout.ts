@@ -118,5 +118,10 @@ SOLIDS.push(
 );
 
 export const START: V3 = [0, 1.66, -1.6];
+/** The doorway in the grille: its middle, half its width, and the height of its sides and its point. */
+export const EXIT = { x: 2.5, half: 1.5, side: 2.5, top: 3.4 };
 export const canStand = (x: number, z: number) =>
-  Math.abs(x) < W - 0.6 && z < -0.6 && z > -D + 0.7 && free(x, z, 0.32, SOLIDS);
+  (Math.abs(x) < W - 0.6 && z < -0.6 && z > -D + 0.7 && free(x, z, 0.32, SOLIDS)) ||
+  (Math.abs(x - EXIT.x) < EXIT.half - 0.35 && z <= -D + 0.75 && z > -D - 2);
+/** Through the doorway and out of the machine. */
+export const isOut = (z: number) => z < -D - 0.25;

@@ -19,6 +19,7 @@ import { TouchLook, TouchStick } from "../Touch";
 import { pick, type Item } from "./aim";
 import { Callouts } from "./Callout";
 import { Chassis, View } from "./Chassis";
+import { Exit } from "./Exit";
 import { ServerContext, specOf, type ServerData } from "./facts";
 import { START } from "./layout";
 import { Memory } from "./Memory";
@@ -32,6 +33,15 @@ import { Walk, lock } from "./Walk";
 
 /** Copper under the mask, with the traffic running in it. */
 const ROUTES: [number, number][][] = [
+  // From the landing, round the processor and out.
+  [
+    [1.95, -2.4],
+    [1.95, -24.6],
+    [6.3, -28.95],
+    [6.3, -43.2],
+    [2.5, -47],
+    [2.5, -49.9],
+  ],
   [
     [-19, -30],
     [-9, -30],
@@ -250,7 +260,8 @@ export default function Inside({
                 <Chassis />
                 <Memory />
                 <Processor />
-                <Ports home={home} />
+                <Ports />
+                <Exit home={home} />
               </StaticMerge>
               <View />
               <Traces routes={ROUTES} />
@@ -298,6 +309,7 @@ export default function Inside({
               paused={card !== null}
               move={move}
               onLand={onLand}
+              onOut={home}
               onAim={setAim}
               onUse={use}
             />

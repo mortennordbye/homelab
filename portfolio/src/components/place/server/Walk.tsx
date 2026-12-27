@@ -6,7 +6,7 @@ import * as THREE from "three";
 import type { MoveInput } from "../FirstPerson";
 import type { V3 } from "../furniture/geo";
 import { pick, type Item } from "./aim";
-import { START, canStand } from "./layout";
+import { START, canStand, isOut } from "./layout";
 
 const FOV = 72;
 const SENS = 0.0021;
@@ -36,6 +36,7 @@ export function Walk({
   paused,
   move,
   onLand,
+  onOut,
   onAim,
   onUse,
 }: {
@@ -45,12 +46,15 @@ export function Walk({
   paused: boolean;
   move: React.RefObject<MoveInput>;
   onLand: () => void;
+  /** Walked out through the grille. */
+  onOut: () => void;
   onAim: (item: Item | null) => void;
   onUse: (item: Item | null) => void;
 }) {
   const get = useThree((s) => s.get);
   const air = useRef(fly ? 0 : 1);
   const landed = useRef(false);
+  const out = useRef(false);
   const hurry = useRef(false);
   const keys = useRef<Record<string, boolean>>({});
   const speed = useRef({ x: 0, z: 0, bob: 0 });
@@ -121,6 +125,7 @@ export function Walk({
   }, [get, paused, onUse]);
 
   useFrame(({ camera }, raw) => {
+    if (out.current) return;
     const dt = Math.min(raw, 0.05);
     if (air.current < 1) {
       if (go) air.current = Math.min(1, air.current + (dt / SECONDS) * (hurry.current ? 14 : 1));
@@ -154,6 +159,11 @@ export function Walk({
       else s.x = 0;
       if (canStand(p.x, p.z + s.z * dt)) p.z += s.z * dt;
       else s.z = 0;
+      if (isOut(p.z)) {
+        out.current = true;
+        onOut();
+        return;
+      }
       const pace = Math.hypot(s.x, s.z);
       s.bob += pace * dt * 4.8;
       p.y = START[1] + Math.sin(s.bob) * 0.012 * Math.min(1, pace);

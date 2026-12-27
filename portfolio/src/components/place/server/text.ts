@@ -54,7 +54,7 @@ export type ServerText = {
   appState: string;
   states: Record<string, string>;
   unknown: string;
-  grille: string;
+  wayOut: string;
 };
 
 export const text: Dict<ServerText> = {
@@ -115,7 +115,7 @@ export const text: Dict<ServerText> = {
     appState: "Right now",
     states: { awake: "awake", asleep: "asleep" },
     unknown: "unknown",
-    grille: "The air grille",
+    wayOut: "The way out",
   },
   no: {
     locale: "nb",
@@ -174,6 +174,6 @@ export const text: Dict<ServerText> = {
     appState: "Akkurat nå",
     states: { awake: "våken", asleep: "sover" },
     unknown: "ukjent",
-    grille: "Luftristen",
+    wayOut: "Veien ut",
   },
 };

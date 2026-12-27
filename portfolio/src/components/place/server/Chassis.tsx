@@ -5,7 +5,7 @@ import { useMemo } from "react";
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { relief, sheet, texture } from "@/components/materials/paint";
-import { D, H, W, hexes } from "./layout";
+import { D, EXIT, H, W, hexes } from "./layout";
 
 /** Solder mask over traces and vias, 8 m a repeat. */
 function board() {
@@ -95,6 +95,18 @@ function board() {
   };
 }
 
+/** Outline of the way out, `grow` metres wider than the opening. */
+export const doorway = (grow: number) => {
+  const { x, half, side, top } = EXIT;
+  return [
+    [x - half - grow, 0.03],
+    [x + half + grow, 0.03],
+    [x + half + grow, side + grow * 0.6],
+    [x, top + grow * 1.2],
+    [x - half - grow, side + grow * 0.6],
+  ].map(([a, b]) => new THREE.Vector2(a, b));
+};
+
 export function Chassis() {
   const pcb = useMemo(() => board(), []);
   const g = useMemo(() => {
@@ -112,8 +124,11 @@ export function Chassis() {
     for (let j = 0; j < 6; j++)
       for (let i = -9; i <= 9; i++) {
         const x = i * dx + (j % 2 ? dx / 2 : 0);
-        if (Math.abs(x) < W - 3) s.holes.push(new THREE.Path(hexes(x, 1.6 + j * dy, R).reverse()));
+        const y = 1.6 + j * dy;
+        const atExit = Math.abs(x - EXIT.x) < 2.3 && y < EXIT.top + 1.6;
+        if (Math.abs(x) < W - 3 && !atExit) s.holes.push(new THREE.Path(hexes(x, 1.6 + j * dy, R).reverse()));
       }
+    s.holes.push(new THREE.Path(doorway(0).reverse()));
     const grille = new THREE.ExtrudeGeometry(s, {
       depth: 0.35,
       bevelSize: 0.05,
