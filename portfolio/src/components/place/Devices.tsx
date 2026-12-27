@@ -870,7 +870,7 @@ export function HouseDevices({ onInspect }: { onInspect: (hw: Inspected) => void
         </Spot>
       </Inspectable>
       <Inspectable hw={located(house.vibration, "glazingBar", lang)} onInspect={onInspect}>
-        <Spot position={at(2.45, 1.2, 0.036)} hit={[0.05, 0.07, 0.03]}>
+        <Spot position={at(2.562, 1.2, 0.0375)} hit={[0.05, 0.07, 0.03]}>
           <AqaraVibration position={ORIGIN} />
         </Spot>
       </Inspectable>

@@ -112,10 +112,27 @@ export const ROOM = FLAT;
  *  1.42 or above, so the panelling clears all of them. */
 const DADO = 1.05;
 
-/** Window sill and head. The sill sits on the dado so the panelling runs up to
- *  it, which is how a panelled room and its glazing actually meet. */
-const SILL = DADO;
+/** The top of every window. */
 const HEAD = 2.15;
+
+/** A window in plan metres. `parts` are its panes from left to right, as shares
+ *  of the width; one with a `handle` opens, and the handle is on that side. */
+type Glazing = { x0: number; x1: number; sill: number; parts: { share: number; handle?: "left" | "right" }[] };
+
+/** The living room's: a wide fixed pane between two narrow ones that open. */
+const LIVING_WINDOW: Glazing = {
+  x0: 0.6,
+  x1: 3.05,
+  sill: 0.72,
+  parts: [{ share: 0.18, handle: "right" }, { share: 0.64 }, { share: 0.18, handle: "left" }],
+};
+/** No handles: the blind hangs close to the glass. */
+const BEDROOM_WINDOW: Glazing = {
+  x0: 4.35,
+  x1: 5.85,
+  sill: DADO,
+  parts: [{ share: 0.5 }, { share: 0.5 }],
+};
 
 /**
  * A wall as joinery rather than paint: panelling below the rail, plaster
@@ -123,10 +140,9 @@ const HEAD = 2.15;
  * tinted plane takes light identically at every point and stops reading as a
  * material.
  *
- * `windows` and `alcoves` are spans in the wall's own width, centred like the
- * geometry. A window is a hole in the plaster above the rail, so the panelling
- * and the rail run past it; an alcove is a hole all the way to the floor, so it
- * cuts those too and the joinery meets its reveals instead of dying into them.
+ * `alcoves` are spans in the wall's own width, centred like the geometry. A
+ * window is a hole from its sill to HEAD; an alcove is a hole all the way to the
+ * floor, so the joinery meets its reveals instead of dying into them.
  *
  * Offsets are written as "into the room" (local +z), never as a raw axis: each
  * wall is rotated to face inward, so a signed world offset flips on two of them.
@@ -145,7 +161,7 @@ function Wall({
   rotation: [number, number, number];
   paint?: string;
   plaster: Surface;
-  windows?: [number, number][];
+  windows?: Glazing[];
   alcoves?: [number, number][];
 }) {
   const half = width / 2;
@@ -162,8 +178,9 @@ function Wall({
     if (cursor < half) out.push([cursor, half]);
     return out;
   };
-  const lower = spans(alcoves);
-  const piers = spans([...windows, ...alcoves]);
+  const holes = windows.map((g): [number, number] => [px(g.x0), px(g.x1)]);
+  const lower = spans([...holes, ...alcoves]);
+  const piers = spans([...holes, ...alcoves]);
 
   return (
     <group position={position} rotation={rotation}>
@@ -195,40 +212,67 @@ function Wall({
         </mesh>
       ))}
 
-      {windows.map(([w0, w1], i) => (
-        <group key={i}>
-          {/* the plaster over the head */}
-          <mesh position={[(w0 + w1) / 2, HEAD + (ROOM.h - HEAD) / 2, 0]} receiveShadow>
-            <planeGeometry args={[w1 - w0, ROOM.h - HEAD]} />
-            <meshStandardMaterial
-              {...plaster}
-              map={null}
-              color={paint}
-              roughness={0.96}
-              metalness={0}
-              normalScale={[0.2, 0.2]}
-            />
-          </mesh>
-          <Window x0={w0} x1={w1} />
+      {windows.map((g) => (
+        <group key={g.x0} position={[px((g.x0 + g.x1) / 2), 0, 0]}>
+          {/* the plaster over the head and under the sill */}
+          {[
+            [HEAD, ROOM.h],
+            [0, g.sill],
+          ].map(([y0, y1]) => (
+            <mesh key={y0} position={[0, (y0 + y1) / 2, 0]} receiveShadow>
+              <planeGeometry args={[g.x1 - g.x0, y1 - y0]} />
+              <meshStandardMaterial
+                {...plaster}
+                map={null}
+                color={paint}
+                roughness={0.96}
+                metalness={0}
+                normalScale={[0.2, 0.2]}
+              />
+            </mesh>
+          ))}
+          <Window glazing={g} />
         </group>
       ))}
     </group>
   );
 }
 
-/**
- * A window in a wall's local frame: the view outside, the glass, a lining and
- * a sill.
- */
-function Window({ x0, x1 }: { x0: number; x1: number }) {
+/** Four bars round a w by h opening, mitred by overlap: the uprights run full height. */
+function Frame({ w, h, bar, foot = bar, depth, z }: { w: number; h: number; bar: number; foot?: number; depth: number; z: number }) {
+  return (
+    <>
+      {[-1, 1].map((side) => (
+        <RoundedBox key={side} position={[side * (w / 2 - bar / 2), 0, z]} args={[bar, h, depth]} radius={0.004} smoothness={2} receiveShadow>
+          <meshStandardMaterial color={PAINT.trim} roughness={0.42} metalness={0} />
+        </RoundedBox>
+      ))}
+      <RoundedBox position={[0, h / 2 - bar / 2, z]} args={[w - bar * 2, bar, depth]} radius={0.004} smoothness={2} receiveShadow>
+        <meshStandardMaterial color={PAINT.trim} roughness={0.42} metalness={0} />
+      </RoundedBox>
+      <RoundedBox position={[0, -h / 2 + foot / 2, z]} args={[w - bar * 2, foot, depth]} radius={0.004} smoothness={2} receiveShadow>
+        <meshStandardMaterial color={PAINT.trim} roughness={0.42} metalness={0} />
+      </RoundedBox>
+    </>
+  );
+}
+
+/** A window in a wall's local frame: the glass, the painted frames, the handles
+ *  and a slim sill board. */
+function Window({ glazing: { x0, x1, sill, parts } }: { glazing: Glazing }) {
   const w = x1 - x0;
-  const h = HEAD - SILL;
-  const cx = (x0 + x1) / 2;
-  const cy = SILL + h / 2;
+  const h = HEAD - sill;
+  /** The outer frame, and the post between two parts. */
   const T = 0.06;
+  const inner = w - T * 2 - T * (parts.length - 1);
+  const panes = parts.map((p, i) => {
+    const before = parts.slice(0, i).reduce((sum, q) => sum + q.share, 0);
+    const width = p.share * inner;
+    return { ...p, width, x: -w / 2 + T * (i + 1) + before * inner + width / 2 };
+  });
 
   return (
-    <group position={[cx, cy, 0]}>
+    <group position={[0, sill + h / 2, 0]}>
       {/* Glass only adds what it mirrors: the lit room, faint over the night
           outside. */}
       <mesh position={[0, 0, -0.02]}>
@@ -244,26 +288,40 @@ function Window({ x0, x1 }: { x0: number; x1: number }) {
         />
       </mesh>
 
-      {/* lining: two jambs, a head and a sill that stands proud */}
-      {[-1, 1].map((sgn) => (
-        <mesh key={sgn} position={[sgn * (w / 2 - T / 2), 0, 0.01]} receiveShadow>
-          <boxGeometry args={[T, h, 0.07]} />
-          <meshStandardMaterial color={PAINT.trim} roughness={0.55} metalness={0} />
-        </mesh>
-      ))}
-      <mesh position={[0, h / 2 - T / 2, 0.01]} receiveShadow>
-        <boxGeometry args={[w, T, 0.07]} />
-        <meshStandardMaterial color={PAINT.trim} roughness={0.55} metalness={0} />
-      </mesh>
-      <mesh position={[0, -h / 2 - 0.02, 0.03]} receiveShadow>
-        <boxGeometry args={[w + 0.08, 0.04, 0.12]} />
-        <meshStandardMaterial color={PAINT.trim} roughness={0.5} metalness={0} />
-      </mesh>
-      {/* a single glazing bar, so the opening reads as a window and not a hole */}
-      <mesh position={[0, 0, 0.005]}>
-        <boxGeometry args={[0.035, h - T, 0.05]} />
-        <meshStandardMaterial color={PAINT.trim} roughness={0.55} metalness={0} />
-      </mesh>
+      <group userData={MERGE_STATIC}>
+        <Frame w={w} h={h} bar={T} depth={0.07} z={0.002} />
+        {panes.slice(1).map((p) => (
+          <RoundedBox key={p.x} position={[p.x - p.width / 2 - T / 2, 0, 0.002]} args={[T, h - T * 2, 0.07]} radius={0.004} smoothness={2} receiveShadow>
+            <meshStandardMaterial color={PAINT.trim} roughness={0.42} metalness={0} />
+          </RoundedBox>
+        ))}
+        {panes.map((p) => (
+          <group key={p.x} position={[p.x, 0, 0]}>
+            {p.handle ? (
+              <>
+                {/* The sash stands proud of the frame it closes against. */}
+                <Frame w={p.width + 0.016} h={h - T * 2 + 0.016} bar={0.058} foot={0.07} depth={0.05} z={0.027} />
+                <group position={[(p.handle === "left" ? -1 : 1) * (p.width / 2 - 0.021), 0, 0.052]}>
+                  <RoundedBox args={[0.024, 0.07, 0.01]} position={[0, 0, 0.005]} radius={0.004} smoothness={2}>
+                    <meshStandardMaterial color="#b9bcbd" roughness={0.32} metalness={0.85} />
+                  </RoundedBox>
+                  <RoundedBox args={[0.016, 0.115, 0.014]} position={[0, -0.045, 0.03]} radius={0.006} smoothness={3}>
+                    <meshStandardMaterial color="#b9bcbd" roughness={0.32} metalness={0.85} />
+                  </RoundedBox>
+                  <RoundedBox args={[0.014, 0.014, 0.03]} position={[0, 0, 0.018]} radius={0.004} smoothness={2}>
+                    <meshStandardMaterial color="#b9bcbd" roughness={0.32} metalness={0.85} />
+                  </RoundedBox>
+                </group>
+              </>
+            ) : (
+              <Frame w={p.width} h={h - T * 2} bar={0.022} depth={0.03} z={0.004} />
+            )}
+          </group>
+        ))}
+        <RoundedBox position={[0, -h / 2 - 0.012, 0.03]} args={[w + 0.04, 0.024, 0.085]} radius={0.005} smoothness={2} receiveShadow>
+          <meshStandardMaterial color={PAINT.trim} roughness={0.42} metalness={0} />
+        </RoundedBox>
+      </group>
     </group>
   );
 }
@@ -992,19 +1050,14 @@ export const Room = memo(function Room({
       <Outside />
 
       {/* perimeter */}
-      {/* The north wall is the glazed one on the plan: two windows over the
-          living room and one in the bedroom. Spans are plan metres shifted
-          into the wall's own centred frame. */}
+      {/* The north wall is the glazed one on the plan: a wide window
+          in the living room and one in the bedroom. */}
       <Wall
         width={FLAT.w}
         position={[0, 0, pz(0)]}
         rotation={[0, 0, 0]}
         plaster={plasterW}
-        windows={[
-          [px(0.55), px(1.6)],
-          [px(1.9), px(3.0)],
-          [px(4.35), px(5.85)],
-        ]}
+        windows={[LIVING_WINDOW, BEDROOM_WINDOW]}
       />
       <Wall width={FLAT.w} position={[0, 0, pz(FLAT.d)]} rotation={[0, Math.PI, 0]} paint={PAINT.green} plaster={plasterW} />
       <Wall width={FLAT.d} position={[px(0), 0, 0]} rotation={[0, Math.PI / 2, 0]} paint={PAINT.green} plaster={plasterD} />
@@ -1081,9 +1134,7 @@ export const Room = memo(function Room({
       <LedField />
 
       {/* Curtains on the glazed wall, ceiling track to floor, drawing to the
-          sides. One pair across both living-room windows rather than a pair
-          each: the pier between them is 0.30 wide and two panels gathered
-          there would be 0.15 of cloth pretending to be a curtain.
+          sides.
 
           Set 0.15 off the wall, which clears the window sills — they stand
           0.09 proud, and a curtain in the same plane as a sill is the flicker
