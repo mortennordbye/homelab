@@ -8,7 +8,7 @@ import { Interactive, Occluder } from "./interaction";
 import { useRoomLang } from "./lang";
 import { MERGE_LEAF } from "./StaticMerge";
 
-const text: Dict<{ open: string; close: string }> = {
+export const leafText: Dict<{ open: string; close: string }> = {
   en: { open: "open", close: "close" },
   no: { open: "åpne", close: "lukke" },
 };
@@ -101,7 +101,7 @@ export function Door({
   onToggle?: (open: boolean) => void;
   children: React.ReactNode;
 }) {
-  const t = text[useRoomLang()];
+  const t = leafText[useRoomLang()];
   const [open, setOpen] = useState(startOpen);
   const [nudged, setNudged] = useState(false);
   if (nudge && !nudged) {
@@ -126,7 +126,7 @@ export function Door({
 }
 
 /**
- * A drawer, or a sliding wardrobe leaf: the same thing to everything but the
+ * A drawer, or anything else that slides: the same thing to everything but the
  * name. `to` is the fully open offset in the parent's frame.
  */
 export function Drawer({
@@ -138,7 +138,7 @@ export function Drawer({
   to: [number, number, number];
   children: React.ReactNode;
 }) {
-  const t = text[useRoomLang()];
+  const t = leafText[useRoomLang()];
   const [open, setOpen] = useState(false);
   const g = useRef<THREE.Group>(null);
   useEase(open, (e) => g.current?.position.set(to[0] * e, to[1] * e, to[2] * e));

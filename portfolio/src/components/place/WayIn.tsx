@@ -8,11 +8,14 @@ import { at } from "./flat";
 import { Traces } from "./server/Traces";
 import { NO_MERGE } from "./StaticMerge";
 
-/** What the bench may ask of the room. Set up by PlaceScene. */
+/** The two places outside the flat. */
+export type Trip = "server" | "forest";
+
+/** What the bench and the wardrobe may ask of the room. Set up by PlaceScene. */
 export const WayInContext = createContext<{
-  /** Someone came up to the bench. */
-  near: () => void;
-  enter: () => void;
+  /** Someone came up to the way in. */
+  near: (to: Trip) => void;
+  enter: (to: Trip) => void;
   touch: boolean;
   reduced: boolean;
 }>({ near: () => {}, enter: () => {}, touch: false, reduced: false });

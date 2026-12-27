@@ -10,6 +10,7 @@ import dynamic from "next/dynamic";
 import { Component, useCallback, useEffect, useRef, useState } from "react";
 import type { Where } from "@/components/place/PlaceScene";
 import { Tunnel } from "@/components/place/server/Tunnel";
+import type { Trip } from "@/components/place/WayIn";
 import type { CareerData, ShelfData } from "@/components/place/shelf";
 import type { SourceExcerpt } from "@/lib/source-excerpt";
 import type { Lang } from "@/lib/i18n";
@@ -25,9 +26,11 @@ const PlaceScene = dynamic(() => import("@/components/place/PlaceScene"), {
 
 const loadInside = () => import("@/components/place/server/Inside");
 const Inside = dynamic(loadInside, { ssr: false });
+const loadOutside = () => import("@/components/place/forest/Outside");
+const Outside = dynamic(loadOutside, { ssr: false });
 
-/** How long the tunnel lasts when the other side is ready at once, in ms. */
-const TUNNEL = 1300;
+/** How long the way lasts when the other side is ready at once, in ms. */
+const TUNNEL = { server: 1300, forest: 500 };
 const TUNNEL_BACK = 900;
 
 /** iOS ends the page when both scenes are in memory, so a phone only ever holds one. */
@@ -37,7 +40,7 @@ const COVERED = 200;
 /** React Three Fiber gives a canvas's memory back 500 ms after it is removed. */
 const RELEASE = 800;
 
-/** A server that cannot be loaded or drawn sends the visitor home. */
+/** A place that cannot be loaded or drawn sends the visitor home. */
 class Fallback extends Component<{ onError: () => void; children: React.ReactNode }, { failed: boolean }> {
   state = { failed: false };
   static getDerivedStateFromError() {
@@ -63,7 +66,9 @@ export default function PlaceClient({
   source: SourceExcerpt;
 }) {
   const [where, setWhere] = useState<Where>("flat");
-  const [inside, setInside] = useState(false);
+  const [trip, setTrip] = useState<Trip>("server");
+  /** The other place exists. */
+  const [there, setThere] = useState(false);
   const [stowed, setStowed] = useState(false);
   const since = useRef(0);
   const timers = useRef<number[]>([]);
@@ -74,32 +79,37 @@ export default function PlaceClient({
     timers.current = steps.map(([ms, run]) => window.setTimeout(run, ms));
   }, []);
 
-  // Fetched at the bench, so that the pull hides most of the wait. A failure shows on the way in.
-  const near = useCallback(() => void loadInside().catch(() => {}), []);
-  const enter = useCallback(() => {
+  // Fetched at the way in, so that the walk in hides most of the wait. A failure shows on the way in.
+  const near = useCallback(
+    (to: Trip) => void (to === "server" ? loadInside() : loadOutside()).catch(() => {}),
+    [],
+  );
+  const enter = useCallback((to: Trip) => {
     since.current = performance.now();
+    setTrip(to);
     setWhere("in");
-    if (isPhone()) plan([COVERED, () => setStowed(true)], [COVERED + RELEASE, () => setInside(true)]);
-    else setInside(true);
+    if (isPhone()) plan([COVERED, () => setStowed(true)], [COVERED + RELEASE, () => setThere(true)]);
+    else setThere(true);
   }, [plan]);
   const drawn = useCallback(
-    () => plan([Math.max(0, TUNNEL - (performance.now() - since.current)), () => setWhere("server")]),
-    [plan],
+    () => plan([Math.max(0, TUNNEL[trip] - (performance.now() - since.current)), () => setWhere("there")]),
+    [plan, trip],
   );
   const back = useCallback(() => setWhere("flat"), []);
   const home = useCallback(() => {
     setWhere("out");
-    if (isPhone()) plan([COVERED, () => setInside(false)], [COVERED + RELEASE, () => setStowed(false)]);
+    if (isPhone()) plan([COVERED, () => setThere(false)], [COVERED + RELEASE, () => setStowed(false)]);
     else
       plan([
         TUNNEL_BACK,
         () => {
-          setInside(false);
+          setThere(false);
           setWhere("flat");
         },
       ]);
   }, [plan]);
 
+  const Place = trip === "server" ? Inside : Outside;
   // The provider also covers the loading screen, which renders in PlaceScene's place.
   return (
     <RoomLangContext value={lang}>
@@ -109,16 +119,16 @@ export default function PlaceClient({
         source={source}
         where={where}
         stowed={stowed}
-        onNearServer={near}
-        onEnterServer={enter}
+        onNear={near}
+        onEnter={enter}
         onBack={back}
       />
-      {inside && (
+      {there && (
         <Fallback onError={home}>
-          <Inside go={where === "server"} onDrawn={drawn} home={home} />
+          <Place go={where === "there"} onDrawn={drawn} home={home} />
         </Fallback>
       )}
-      <Tunnel on={where === "in" || where === "out"} back={where === "out"} />
+      <Tunnel on={where === "in" || where === "out"} back={where === "out"} dark={trip === "forest"} />
     </RoomLangContext>
   );
 }

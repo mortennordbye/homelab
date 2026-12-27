@@ -58,7 +58,8 @@ import {
   type InfoCard,
 } from "./Hud";
 import type { Inspected } from "./Devices";
-import { Pull, WayInContext, type PullState, type Spot } from "./WayIn";
+import { StepIn } from "./forest/StepIn";
+import { Pull, WayInContext, type PullState, type Spot, type Trip } from "./WayIn";
 import type { CareerData, ShelfBook, ShelfCert, ShelfData } from "./shelf";
 import type { SourceExcerpt } from "@/lib/source-excerpt";
 import { Interactive, InteractionProvider, SayProvider, type Prompt } from "./interaction";
@@ -1357,8 +1358,8 @@ function certCard(c: ShelfCert, lang: Lang): InfoCard {
   };
 }
 
-/** Where the visitor is. "in" and "out" are the tunnel. */
-export type Where = "flat" | "in" | "server" | "out";
+/** Where the visitor is. "in" and "out" are the way between the flat and the other place. */
+export type Where = "flat" | "in" | "there" | "out";
 
 export default function PlaceScene({
   shelf,
@@ -1366,20 +1367,20 @@ export default function PlaceScene({
   source,
   where,
   stowed,
-  onNearServer,
-  onEnterServer,
+  onNear,
+  onEnter,
   onBack,
 }: {
   shelf: ShelfData;
   career: CareerData;
   source: SourceExcerpt;
   where: Where;
-  /** The visitor is at the TV bench. */
-  onNearServer: () => void;
-  /** Taken out of memory while the visitor is in the server. */
+  /** The visitor is at a way out of the flat. */
+  onNear: (to: Trip) => void;
+  /** Taken out of memory while the visitor is away. */
   stowed: boolean;
-  /** The pull is over, so the server takes the screen. */
-  onEnterServer: () => void;
+  /** The camera is through, so the other place takes the screen. */
+  onEnter: (to: Trip) => void;
   /** Drawn again after it was stowed. */
   onBack: () => void;
 }) {
@@ -1482,6 +1483,7 @@ export default function PlaceScene({
      handlers are on window and do not know that. */
   const away = where !== "flat";
   const [pull, setPull] = useState<PullState>("idle");
+  const [trip, setTrip] = useState<Trip>("server");
   const [wasAway, setWasAway] = useState(false);
   if (away !== wasAway) {
     setWasAway(away);
@@ -1491,8 +1493,12 @@ export default function PlaceScene({
   const [wasStowed, setWasStowed] = useState(false);
   if (stowed !== wasStowed) {
     setWasStowed(stowed);
-    // The next canvas has its own shaders to compile.
-    if (stowed) setCompiled(false);
+    if (stowed) {
+      // The next canvas has its own shaders to compile.
+      setCompiled(false);
+      // Still "in", it would walk the visitor in again and lose the spot they return to.
+      setPull("idle");
+    }
   }
   /* On a phone the flat is built anew behind the tunnel. The frames give the
      bench time to open its door again. */
@@ -1508,16 +1514,17 @@ export default function PlaceScene({
     return () => cancelAnimationFrame(id);
   }, [returning, compiled, contextLost, away, onBack]);
   const onPulled = useCallback(() => {
-    if (pull === "in") onEnterServer();
+    if (pull === "in") onEnter(trip);
     else setPull("idle");
-  }, [pull, onEnterServer]);
-  const enterServer = useCallback(() => {
+  }, [pull, trip, onEnter]);
+  const enter = useCallback((to: Trip) => {
     setSeated(null);
+    setTrip(to);
     setPull("in");
   }, []);
   const wayIn = useMemo(
-    () => ({ near: onNearServer, enter: enterServer, touch: coarse, reduced }),
-    [onNearServer, enterServer, coarse, reduced],
+    () => ({ near: onNear, enter, touch: coarse, reduced }),
+    [onNear, enter, coarse, reduced],
   );
   const paused = away || pull !== "idle" || card !== null || introOpen || playingSnake || watching || printerOpen || atDesk !== null || lightsOpen;
 
@@ -1540,7 +1547,7 @@ export default function PlaceScene({
   const relock = useCallback(() => {
     if (!coarse) controlsRef.current?.lock();
   }, [coarse]);
-  /* Asked for while the tunnel still covers the screen: once the server's canvas
+  /* Asked for while the tunnel still covers the screen: once the other canvas
      is gone the lock is gone with it, and there is no key press left to carry. */
   useEffect(() => {
     if (where === "out") relock();
@@ -1927,7 +1934,11 @@ export default function PlaceScene({
             spotRef={spot}
           />
           </WayInContext>
-          <Pull state={pull} reduced={reduced} spotRef={spot} onDone={onPulled} />
+          {trip === "server" ? (
+            <Pull state={pull} reduced={reduced} spotRef={spot} onDone={onPulled} />
+          ) : (
+            <StepIn state={pull} reduced={reduced} spotRef={spot} onDone={onPulled} />
+          )}
           <WorldMatrices />
           {sharpness < SHARPNESS.length - 1 && <Sharpness onSlow={() => setSharpness((s) => s + 1)} />}
           {process.env.NODE_ENV !== "production" && <BakeHook />}

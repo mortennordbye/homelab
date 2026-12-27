@@ -682,6 +682,10 @@ projects" opens the rest. The full list of thirteen was too long to scroll past.
 `<details>`, like the one on the CV, so every link stays in the HTML. Arrows are SVG icons and
 not the text arrow, because iOS draws that one as an emoji.
 
+**2026-12-27.** The bedroom wardrobe in `/place` hides a way into a forest at night, with snow and
+one lamp. It is a secret, so no text on the page names it before the doors are open. The forest is
+our own: it uses no name, figure or picture from a book or a film, and it is not a Christmas scene.
+
 **2026-12-27.** Visitors to `/place` can go into one of the servers in the TV bench. The way in is
 the machine itself, not the front door, which still leads to the site. Green stays with the lights of
 nodes that are ready, and all other light in there is brass or amber. The flight inside is the one

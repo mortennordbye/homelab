@@ -103,6 +103,8 @@ All under `portfolio/src/`.
 | `components/place/StaticMerge.tsx` | Wraps `Room`: after mount, draws the static meshes as one mesh per material and hides the originals. `NO_MERGE` is the opt-out. |
 | `components/place/WayIn.tsx` | What draws the visitor into the server: the light on the floor (`Threads`), the lit front and the dust (`Lure`), and the camera drag (`Pull`). |
 | `components/place/server/` | The inside of the server. `Inside.tsx` is its Canvas and HUD, `layout.ts` its measures and what is solid, `Walk.tsx` the flight and the walk, `aim.ts` the picking, `facts.ts` the hardware and the live rows, `text.ts` all its text in both languages. See "The inside of the server". |
+| `components/place/forest/` | The forest behind the coats in the wardrobe. `Outside.tsx` is its Canvas and HUD, `layout.ts` the ground, the trees and what is solid, `Forest.tsx` and `spruce.ts` the scene, `WayBack.tsx` the wardrobe in the snow, `coats.tsx` the coats on both sides, `StepIn.tsx` the camera between them. See "The forest in the wardrobe". |
+| `components/place/stage.tsx` | What the server and the forest share around their Canvas. The walk is `server/Walk.tsx`, which takes the place as a `Land`. |
 | `components/place/LightPanel.tsx` | The lights button and the panel behind it: a switch, a dimmer and scenes per room. |
 | `components/place/Hud.tsx` | Aiming dot, look-at prompt, keybinds, `InfoPanel` sheet. |
 | `components/place/LeaderLabel.tsx`, `components/place/Marker.tsx` | The house annotation device the prompts are built from, and its brass marker. |
@@ -413,6 +415,25 @@ A computer keeps the flat, so the way back is instant.
   makes the whole trip on an emulated phone in both languages. It walks blind against solid things,
   so a move of the stove, the bench or the lantern can break its route.
 
+### The forest in the wardrobe
+
+The two mirrored doors of the bedroom wardrobe open from the middle. Behind the coats is a forest at
+night with one lamp. The visitor walks in between the coats or presses `E`, and walks back into the
+wardrobe in the snow to come home. `Q` and the button on the screen are the short way.
+
+- It is a secret: no text names it while the doors are shut.
+- It uses no name, figure or picture from a book or a film, and it has no Christmas decorations.
+- The trip is the same as the server's, `PlaceClient` and `WayInContext` included, with a plain dark
+  screen in place of the tunnel. A phone puts the flat away in the same way.
+- The visitor comes out in front of the wardrobe with their back to it, not at the spot they left.
+- Walking in needs a step towards the coats. Without that rule, somebody who opens the doors from
+  close by, or who has just come home, falls in.
+- Trees far from the glade are a light version (`spruce(seed, true)`) and cast no shadow. Shadows are
+  drawn for the first three seconds only.
+- `public/place/forest-view.webp` is what the open wardrobe shows, and `bedroom-view.webp` is what
+  the wardrobe in the snow shows. Both are 512 by 1006. Take them again when the forest, the bedroom
+  or the living room changes.
+
 ### Screens and DOM layers
 
 Screen content is real DOM, not textures: drei `<Html transform occlude>`. Text stays crisp at
@@ -585,8 +606,8 @@ tag gets an icon, with a neutral glyph as the fallback. A bare 0 to 100 value re
 
 Household things that are not portfolio content sit in `MyStuff` (from `Contents.tsx`, and
 every `Items` stock already does). They are pickable, and pressing E gives a refusal. Static
-geometry that the crosshair must not see through is an `Occluder`: every `OpenBox` carcass and
-the wardrobe's fixed leaf. An occluder is a disabled target. It blocks what is behind it, never
+geometry that the crosshair must not see through is an `Occluder`: every `OpenBox` carcass.
+An occluder is a disabled target. It blocks what is behind it, never
 wins a tie, and stays in the static merge. Without it, the contents of a closed cupboard are
 pickable through its side.
 

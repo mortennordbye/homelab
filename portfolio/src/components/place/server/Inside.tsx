@@ -1,6 +1,6 @@
 "use client";
 
-import { Canvas, useFrame, useThree } from "@react-three/fiber";
+import { Canvas } from "@react-three/fiber";
 import { Bloom, EffectComposer, N8AO, SMAA, ToneMapping, Vignette } from "@react-three/postprocessing";
 import { ToneMappingMode } from "postprocessing";
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -14,6 +14,7 @@ import { Crosshair, InfoPanel, InteractPrompt, type InfoCard } from "../Hud";
 import { useRoomLang } from "../lang";
 import "../light/skipUnlit";
 import { SHARPNESS, Sharpness } from "../Sharpness";
+import { BUTTON, OnContextLost, Ready, SHADE, StillShadows, TAP } from "../stage";
 import { StaticMerge } from "../StaticMerge";
 import { TouchLook, TouchStick } from "../Touch";
 import { pick, type Item } from "./aim";
@@ -21,7 +22,7 @@ import { Callouts } from "./Callout";
 import { Chassis, View } from "./Chassis";
 import { Exit } from "./Exit";
 import { ServerContext, specOf, type ServerData } from "./facts";
-import { START } from "./layout";
+import { SERVER } from "./flight";
 import { Memory } from "./Memory";
 import { Ports, Sleepers } from "./Ports";
 import { Fan, Processor } from "./Processor";
@@ -93,62 +94,6 @@ const ROUTES: [number, number][][] = [
     [17, -8],
   ],
 ];
-
-const SHADE = { textShadow: "0 0 8px rgba(0,0,0,0.95)" };
-const BUTTON = "focus-ring absolute top-6 z-20 font-mono text-xs text-fg-2 transition-colors hover:text-fg";
-const TAP = "rounded-full border border-snow/25 bg-black/55 px-4 py-3";
-
-/** Compiles the scene in the background, then says when it has drawn. */
-function Ready({ onCompiled, onDrawn }: { onCompiled: () => void; onDrawn: () => void }) {
-  const get = useThree((s) => s.get);
-  const frames = useRef(0);
-  useEffect(() => {
-    let mounted = true;
-    const { gl, scene, camera } = get();
-    const target = new THREE.WebGLRenderTarget(1, 1);
-    const before = gl.getRenderTarget();
-    gl.setRenderTarget(target);
-    const work = gl.compileAsync(scene, camera);
-    gl.setRenderTarget(before);
-    void work.finally(() => {
-      target.dispose();
-      if (mounted) onCompiled();
-    });
-    return () => {
-      mounted = false;
-    };
-  }, [get, onCompiled]);
-  useFrame(() => {
-    if (++frames.current === 4) onDrawn();
-  });
-  return null;
-}
-
-/** Nothing in here that casts a shadow moves once the lamps have come on. */
-function StillShadows() {
-  const get = useThree((s) => s.get);
-  useEffect(() => {
-    const { shadowMap } = get().gl;
-    shadowMap.autoUpdate = false;
-    const id = setInterval(() => (shadowMap.needsUpdate = true), 250);
-    const stop = setTimeout(() => clearInterval(id), 3000);
-    return () => {
-      clearInterval(id);
-      clearTimeout(stop);
-    };
-  }, [get]);
-  return null;
-}
-
-function OnContextLost({ run }: { run: () => void }) {
-  const gl = useThree((s) => s.gl);
-  useEffect(() => {
-    const el = gl.domElement;
-    el.addEventListener("webglcontextlost", run);
-    return () => el.removeEventListener("webglcontextlost", run);
-  }, [gl, run]);
-  return null;
-}
 
 /** Without this the pass draws every see-through thing a second time. */
 type AO = { configuration: { autoDetectTransparency?: boolean; transparencyAware: boolean } };
@@ -244,7 +189,7 @@ export default function Inside({
           frameloop={compiled ? "always" : "never"}
           shadows="percentage"
           dpr={[1, SHARPNESS[sharpness]]}
-          camera={{ fov: 72, near: 0.05, far: 140, position: START }}
+          camera={{ fov: SERVER.fov, near: 0.05, far: 140, position: SERVER.start }}
           gl={{ antialias: false, powerPreference: "high-performance", toneMapping: THREE.NoToneMapping }}
           onCreated={({ gl }) => {
             gl.debug.checkShaderErrors = process.env.NODE_ENV !== "production";
@@ -300,6 +245,7 @@ export default function Inside({
               <Ready onCompiled={onCompiled} onDrawn={onDrawn} />
             </Suspense>
             <Walk
+              land={SERVER}
               go={go}
               fly={!reduced}
               paused={card !== null}

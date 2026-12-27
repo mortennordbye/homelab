@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { text as forest } from "../src/components/place/forest/text";
 import { text } from "../src/components/place/server/text";
 import { PHONE, finger, preparePhone } from "./phone";
 
@@ -71,8 +72,8 @@ for (const { lang, path, enter, ready } of LANGS) {
     expect(errors).toEqual([]);
   });
 
-  test(`the ${lang} text in the server follows the copy rules`, () => {
-    const lines = Object.values(text[lang]).flatMap((v) => {
+  test(`the ${lang} text in the server and the forest follows the copy rules`, () => {
+    const lines = Object.values({ ...text[lang], forest: { ...forest[lang] } }).flatMap((v) => {
       if (typeof v === "string") return [v];
       if (typeof v === "function") return [(v as (...a: unknown[]) => string)(1, 1)];
       return Object.values(v);

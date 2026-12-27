@@ -196,6 +196,13 @@ export function TouchStick({ move: moveRef }: { move: React.RefObject<MoveInput>
     setKnob(null);
     moveRef.current = { x: 0, y: 0 };
   }, [moveRef]);
+  // Taken away under a finger, it never sees the touch end.
+  useEffect(
+    () => () => {
+      moveRef.current = { x: 0, y: 0 };
+    },
+    [moveRef],
+  );
 
   return (
     <div
