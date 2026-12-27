@@ -78,8 +78,10 @@ The cache rule caches HTML at the edge for the hosts in `var.proxied_hostnames`
 card must stay fresh. `/_next/` is excluded, because fingerprinted assets keep the
 immutable headers of the origin and the 404s of a replaced build must not be pinned.
 4xx and 5xx are never cached. `gate` and `headroom` are proxied but not in the rule,
-because their HTML is authenticated or stateful. The zone browser TTL must stay equal
-to the edge TTL. Both apply only to HTML.
+because their HTML is authenticated or stateful. The rule sets the browser TTL to respect
+the origin, which sends no `max-age` for HTML. A browser thus asks the edge for the page on
+each visit and gets a new release at once. The zone browser TTL raises every lower value, so
+without this setting a visitor keeps the old page for hours, and no purge can reach it.
 
 Tiered Cache is on with the Smart topology (`tiered-cache.tf`). Cloudflare
 caches per POP. At this traffic most POPs have not seen a page since the last purge,
