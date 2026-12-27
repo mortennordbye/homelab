@@ -5,7 +5,7 @@ import { useMemo } from "react";
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { relief, sheet, texture } from "@/components/materials/paint";
-import { D, EXIT, H, W, hexes } from "./layout";
+import { D, DOOR, EXITS, H, W, hexes } from "./layout";
 
 /** Solder mask over traces and vias, 8 m a repeat. */
 function board() {
@@ -95,9 +95,9 @@ function board() {
   };
 }
 
-/** Outline of the way out, `grow` metres wider than the opening. */
-export const doorway = (grow: number) => {
-  const { x, half, side, top } = EXIT;
+/** Outline of a way out, `grow` metres wider than the opening. */
+export const doorway = (grow: number, x = 0) => {
+  const { half, side, top } = DOOR;
   return [
     [x - half - grow, 0.03],
     [x + half + grow, 0.03],
@@ -125,10 +125,20 @@ export function Chassis() {
       for (let i = -9; i <= 9; i++) {
         const x = i * dx + (j % 2 ? dx / 2 : 0);
         const y = 1.6 + j * dy;
-        const atExit = Math.abs(x - EXIT.x) < 2.3 && y < EXIT.top + 1.6;
+        const atExit = Math.abs(x - EXITS.far.x) < 2.3 && y < DOOR.top + 1.6;
         if (Math.abs(x) < W - 3 && !atExit) s.holes.push(new THREE.Path(hexes(x, 1.6 + j * dy, R).reverse()));
       }
-    s.holes.push(new THREE.Path(doorway(0).reverse()));
+    s.holes.push(new THREE.Path(doorway(0, EXITS.far.x).reverse()));
+    const back = new THREE.Shape(
+      [
+        [-W, 0],
+        [W, 0],
+        [W, H],
+        [-W, H],
+      ].map(([x, y]) => new THREE.Vector2(x, y)),
+    );
+    back.holes.push(new THREE.Path(doorway(0, EXITS.near.x).reverse()));
+    const wall = new THREE.ExtrudeGeometry(back, { depth: 0.35, bevelEnabled: false });
     const grille = new THREE.ExtrudeGeometry(s, {
       depth: 0.35,
       bevelSize: 0.05,
@@ -141,7 +151,7 @@ export function Chassis() {
     const ribs = Array.from({ length: 12 }, (_, i) =>
       new THREE.BoxGeometry(W * 2, 0.28, 0.5).translate(0, H - 0.14, -2 - i * 4.2),
     );
-    return { grille, pcbFloor, ribs: mergeGeometries(ribs)! };
+    return { grille, wall, pcbFloor, ribs: mergeGeometries(ribs)! };
   }, []);
   const steel = (
     <meshStandardMaterial color="#4d5356" roughness={0.6} metalness={0.3} side={THREE.DoubleSide} />
@@ -162,8 +172,7 @@ export function Chassis() {
           {steel}
         </mesh>
       ))}
-      <mesh position={[0, H / 2, 0]} receiveShadow>
-        <planeGeometry args={[W * 2, H]} />
+      <mesh geometry={g.wall} receiveShadow>
         {steel}
       </mesh>
       <mesh geometry={g.grille} position={[0, 0, -D]} castShadow>
@@ -191,19 +200,27 @@ export function View() {
     return texture(c, true);
   }, []);
   const t = useMemo(() => new THREE.Object3D(), []);
+  const flat = (
+    <meshBasicMaterial
+      map={map}
+      fog={false}
+      color="#fff4e2"
+      onUpdate={(m) => {
+        m.map!.colorSpace = THREE.SRGBColorSpace;
+        m.map!.needsUpdate = true;
+      }}
+    />
+  );
   return (
     <>
       <mesh position={[0, 9, -D - 26]}>
         <planeGeometry args={[106, 60]} />
-        <meshBasicMaterial
-          map={map}
-          fog={false}
-          color="#fff4e2"
-          onUpdate={(m) => {
-            m.map!.colorSpace = THREE.SRGBColorSpace;
-            m.map!.needsUpdate = true;
-          }}
-        />
+        {flat}
+      </mesh>
+      {/* The same room through the doorway behind the landing. */}
+      <mesh position={[0, 9, 26]} rotation-y={Math.PI}>
+        <planeGeometry args={[106, 60]} />
+        {flat}
       </mesh>
       <primitive object={t} position={[-1, 0, -28]} />
       <spotLight

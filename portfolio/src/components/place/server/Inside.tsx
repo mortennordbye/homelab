@@ -261,7 +261,8 @@ export default function Inside({
                 <Memory />
                 <Processor />
                 <Ports />
-                <Exit home={home} />
+                <Exit at="near" home={home} />
+                <Exit at="far" home={home} />
               </StaticMerge>
               <View />
               <Traces routes={ROUTES} />
@@ -280,11 +281,6 @@ export default function Inside({
                   color="#b9d0dc"
                 />
               ))}
-              <mesh position={[0, 2.75, -0.16]}>
-                <sphereGeometry args={[0.13, 28, 20]} />
-                <meshStandardMaterial color="#e9dfcc" emissive="#ffdcae" emissiveIntensity={1.1} />
-              </mesh>
-              <pointLight position={[0, 2.7, -0.7]} intensity={7} distance={8} decay={1.6} color="#ffd3a0" />
               <StillShadows />
               <EffectComposer multisampling={0} enableNormalPass={false}>
                 <N8AO

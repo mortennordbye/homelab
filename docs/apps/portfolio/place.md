@@ -366,8 +366,9 @@ this shelf. See the logbook in `brand/decisions.md`. Everywhere else the rules h
 
 The right one of the three small servers in the TV bench (`hyper3`) takes the visitor in. `E` or a
 tap on it starts the pull, and `I` opens its hardware card. The visitor walks among the projects,
-the parts of the machine and live numbers. The way out is a lit doorway in the air grille, with the
-living room behind it (`Exit.tsx`), and walking through it is enough. `Q` and the button on the
+the parts of the machine and live numbers. There are two ways out on foot (`Exit.tsx`): a lit
+doorway right behind the landing and one in the air grille at the far end. Walking through one is
+enough. `Q` and the button on the
 screen are the short way. All of them lead back to the spot the visitor left from.
 
 - `PlaceClient` owns where the visitor is (`Where`). The server is a second Canvas over the flat,

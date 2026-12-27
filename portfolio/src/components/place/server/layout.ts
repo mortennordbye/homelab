@@ -117,11 +117,15 @@ SOLIDS.push(
   ...ICS.map(([x, z]) => [x, z, 1.5, 1.5] as Solid),
 );
 
-export const START: V3 = [0, 1.66, -1.6];
-/** The doorway in the grille: its middle, half its width, and the height of its sides and its point. */
-export const EXIT = { x: 2.5, half: 1.5, side: 2.5, top: 3.4 };
+export const START: V3 = [0, 1.66, -2.4];
+/** A doorway: half its width, and the height of its sides and of its point. */
+export const DOOR = { half: 1.5, side: 2.5, top: 3.4 };
+/** The two ways out on foot. One is right behind the landing, the other in the grille at the far end. */
+export const EXITS = { near: { x: 0, z: 0 }, far: { x: 2.5, z: -D } };
+const inDoor = (x: number, exit: { x: number }) => Math.abs(x - exit.x) < DOOR.half - 0.35;
 export const canStand = (x: number, z: number) =>
   (Math.abs(x) < W - 0.6 && z < -0.6 && z > -D + 0.7 && free(x, z, 0.32, SOLIDS)) ||
-  (Math.abs(x - EXIT.x) < EXIT.half - 0.35 && z <= -D + 0.75 && z > -D - 2);
-/** Through the doorway and out of the machine. */
-export const isOut = (z: number) => z < -D - 0.25;
+  (inDoor(x, EXITS.far) && z <= -D + 0.75 && z > -D - 2) ||
+  (inDoor(x, EXITS.near) && z >= -0.65 && z < 2);
+/** Through a doorway and out of the machine. */
+export const isOut = (z: number) => z < -D - 0.25 || z > 0.25;
