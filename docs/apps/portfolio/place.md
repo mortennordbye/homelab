@@ -371,6 +371,10 @@ doorway right behind the landing and one in the air grille at the far end. Walki
 enough. `Q` and the button on the
 screen are the short way. All of them lead back to the spot the visitor left from.
 
+A phone holds one scene at a time (`PlaceClient.tsx`). The flat leaves memory behind the tunnel
+before the server loads, and is built again on the way out. With both in memory, iOS ends the page.
+A computer keeps the flat, so the way back is instant.
+
 - `PlaceClient` owns where the visitor is (`Where`). The server is a second Canvas over the flat,
   in its own chunk. The flat's frame loop stops while the visitor is away. The chunk is fetched when
   somebody comes near the bench, never sooner, so the flat does not pay for it.

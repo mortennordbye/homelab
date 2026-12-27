@@ -164,25 +164,35 @@ export function Threads() {
   );
 }
 
+/** Where the visitor stood when they went in. */
+export type Spot = { pos: THREE.Vector3; quat: THREE.Quaternion };
+
 /** Drags the camera into the machine, and puts it back where it was. With
  *  reduced motion the camera stays put and the fade does the work. */
-export function Pull({ state, reduced, onDone }: { state: PullState; reduced: boolean; onDone: () => void }) {
+export function Pull({
+  state,
+  reduced,
+  spotRef,
+  onDone,
+}: {
+  state: PullState;
+  reduced: boolean;
+  spotRef: React.RefObject<Spot | null>;
+  onDone: () => void;
+}) {
   const get = useThree((s) => s.get);
-  const run = useRef<{ t: number; pos: THREE.Vector3; quat: THREE.Quaternion } | null>(null);
+  const run = useRef<(Spot & { t: number }) | null>(null);
   const done = useRef(onDone);
   useEffect(() => {
     done.current = onDone;
   });
   useEffect(() => {
     if (state === "idle") return;
-    if (reduced) return done.current();
     const { camera } = get();
-    run.current = {
-      t: 0,
-      pos: state === "in" ? camera.position.clone() : run.current!.pos,
-      quat: state === "in" ? camera.quaternion.clone() : run.current!.quat,
-    };
-  }, [state, reduced, get]);
+    if (state === "in") spotRef.current = { pos: camera.position.clone(), quat: camera.quaternion.clone() };
+    if (reduced) return done.current();
+    run.current = { t: 0, ...spotRef.current! };
+  }, [state, reduced, spotRef, get]);
   useFrame(({ camera }, raw) => {
     const r = run.current;
     if (state === "idle" || reduced || !r || r.t >= 1) return;

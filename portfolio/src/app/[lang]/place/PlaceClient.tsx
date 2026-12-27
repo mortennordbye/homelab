@@ -30,6 +30,13 @@ const Inside = dynamic(loadInside, { ssr: false });
 const TUNNEL = 1300;
 const TUNNEL_BACK = 900;
 
+/** iOS ends the page when both scenes are in memory, so a phone only ever holds one. */
+const isPhone = () => window.matchMedia("(pointer: coarse)").matches;
+/** The tunnel covers the screen after this, in ms. */
+const COVERED = 200;
+/** React Three Fiber gives a canvas's memory back 500 ms after it is removed. */
+const RELEASE = 800;
+
 /** A server that cannot be loaded or drawn sends the visitor home. */
 class Fallback extends Component<{ onError: () => void; children: React.ReactNode }, { failed: boolean }> {
   state = { failed: false };
@@ -56,12 +63,15 @@ export default function PlaceClient({
   source: SourceExcerpt;
 }) {
   const [where, setWhere] = useState<Where>("flat");
+  const [inside, setInside] = useState(false);
+  const [stowed, setStowed] = useState(false);
   const since = useRef(0);
-  const timer = useRef<number | undefined>(undefined);
-  useEffect(() => () => window.clearTimeout(timer.current), []);
-  const next = useCallback((to: Where, ms: number) => {
-    window.clearTimeout(timer.current);
-    timer.current = window.setTimeout(() => setWhere(to), ms);
+  const timers = useRef<number[]>([]);
+  useEffect(() => () => timers.current.forEach(window.clearTimeout), []);
+  /** Replaces whatever was still to come. */
+  const plan = useCallback((...steps: [ms: number, run: () => void][]) => {
+    timers.current.forEach(window.clearTimeout);
+    timers.current = steps.map(([ms, run]) => window.setTimeout(run, ms));
   }, []);
 
   // Fetched at the bench, so that the pull hides most of the wait. A failure shows on the way in.
@@ -69,15 +79,26 @@ export default function PlaceClient({
   const enter = useCallback(() => {
     since.current = performance.now();
     setWhere("in");
-  }, []);
+    if (isPhone()) plan([COVERED, () => setStowed(true)], [COVERED + RELEASE, () => setInside(true)]);
+    else setInside(true);
+  }, [plan]);
   const drawn = useCallback(
-    () => next("server", Math.max(0, TUNNEL - (performance.now() - since.current))),
-    [next],
+    () => plan([Math.max(0, TUNNEL - (performance.now() - since.current)), () => setWhere("server")]),
+    [plan],
   );
+  const back = useCallback(() => setWhere("flat"), []);
   const home = useCallback(() => {
     setWhere("out");
-    next("flat", TUNNEL_BACK);
-  }, [next]);
+    if (isPhone()) plan([COVERED, () => setInside(false)], [COVERED + RELEASE, () => setStowed(false)]);
+    else
+      plan([
+        TUNNEL_BACK,
+        () => {
+          setInside(false);
+          setWhere("flat");
+        },
+      ]);
+  }, [plan]);
 
   // The provider also covers the loading screen, which renders in PlaceScene's place.
   return (
@@ -87,10 +108,12 @@ export default function PlaceClient({
         career={career}
         source={source}
         where={where}
+        stowed={stowed}
         onNearServer={near}
         onEnterServer={enter}
+        onBack={back}
       />
-      {where !== "flat" && (
+      {inside && (
         <Fallback onError={home}>
           <Inside go={where === "server"} onDrawn={drawn} home={home} />
         </Fallback>
