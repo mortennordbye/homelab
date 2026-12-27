@@ -12,8 +12,10 @@ import { MERGE_STATIC } from "../StaticMerge";
 import type { Dict } from "@/lib/i18n";
 import { useRoomLang } from "../lang";
 import { MyStuff } from "../Contents";
+import { BoundBook } from "./desktools";
 import { once } from "./geo";
 import { BLACK, frame, marks, plate } from "./parts";
+import { Bin } from "./softgoods";
 
 export { TaskChair, WALNUT, WoodChair } from "./Chairs";
 export { WoodStove } from "./WoodStove";
@@ -442,12 +444,12 @@ export function TallBookcase({
   const boards = Array.from({ length: 7 }, (_, i) => PLINTH + i * PITCH);
   const wood = <meshStandardMaterial color={PAINT.kitchen} roughness={0.6} metalness={0} />;
 
-  /** What stands on each shelf, bottom first: width, height, depth, colour. */
+  /** The bin on each shelf, bottom first: width, height, depth, colour. */
   const contents: ([number, number, number, string] | null)[] = [
-    [0.3, 0.05, 0.2, "#b58c5e"],
+    null,
     [0.28, 0.15, 0.2, "#8a6a45"],
-    [0.3, 0.16, 0.22, "#1d1c1a"],
-    [0.2, 0.1, 0.18, "#2a2a2c"],
+    [0.3, 0.16, 0.22, "#6a655c"],
+    [0.2, 0.1, 0.18, "#6f7174"],
     null,
     [0.14, 0.09, 0.16, "#5d6b6f"],
     null,
@@ -492,19 +494,30 @@ export function TallBookcase({
         <group userData={MERGE_STATIC}>
       {contents.map((c, i) =>
         c ? (
-          <mesh key={i} position={[(i % 2 ? -1 : 1) * 0.02, boards[i] + c[1] / 2, D / 2]}>
-            <boxGeometry args={[c[0], c[1], c[2]]} />
-            <meshStandardMaterial color={c[3]} roughness={0.88} metalness={0} />
-          </mesh>
+          <Bin key={i} position={[(i % 2 ? -1 : 1) * 0.02, boards[i], D / 2]} size={[c[0], c[1], c[2]]} colour={c[3]} />
         ) : null,
       )}
+      {/* Two large books, flat on the bottom shelf. */}
+      {([
+        [0.028, 0.3, 0.21, "#b58c5e", 0],
+        [0.021, 0.26, 0.19, "#75604f", 0.05],
+      ] as const).map(([w, h, d, colour, turn], i) => (
+        <group key={w} position={[0.02, boards[0] + (i ? 0.028 : 0) + w / 2, D / 2]} rotation={[0, turn, 0]}>
+          <group position={[h / 2, 0, 0]} rotation={[0, 0, Math.PI / 2]}>
+            <BoundBook size={[w, h, d]} colour={colour} />
+          </group>
+        </group>
+      ))}
       {books.map(([w, h, colour], i) => {
-        const x = -W / 2 + T + 0.02 + books.slice(0, i).reduce((a, b) => a + b[0] + 0.004, 0) + w / 2;
+        const x = -W / 2 + T + 0.02 + books.slice(0, i).reduce((a, b) => a + b[0] + 0.002, 0);
+        // The last one leans back on the row, its top corner against the book before.
+        const lean = i === books.length - 1 ? 0.18 : 0;
         return (
-          <mesh key={i} position={[x, boards[4] + h / 2, D / 2]} rotation={[0, 0, i === 4 ? -0.18 : 0]}>
-            <boxGeometry args={[w, h, 0.17]} />
-            <meshStandardMaterial color={colour} roughness={0.8} metalness={0} />
-          </mesh>
+          <group key={i} position={[x + Math.sin(lean) * h, boards[4], D / 2 + (i % 2) * 0.006]} rotation={[0, 0, lean]}>
+            <group position={[w / 2, 0, 0]}>
+              <BoundBook size={[w, h, 0.17]} colour={colour} />
+            </group>
+          </group>
         );
       })}
         </group>

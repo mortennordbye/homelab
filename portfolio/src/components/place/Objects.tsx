@@ -9,6 +9,7 @@ import { services as enServices } from "@/content/services";
 import { services as noServices } from "@/content/no/services";
 import { localePath, type Dict } from "@/lib/i18n";
 import type { InfoCard } from "./Hud";
+import { CardStand, ToolTote, magnet } from "./furniture/desktools";
 import { Interactive } from "./interaction";
 import { useRoomLang } from "./lang";
 import { ACCENT } from "./Panels";
@@ -211,12 +212,11 @@ export function FridgeMagnets({ onOpen }: { onOpen: (card: InfoCard) => void }) 
       {MAGNET_AT.map(([mx, my]) => (
         <mesh
           key={`${mx}`}
-          position={[mx, my, 0.006]}
-          rotation={[Math.PI / 2, 0, 0]}
+          geometry={magnet(MAGNET_D)}
+          position={[mx, my, 0.0025]}
           castShadow
         >
-          <cylinderGeometry args={[MAGNET_D / 2, MAGNET_D / 2, 0.007, 20]} />
-          <meshStandardMaterial color="#1b2027" roughness={0.5} metalness={0.25} />
+          <meshStandardMaterial color="#34393f" roughness={0.5} metalness={0} />
         </mesh>
       ))}
 
@@ -367,17 +367,7 @@ export function ContactCard({
     >
       {(hovered) => (
         <group position={position} rotation={rotation}>
-          {/* brushed steel holder */}
-          <RoundedBox
-            position={[0, 0.006, 0.004]}
-            args={[W + 0.03, 0.012, 0.038]}
-            radius={0.003}
-            smoothness={3}
-            castShadow
-            receiveShadow
-          >
-            <meshStandardMaterial color="#9aa0a6" roughness={0.34} metalness={0.85} />
-          </RoundedBox>
+          <CardStand width={W + 0.03} lean={-LEAN} />
 
           <group position={[0, 0.012 + (H / 2) * Math.cos(LEAN), 0]} rotation={[LEAN, 0, 0]}>
             {/* the card itself */}
@@ -891,63 +881,13 @@ export function Toolbox({
   rotation?: [number, number, number];
   onOpen: (card: InfoCard) => void;
 }) {
-  const L = 0.34;
-  const W = 0.16;
-  const H = 0.09;
-  const T = 0.012;
-  const wood = <meshStandardMaterial color="#8a6a45" roughness={0.7} metalness={0} />;
-  const steel = <meshStandardMaterial color="#7d8186" roughness={0.35} metalness={0.85} />;
   const lang = useRoomLang();
   const t = text[lang];
 
   return (
     <Interactive label={t.toolboxLabel} verb={t.open} detail={t.toolboxDetail} onActivate={() => onOpen(BUILT_WITH[lang])}>
       <group position={position} rotation={rotation}>
-        {/* the tray: a floor and four sides */}
-        <mesh position={[0, T / 2, 0]} castShadow receiveShadow>
-          <boxGeometry args={[L, T, W]} />
-          {wood}
-        </mesh>
-        {[-1, 1].map((s) => (
-          <mesh key={`l${s}`} position={[0, H / 2, s * (W / 2 - T / 2)]} castShadow>
-            <boxGeometry args={[L, H, T]} />
-            {wood}
-          </mesh>
-        ))}
-        {[-1, 1].map((s) => (
-          <mesh key={`e${s}`} position={[s * (L / 2 - T / 2), H, 0]} castShadow>
-            <boxGeometry args={[T, H * 2, W]} />
-            {wood}
-          </mesh>
-        ))}
-        {/* the handle bar between the tall ends */}
-        <mesh position={[0, H * 1.75, 0]} rotation={[0, 0, Math.PI / 2]} castShadow>
-          <cylinderGeometry args={[0.012, 0.012, L - T, 12]} />
-          <meshStandardMaterial color="#6e5236" roughness={0.6} metalness={0} />
-        </mesh>
-
-        {/* the hammer, laid across the open top: a handle and a head */}
-        <group position={[0.02, H + 0.012, 0.035]} rotation={[0, 0.35, 0]}>
-          <mesh rotation={[0, 0, Math.PI / 2]} castShadow>
-            <cylinderGeometry args={[0.012, 0.014, 0.3, 12]} />
-            <meshStandardMaterial color="#a3794a" roughness={0.55} metalness={0} />
-          </mesh>
-          <mesh position={[0.15, 0, 0]} castShadow>
-            <boxGeometry args={[0.03, 0.03, 0.11]} />
-            {steel}
-          </mesh>
-        </group>
-        {/* a screwdriver beside it, in the tray */}
-        <group position={[-0.03, T + 0.012, -0.04]} rotation={[0, -0.2, 0]}>
-          <mesh rotation={[0, 0, Math.PI / 2]} position={[-0.05, 0, 0]}>
-            <cylinderGeometry args={[0.013, 0.013, 0.09, 10]} />
-            <meshStandardMaterial color="#b4472f" roughness={0.5} metalness={0} />
-          </mesh>
-          <mesh rotation={[0, 0, Math.PI / 2]} position={[0.04, 0, 0]}>
-            <cylinderGeometry args={[0.003, 0.003, 0.1, 8]} />
-            {steel}
-          </mesh>
-        </group>
+        <ToolTote size={[0.34, 0.09, 0.16]} />
       </group>
     </Interactive>
   );

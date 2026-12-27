@@ -1,6 +1,7 @@
 "use client";
 
 import { Bag, Bin, Coat, snakeLeaf, snakePlant } from "./furniture/softgoods";
+import { PleatedLamp } from "./furniture/desktools";
 import { lathe, once } from "./furniture/geo";
 import { RoundedBox } from "@/components/scene/RoundedBox";
 import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
@@ -29,7 +30,6 @@ import { MERGE_STATIC } from "./StaticMerge";
  */
 
 const WOOL = "#4a4438";
-const LINEN = "#ded7cb";
 
 /**
  * The one niche both built-ins are cut from.
@@ -467,14 +467,7 @@ function TallCabinet({
 
       {/* The lamp: fluted ceramic base, pleated shade, and the light in it. */}
       <group position={[-0.19, CABINET.top, D / 2 + 0.02]}>
-        <mesh position={[0, 0.13, 0]} castShadow>
-          <cylinderGeometry args={[0.055, 0.075, 0.26, 16]} />
-          <meshStandardMaterial color={LINEN} roughness={0.5} metalness={0} />
-        </mesh>
-        <mesh position={[0, 0.33, 0]} castShadow>
-          <coneGeometry args={[0.2, 0.17, 22, 1, true]} />
-          <meshStandardMaterial color="#3f1f26" roughness={0.9} side={THREE.DoubleSide} />
-        </mesh>
+        <PleatedLamp />
         <Lamp channel="living" position={[0, 0.3, 0]} intensity={1.6} distance={3.2} decay={1.8} color="#ffdfb8" />
       </group>
     </group>
