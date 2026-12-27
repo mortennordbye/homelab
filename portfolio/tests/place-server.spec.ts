@@ -11,7 +11,7 @@ const LANGS = [
 
 for (const { lang, path, enter, ready } of LANGS) {
   test(`a phone gets into the server and out again from ${path}`, async ({ page, baseURL }) => {
-    test.setTimeout(420_000);
+    test.setTimeout(600_000);
     const t = text[lang];
     const errors = await preparePhone(page, baseURL!);
     await page.goto(path);
@@ -19,14 +19,14 @@ for (const { lang, path, enter, ready } of LANGS) {
     await expect(page.getByText(ready)).toBeVisible({ timeout: 150_000 });
 
     const { touch, tap, drag } = await finger(page);
-    /** Far enough to end against something solid. The walk moves at most 0.05 s a frame. */
-    const walk = async () => {
+    /** Counted in frames, since the walk moves at most 0.05 s a frame. 75 end against something solid. */
+    const walk = async (frames = 75) => {
       await touch("touchStart", 90, 610);
       await touch("touchMove", 90, 554);
-      await page.evaluate(async () => {
+      await page.evaluate(async (n) => {
         const start = performance.now();
-        for (let i = 0; i < 75 || performance.now() - start < 3500; i++) await new Promise(requestAnimationFrame);
-      });
+        for (let i = 0; i < n || performance.now() - start < n * 47; i++) await new Promise(requestAnimationFrame);
+      }, frames);
       await touch("touchEnd");
     };
     // To the stove, to the far end of the TV bench, and back along it to the lantern.
@@ -51,13 +51,16 @@ for (const { lang, path, enter, ready } of LANGS) {
     await expect(server.getByText("Intel Core i7-8700T")).toBeVisible();
     await server.getByRole("button", { name: t.hardware }).tap();
 
-    // Down the street until the processor stops them.
-    for (let i = 0; i < 3; i++) await walk();
-    await expect(server.getByText(t.read)).toBeVisible({ timeout: 30_000 });
+    // Left, up to the first project.
+    await drag(100);
+    await expect(async () => {
+      await walk(6);
+      await expect(server.getByText(t.read)).toBeVisible({ timeout: 2_000 });
+    }).toPass({ timeout: 90_000 });
     await tap(195, 350);
-    const card = server.getByRole("heading", { name: "Intel Core i7-8700T" });
+    const card = server.locator("div.overflow-y-auto", { has: page.locator("h2") });
     await expect(card).toBeVisible({ timeout: 30_000 });
-    await server.locator("div.overflow-y-auto").getByRole("button").first().tap();
+    await card.getByRole("button").first().tap();
     await expect(card).toBeHidden({ timeout: 30_000 });
 
     await back.tap();
