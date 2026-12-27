@@ -96,8 +96,9 @@ spec:
             # "other" (a second raccoon by the river) is off: he must first manage his own life. Take it out before a way back to an image before 0.0.151.
             # sense: he knows his now and ends what he began. wise: survived days make him wiser. Before an image older than 0.0.186 take both out first.
             # pets: animals come to him by and by, and one that trusts him can choose him. Off again: take the word away, his animals stay in pets.json
+            # birch: birches, rowans and large bushes stand in his land, as shoots near places that he knows. The places come from a fixed number: do not change it while this is on
             - name: GROW
-              value: drive,matter,laws,ground,needs,pace,hangs,learns,lore,swift,trails,sprout,sense,wise,pets
+              value: drive,matter,laws,ground,needs,pace,hangs,learns,lore,swift,trails,sprout,sense,wise,pets,birch
             # A folder inside the volume, because the root of the disk has a "lost+found" that is not his.
             - name: DATA_DIR
               value: /data/life
