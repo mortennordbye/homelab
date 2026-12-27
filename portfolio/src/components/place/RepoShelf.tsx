@@ -87,7 +87,7 @@ const text: Dict<{
   },
 };
 
-function repoCard(p: ProjectRepo, feed: ProjectFeed, lang: Lang): InfoCard {
+export function repoCard(p: ProjectRepo, feed: ProjectFeed, lang: Lang): InfoCard {
   const t = text[lang];
   const live = feed.byName.get(p.name.toLowerCase());
   const rows: InfoCard["rows"] = [];

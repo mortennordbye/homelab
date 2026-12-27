@@ -26,6 +26,7 @@ export type ClusterStatus = {
   source?: string;
 
   gitops?: {
+    syncs24h?: number;
     applications?: {
       total?: number;
       synced?: number;
@@ -33,6 +34,15 @@ export type ClusterStatus = {
       list?: { name: string; sync: string; health: string }[];
     };
   };
+  /** The apps KEDA may scale to zero, not `gitops.applications`. */
+  apps?: { tiles?: { name: string; state: string }[] };
+  resources?: {
+    cpu: { used: number; allocatable: number };
+    memory: { usedBytes: number; allocatableBytes: number };
+    podsRunning: number;
+  };
+  observability?: { requests24h: number; errors5xx24h: number };
+  storage?: { volumes: number; claimedGiB: number };
   security?: {
     certs?: {
       total?: number;

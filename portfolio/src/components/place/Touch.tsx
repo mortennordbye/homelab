@@ -22,7 +22,14 @@ const LOOK_SENS = 0.0042;
 const TAP_SLOP_PX = 9;
 const TAP_MS = 400;
 
-export function TouchLook({ enabled }: { enabled: boolean }) {
+export function TouchLook({
+  enabled,
+  onTap,
+}: {
+  enabled: boolean;
+  /** Takes the taps instead of the interaction registry. */
+  onTap?: (ndc: THREE.Vector2, camera: THREE.Camera) => void;
+}) {
   const { camera, gl, events } = useThree();
   const activateAt = useActivateAt();
   const euler = useRef(new THREE.Euler(0, 0, 0, "YXZ"));
@@ -129,13 +136,14 @@ export function TouchLook({ enabled }: { enabled: boolean }) {
       // Before activating: a throw in there must not leave the drag held for good.
       g.id = null;
       const quick = e.timeStamp - g.startT < TAP_MS;
-      if (g.moved < TAP_SLOP_PX && quick && activateAt) {
+      if (g.moved < TAP_SLOP_PX && quick && (onTap || activateAt)) {
         const r = el.getBoundingClientRect();
         ndc.current.set(
           ((t.clientX - r.left) / r.width) * 2 - 1,
           -((t.clientY - r.top) / r.height) * 2 + 1,
         );
-        activateAt(ndc.current);
+        if (onTap) onTap(ndc.current, camera);
+        else activateAt?.(ndc.current);
       }
     };
 
@@ -150,7 +158,7 @@ export function TouchLook({ enabled }: { enabled: boolean }) {
       el.removeEventListener("touchend", end);
       el.removeEventListener("touchcancel", end);
     };
-  }, [enabled, camera, gl, events.connected, activateAt]);
+  }, [enabled, camera, gl, events.connected, activateAt, onTap]);
 
   return null;
 }

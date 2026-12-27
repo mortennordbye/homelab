@@ -83,6 +83,7 @@ export function Door({
   axis = "y",
   angle,
   startOpen = false,
+  nudge = false,
   onToggle,
   children,
 }: {
@@ -94,12 +95,19 @@ export function Door({
    *  handed a hole where a doorway is and cannot know a leaf swung across it,
    *  so a door resting shut is one you walk straight through. */
   startOpen?: boolean;
+  /** Opens it once when this turns true. The visitor may shut it again. */
+  nudge?: boolean;
   /** Told whenever the leaf is set open or shut, for what is behind it. */
   onToggle?: (open: boolean) => void;
   children: React.ReactNode;
 }) {
   const t = text[useRoomLang()];
   const [open, setOpen] = useState(startOpen);
+  const [nudged, setNudged] = useState(false);
+  if (nudge && !nudged) {
+    setNudged(true);
+    setOpen(true);
+  }
   useEffect(() => onToggle?.(open), [open, onToggle]);
   const g = useRef<THREE.Group>(null);
   useEase(open, (e) => {

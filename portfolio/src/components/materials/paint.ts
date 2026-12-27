@@ -47,7 +47,7 @@ const sheets = new Map<string, Record<keyof Sheet, THREE.CanvasTexture>>();
 
 type Sheet = { colour: HTMLCanvasElement; normal: HTMLCanvasElement; rough: HTMLCanvasElement };
 
-function sheet(w: number, h = w) {
+export function sheet(w: number, h = w) {
   const c = document.createElement("canvas");
   c.width = w;
   c.height = h;
@@ -56,7 +56,7 @@ function sheet(w: number, h = w) {
 
 /** Turns a grey height drawing into the two maps that catch the light: slopes
  *  as a normal map, and low places as rougher than high ones. */
-function relief(height: HTMLCanvasElement, rough: [low: number, high: number]) {
+export function relief(height: HTMLCanvasElement, rough: [low: number, high: number]) {
   const { width: w, height: h } = height;
   const src = height.getContext("2d")!.getImageData(0, 0, w, h).data;
   const [normal, ng] = sheet(w, h);
@@ -86,7 +86,7 @@ function relief(height: HTMLCanvasElement, rough: [low: number, high: number]) {
   return { normal, rough: roughC };
 }
 
-function texture(c: HTMLCanvasElement, colour: boolean) {
+export function texture(c: HTMLCanvasElement, colour: boolean) {
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = colour ? THREE.SRGBColorSpace : THREE.NoColorSpace;
   t.wrapS = t.wrapT = THREE.RepeatWrapping;

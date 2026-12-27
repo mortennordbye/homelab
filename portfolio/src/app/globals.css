@@ -985,3 +985,28 @@ body.place-immersive > main {
   }
   .sheet::before { display: none !important; }
 }
+
+/* The tunnel between My place and the inside of the server. */
+.server-ray {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 120vmax;
+  height: 120vmax;
+  margin: -60vmax 0 0 -60vmax;
+  mask-image: radial-gradient(circle, transparent 5%, #000 13%, #000 30%, transparent 48%);
+  animation: server-rush 0.95s cubic-bezier(0.5, 0, 0.9, 0.6) infinite;
+  will-change: transform, opacity;
+}
+
+@keyframes server-rush {
+  0%   { transform: scale(0.12) rotate(0deg); opacity: 0; }
+  25%  { opacity: 0.95; }
+  100% { transform: scale(3.4) rotate(16deg); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .server-ray {
+    display: none;
+  }
+}
