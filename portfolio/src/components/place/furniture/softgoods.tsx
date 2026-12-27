@@ -9,7 +9,7 @@ import { drawn } from "./parts";
 type P = [number, number, number];
 
 /** More points along the same line, for a bar that bends without corners. */
-const eased = (path: V3[], n = 24) =>
+export const eased = (path: V3[], n = 24) =>
   new THREE.CatmullRomCurve3(path.map((p) => new THREE.Vector3(...p))).getPoints(n).map((p) => p.toArray() as V3);
 
 /** A felt storage bin, its sides bellied by what is in it, with a lid and a leather pull. */
@@ -47,14 +47,14 @@ export function Bin({ position, size: [w, h, d], colour }: { position: P; size: 
   );
 }
 
-/** Hanging cloth: a flattened tube with folds that deepen towards the hem. */
-function hang(key: string, len: number, width: (t: number) => number, deep: (t: number) => number, folds: number, seed: number) {
+/** Hanging cloth: a flattened tube with folds that deepen towards the hem. `bias` above 1 gathers its rows at the top. */
+function hang(key: string, len: number, width: (t: number) => number, deep: (t: number) => number, folds: number, seed: number, bias = 1) {
   return once(key, () => {
     const N = 56;
     const R = 26;
     return surface(N, R, (i, j) => {
       const a = ((i % N) / N) * Math.PI * 2;
-      const t = j / R;
+      const t = (j / R) ** bias;
       const close = j === 0 ? 0.02 : 1;
       const fold = 1 + (0.03 + t * 0.2) * Math.sin(a * folds + seed + noise(t * 2, seed, 4) * 1.2) * (0.6 + 0.4 * noise(a * 1.2, t * 2, seed));
       const sq = (v: number) => Math.sign(v) * Math.abs(v) ** 0.75;
@@ -63,21 +63,32 @@ function hang(key: string, len: number, width: (t: number) => number, deep: (t: 
         -t * len + noise(a * 1.5, 0, seed + 2) * 0.012 * t,
         sq(Math.sin(a)) * deep(t) * fold * close,
       ];
-    }, (i, j) => [(i / N) * 0.6, (1 - j / R) * len]);
+    }, (i, j) => [(i / N) * 0.6, (1 - (j / R) ** bias) * len]);
   });
 }
 
 /** A coat seen from the side it hangs by: shoulder, sleeve and hem. */
 export function Coat({ top, len, colour, seed }: { top: number; len: number; colour: string; seed: number }) {
   const wool = <meshStandardMaterial {...cloth("linen")} color={colour} roughness={0.96} metalness={0} side={THREE.DoubleSide} />;
-  const ease = (t: number) => Math.min(1, t * 7) ** 0.55;
+  const ease = (t: number) => Math.min(1, t * 11) ** 0.6;
+  const arm = (t: number) => Math.min(1, t * 14) ** 0.5;
   return (
     <group position={[0, top, 0]}>
-      <mesh geometry={hang(`coat${len},${seed}`, len, (t) => 0.02 + ease(t) * 0.045 + t * 0.012, (t) => 0.03 + ease(t) * 0.085 + t * 0.02, 5, seed)} castShadow>{wool}</mesh>
+      <mesh geometry={hang(`coat${len},${seed}`, len, (t) => 0.026 + ease(t) * 0.032 + t * 0.014, (t) => 0.04 + ease(t) * 0.068 + t * 0.022, 5, seed, 1.7)} castShadow>{wool}</mesh>
       <mesh
-        position={[0.028, -0.05, 0.085]}
-        rotation={[0.05, 0, 0]}
-        geometry={hang(`sleeve${len},${seed}`, len * 0.72, (t) => 0.03 + 0.012 * Math.sin(Math.PI * Math.min(1, t * 1.3)) - t * 0.004, (t) => 0.034 + 0.016 * Math.sin(Math.PI * Math.min(1, t * 1.3)) - t * 0.006, 3, seed + 5)}
+        position={[0.004, -0.034, 0.092]}
+        rotation={[-0.03, 0, 0]}
+        geometry={hang(`sleeve${len},${seed}`, Math.min(0.6, len * 0.7), (t) => arm(t) * (0.045 - t * 0.013), (t) => arm(t) * (0.042 - t * 0.012), 3, seed + 5, 1.7)}
+        castShadow
+      >{wool}</mesh>
+      {/* The collar, turned down over itself and higher at the nape. */}
+      <mesh
+        geometry={once("coat-collar", () =>
+          loft(([[0.027, 0.05, -0.05], [0.03, 0.053, -0.01], [0.034, 0.057, 0.008], [0.039, 0.062, 0.009], [0.045, 0.069, -0.004], [0.053, 0.08, -0.042], [0.05, 0.078, -0.045]] as V3[]).map(([x, z, y]) =>
+            Array.from({ length: 24 }, (_, i) => {
+              const a = (i / 24) * Math.PI * 2;
+              return [Math.cos(a) * x, y - Math.cos(a) * 0.014, Math.sin(a) * z] as V3;
+            }))))}
         castShadow
       >{wool}</mesh>
     </group>

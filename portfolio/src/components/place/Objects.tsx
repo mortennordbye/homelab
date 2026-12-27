@@ -14,6 +14,9 @@ import { Interactive } from "./interaction";
 import { useRoomLang } from "./lang";
 import { ACCENT } from "./Panels";
 import { PAPER, litPaper } from "@/components/materials/paper";
+import { cloth } from "@/components/materials/cloth";
+import { DuffelTrim, duffelBody } from "./furniture/wearables";
+import { MERGE_STATIC } from "./StaticMerge";
 import type { CareerData } from "./shelf";
 
 const text: Dict<{
@@ -653,34 +656,18 @@ export function GymBag({
     >
       {(hovered) => (
         <group position={position} rotation={rotation}>
-          {/* body */}
-          <RoundedBox
-            position={[0, 0.13, 0]}
-            args={[0.44, 0.24, 0.24]}
-            radius={0.09}
-            smoothness={5}
-            castShadow
-            receiveShadow
-          >
+          <mesh geometry={duffelBody()} castShadow receiveShadow>
             <meshStandardMaterial
-              color={hovered ? "#3f4a55" : "#333c46"}
+              {...cloth("linen")}
+              color={hovered ? "#4a5663" : "#3d4854"}
               roughness={0.88}
               emissive={hovered ? "#ffd9a6" : "#000000"}
               emissiveIntensity={hovered ? 0.22 : 0}
             />
-          </RoundedBox>
-          {/* handles */}
-          {[-0.06, 0.06].map((x) => (
-            <mesh key={x} position={[x, 0.27, 0]} rotation={[0, 0, 0]} castShadow>
-              <torusGeometry args={[0.055, 0.008, 8, 20, Math.PI]} />
-              <meshStandardMaterial color="#20262c" roughness={0.7} />
-            </mesh>
-          ))}
-          {/* zip line */}
-          <mesh position={[0, 0.243, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-            <planeGeometry args={[0.36, 0.012]} />
-            <meshStandardMaterial color="#8b949e" roughness={0.5} metalness={0.6} />
           </mesh>
+          <group userData={MERGE_STATIC}>
+            <DuffelTrim />
+          </group>
         </group>
       )}
     </Interactive>
