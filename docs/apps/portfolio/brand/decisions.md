@@ -682,6 +682,12 @@ projects" opens the rest. The full list of thirteen was too long to scroll past.
 `<details>`, like the one on the CV, so every link stays in the HTML. Arrows are SVG icons and
 not the text arrow, because iOS draws that one as an emoji.
 
+**2026-12-27.** Visitors to `/place` can go into one of the servers in the TV bench. The way in is
+the machine itself, not the front door, which still leads to the site. Green stays with the lights of
+nodes that are ready, and all other light in there is brass or amber. The flight inside is the one
+camera move in `/place` that the visitor does not steer. Any key ends it, and reduced motion removes
+it. A stairwell with mailboxes and a cellar was tried as another place to go, and left out.
+
 **2026-12-26.** `/place` breaks §1 and §2 on purpose. It now copies the owner's real flat: green
 and white walls, light oak, white fronts, grey floor boards and the owner's own furniture, with
 ceiling spots and scenes that work like the lights at home. The owner chose a true picture of the

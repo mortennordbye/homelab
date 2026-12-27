@@ -100,6 +100,8 @@ All under `portfolio/src/`.
 | `components/place/feed.ts` | `/api/v1/infra` polling and staleness rules, `useRepos` and `useProjectRepos`. |
 | `components/place/interaction.tsx` | Look-at-and-press: raycast registry, `Interactive` wrapper. |
 | `components/place/StaticMerge.tsx` | Wraps `Room`: after mount, draws the static meshes as one mesh per material and hides the originals. `NO_MERGE` is the opt-out. |
+| `components/place/WayIn.tsx` | What draws the visitor into the server: the light on the floor (`Threads`), the lit front and the dust (`Lure`), and the camera drag (`Pull`). |
+| `components/place/server/` | The inside of the server. `Inside.tsx` is its Canvas and HUD, `layout.ts` its measures and what is solid, `Walk.tsx` the flight and the walk, `aim.ts` the picking, `facts.ts` the hardware and the live rows, `text.ts` all its text in both languages. See "The inside of the server". |
 | `components/place/LightPanel.tsx` | The lights button and the panel behind it: a switch, a dimmer and scenes per room. |
 | `components/place/Hud.tsx` | Aiming dot, look-at prompt, keybinds, `InfoPanel` sheet. |
 | `components/place/LeaderLabel.tsx`, `components/place/Marker.tsx` | The house annotation device the prompts are built from, and its brass marker. |
@@ -359,6 +361,33 @@ this shelf. See the logbook in `brand/decisions.md`. Everywhere else the rules h
 - Moving parts carry `NO_MERGE`. Colours come from the shared `paint` cache, so equal colours
   share one material and merge.
 - The paper labels are tinted down. Untinted paper this close to the hall lamp blooms.
+
+### The inside of the server
+
+The right one of the three small servers in the TV bench (`hyper3`) takes the visitor in. `E` or a
+tap on it starts the pull, and `I` opens its hardware card. The visitor walks among the projects,
+the parts of the machine and live numbers, and `Q`, the button or the air grille leads back to
+the spot they left from.
+
+- `PlaceClient` owns where the visitor is (`Where`). The server is a second Canvas over the flat,
+  in its own chunk. The flat's frame loop stops while the visitor is away. The chunk is fetched when
+  somebody comes near the bench, never sooner, so the flat does not pay for it.
+- `Tunnel` covers the build of the second scene, so it uses CSS transforms only. JavaScript
+  animation would stop there, because the main thread is busy.
+- A server that fails to load or to draw, or that loses its WebGL context, sends the visitor home.
+- One metre inside is 3.5 mm in the flat. The hardware comes from `content/hardware.ts`, the
+  projects from `content/repos.ts` and the live rows from `/api/v1/infra`. A field that the feed
+  leaves out leaves its row out, and a card with no live row says so.
+- Green is only for the lights of nodes that are ready, and only while the feed is fresh.
+  Everything else that glows is brass or amber.
+- Picking is by point and reach (`useItem`), not by mesh: the parts are merged or instanced.
+- The left front of the bench opens by itself, once, and is hinged away from the entrance. The
+  other way round, the open leaf hides the lit server from everybody who follows the light.
+- `public/place/server-view.webp` is a picture of the flat from where the server stands. Take it
+  again when the living room changes.
+- Text follows the site copy rules, and `tests/place-server.spec.ts` checks it. That test also
+  makes the whole trip on an emulated phone in both languages. It walks blind against solid things,
+  so a move of the stove, the bench or the lantern can break its route.
 
 ### Screens and DOM layers
 
@@ -622,6 +651,10 @@ the brass-pin hint, and any key or click enters. Only a click can take pointer l
 needs a user gesture, and the nav click that brought the visitor here does not survive the
 navigation. So WASD works immediately, and mouse-look may need one click. Touch visitors get an
 entry gate instead.
+
+The way into the server is the one exception. The visitor asks for it with a key press, the pull
+takes 1.75 seconds, and any key or tap cuts the flight inside short. With reduced motion there is
+no pull and no flight, only a fade.
 
 Progress tracks real assets through `useProgress`. Readiness is gated on the Suspense boundary
 resolving (`SceneReady`), not on the percentage. Progress reaches 100 while the last texture is

@@ -57,6 +57,7 @@ import {
   type InfoCard,
 } from "./Hud";
 import type { Inspected } from "./Devices";
+import { Pull, WayInContext, type PullState } from "./WayIn";
 import type { CareerData, ShelfBook, ShelfCert, ShelfData } from "./shelf";
 import type { SourceExcerpt } from "@/lib/source-excerpt";
 import { TerminalScreen } from "./Terminal";
@@ -1017,6 +1018,7 @@ const Scene = memo(function Scene({
   onStand,
   visitor,
   dragging,
+  pulled,
 }: {
   data: PanelProps;
   source: SourceExcerpt;
@@ -1080,6 +1082,8 @@ const Scene = memo(function Scene({
   onStand: () => void;
   visitor: boolean;
   dragging: boolean;
+  /** On the way into the server, or out of it. */
+  pulled: boolean;
 }) {
   const [stepsOn, setStepsOn] = useState(0);
   const composer = useRef<EffectComposerImpl | null>(null);
@@ -1189,12 +1193,12 @@ const Scene = memo(function Scene({
             blank canvas. */}
         <Body
           // Zoomed onto a screen from a stand, the eye has left the body behind.
-          hidden={visitor || dragging || (seated === null && (desktopActive || printerOpen))}
+          hidden={visitor || dragging || pulled || (seated === null && (desktopActive || printerOpen))}
           seat={seated}
           holding={holdingRemote}
           whole={watching}
         />
-        {holdingRemote && <HeldRemote onPutDown={putDownRemote} onThrow={throwRemote} />}
+        {holdingRemote && !pulled && <HeldRemote onPutDown={putDownRemote} onThrow={throwRemote} />}
         {thrown && <ThrownRemote from={thrown.from} velocity={thrown.velocity} onLand={landRemote} />}
         <SceneReady onReady={onSceneReady} onCompiled={onSceneCompiled} composer={composer} />
         </LightRig>
@@ -1355,14 +1359,25 @@ function certCard(c: ShelfCert, lang: Lang): InfoCard {
   };
 }
 
+/** Where the visitor is. "in" and "out" are the tunnel. */
+export type Where = "flat" | "in" | "server" | "out";
+
 export default function PlaceScene({
   shelf,
   career,
   source,
+  where,
+  onNearServer,
+  onEnterServer,
 }: {
   shelf: ShelfData;
   career: CareerData;
   source: SourceExcerpt;
+  where: Where;
+  /** The visitor is at the TV bench. */
+  onNearServer: () => void;
+  /** The pull is over, so the server takes the screen. */
+  onEnterServer: () => void;
 }) {
   const lang = useRoomLang();
   const t = text[lang];
@@ -1462,7 +1477,26 @@ export default function PlaceScene({
      Without this, WASD still walks you across the room while a card is open
      or you are typing at the terminal — the pointer is released but the key
      handlers are on window and do not know that. */
-  const paused = card !== null || terminalActive || introOpen || playingSnake || watching || printerOpen || desktopActive || lightsOpen;
+  const away = where !== "flat";
+  const [pull, setPull] = useState<PullState>("idle");
+  const [wasAway, setWasAway] = useState(false);
+  if (away !== wasAway) {
+    setWasAway(away);
+    if (!away) setPull("out");
+  }
+  const onPulled = useCallback(() => {
+    if (pull === "in") onEnterServer();
+    else setPull("idle");
+  }, [pull, onEnterServer]);
+  const enterServer = useCallback(() => {
+    setSeated(null);
+    setPull("in");
+  }, []);
+  const wayIn = useMemo(
+    () => ({ near: onNearServer, enter: enterServer, touch: coarse, reduced }),
+    [onNearServer, enterServer, coarse, reduced],
+  );
+  const paused = pull !== "idle" || card !== null || terminalActive || introOpen || playingSnake || watching || printerOpen || desktopActive || lightsOpen;
 
   /* Opening a card releases the pointer, because the card is a DOM panel and
      the visitor needs a cursor to click its link. Closing it hands the pointer
@@ -1489,6 +1523,11 @@ export default function PlaceScene({
   const relock = useCallback(() => {
     if (!coarse) controlsRef.current?.lock();
   }, [coarse]);
+  /* Asked for while the tunnel still covers the screen: once the server's canvas
+     is gone the lock is gone with it, and there is no key press left to carry. */
+  useEffect(() => {
+    if (where === "out") relock();
+  }, [where, relock]);
   const exitTerminal = useCallback(() => {
     setTerminalActive(false);
     relock();
@@ -1814,7 +1853,7 @@ export default function PlaceScene({
           /* The largest cost in the scene is pixels, so this is what gives way
              on a slow machine. See Sharpness. */
           dpr={[1, SHARPNESS[sharpness]]}
-          frameloop={compiled && !(introOpen && warm) ? "always" : "never"}
+          frameloop={compiled && !away && !(introOpen && warm) ? "always" : "never"}
           gl={{
             antialias: false, // the composer multisamples instead
             powerPreference: "high-performance",
@@ -1829,6 +1868,7 @@ export default function PlaceScene({
         >
           {/* Re-provided: the Canvas is its own React root. */}
           <RoomLangContext value={lang}>
+          <WayInContext value={wayIn}>
           <Scene
             data={data}
             source={source}
@@ -1872,7 +1912,10 @@ export default function PlaceScene({
             onStand={standUp}
             visitor={sleep.visitor}
             dragging={sleep.dragging}
+            pulled={pull !== "idle"}
           />
+          </WayInContext>
+          <Pull state={pull} reduced={reduced} onDone={onPulled} />
           <WorldMatrices />
           {sharpness < SHARPNESS.length - 1 && <Sharpness onSlow={() => setSharpness((s) => s + 1)} />}
           {process.env.NODE_ENV !== "production" && <BakeHook />}

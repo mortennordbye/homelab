@@ -1,23 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
+import { PHONE, finger, preparePhone } from "./phone";
 
-// Software WebGL, so the room renders on a runner without a GPU.
-test.use({
-  launchOptions: { args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] },
-  viewport: { width: 390, height: 700 },
-  hasTouch: true,
-  isMobile: true,
-  deviceScaleFactor: 1,
-});
-
-/** Behave like Safari on an iPhone, where Chromium differs. */
-function likeIPhone() {
-  Reflect.deleteProperty(Document.prototype, "exitPointerLock");
-  Reflect.deleteProperty(Element.prototype, "requestPointerLock");
-  // iOS gives every touch a new identifier; Chromium reuses 0, which hides a drag that never ended.
-  let touches = 0;
-  window.addEventListener("touchstart", () => touches++, { capture: true });
-  Object.defineProperty(Touch.prototype, "identifier", { get: () => touches });
-}
+test.use(PHONE);
 
 /** Share of the picture, 0 to 1, that a drag across the room changes. */
 async function turnedByDrag(page: Page, drag: () => Promise<void>) {
@@ -46,31 +30,20 @@ async function turnedByDrag(page: Page, drag: () => Promise<void>) {
 
 test("on a phone the camera still turns after a card is closed", async ({ page, baseURL }) => {
   test.setTimeout(240_000);
-  await page.route((url) => !url.href.startsWith(baseURL!), (route) => route.abort());
-  await page.addInitScript(likeIPhone);
-  const errors: string[] = [];
-  page.on("pageerror", (e) => errors.push(e.message));
+  const errors = await preparePhone(page, baseURL!);
 
   await page.goto("/place/");
   await page.getByRole("button", { name: "come in" }).click();
   await expect(page.getByText("drag to look")).toBeVisible({ timeout: 150_000 });
 
-  const cdp = await page.context().newCDPSession(page);
-  const touch = (type: "touchStart" | "touchMove" | "touchEnd", x = 0, y = 0) =>
-    cdp.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x, y }] });
-  const drag = async (dx: number) => {
-    await touch("touchStart", 200, 250);
-    for (let i = 1; i <= 5; i++) await touch("touchMove", 200 + (i * dx) / 5, 250);
-    await touch("touchEnd");
-  };
+  const { tap, drag } = await finger(page);
 
   // Turn towards the repositories on the shelf until one is within reach.
   await expect(async () => {
     await drag(-40);
     await expect(page.getByText("tap to read")).toBeVisible({ timeout: 2_000 });
   }).toPass({ timeout: 90_000 });
-  // Sent together: with software rendering, a wait between them is longer than a tap may last.
-  await Promise.all([touch("touchStart", 195, 350), touch("touchEnd")]);
+  await tap(195, 350);
   const card = page.locator("div.overflow-y-auto", { has: page.locator("h2") });
   await expect(card).toBeVisible({ timeout: 15_000 });
 

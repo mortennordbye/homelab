@@ -14,6 +14,7 @@ import { Abacus } from "./Abacus";
 import { ALCOVE, BENCH_TOP, CABINET, CABINET_AT, Hallway, NICHE_BATH_SIDE } from "./Hallway";
 import { Outside } from "./Outside";
 import { LedField } from "./Leds";
+import { Threads } from "./WayIn";
 import { HouseDevices, SIDEBOARD_H, SIDEBOARD_TV, Sideboard, type Inspected } from "./Devices";
 import type { InfoCard } from "./Hud";
 import {
@@ -1076,6 +1077,7 @@ export const Room = memo(function Room({
         <Marker position={[0.2, SIDEBOARD_H + 0.1, 0.17]} />
       </group>
       <HouseDevices onInspect={onInspect} />
+      <Threads />
       <LedField />
 
       {/* Curtains on the glazed wall, ceiling track to floor, drawing to the

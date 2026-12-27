@@ -1,7 +1,7 @@
 "use client";
 
 import { RoundedBox } from "@/components/scene/RoundedBox";
-import { useMemo } from "react";
+import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { DEVICE, HOUSE as HOUSE_EN, type DeviceId, type HouseDevice } from "@/content/hardware";
 import { HOUSE as HOUSE_NO, localDevice } from "@/content/no/hardware";
@@ -13,6 +13,8 @@ import { useRoomLang } from "./lang";
 import { MERGE_STATIC } from "./StaticMerge";
 import { Sonos } from "./Sonos";
 import { Led } from "./Leds";
+import { text as serverText } from "./server/text";
+import { Lure, WayInContext } from "./WayIn";
 import { BenchTopThings, OpalLamp } from "./furniture/BenchTop";
 import { Television } from "./furniture/living";
 import { Door } from "./openable";
@@ -582,10 +584,27 @@ export const SIDEBOARD_TV: [number, number, number] = [0.03, SIDEBOARD_H + 0.021
 
 /** The three fronts: where each one starts, and the edge it hangs on. */
 const FRONTS = [
-  { x: -0.6, hinge: -1 },
-  { x: 0, hinge: -1 },
+  // Hinged away from the entrance: the other way round, the open leaf hides the lit server from it.
+  { x: -0.6, hinge: 1 },
+  { x: 0, hinge: 1 },
   { x: 0.6, hinge: 1 },
 ] as const;
+
+/** Runs on a key for as long as it is mounted. */
+function OnKey({ code, run }: { code: string; run: () => void }) {
+  const latest = useRef(run);
+  useEffect(() => {
+    latest.current = run;
+  });
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      if (e.code === code && !e.repeat) latest.current();
+    };
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, [code]);
+  return null;
+}
 
 /** The TV bench: an oak unit with three fronts and the homelab living in it. */
 export function Sideboard({
@@ -624,6 +643,14 @@ export function Sideboard({
   const oak = { ...lightWood("oakVeneer", [1, 1], true, 0.6), metalness: 0 };
   const front = { ...lightWood("oakVeneer", [1, 1], false, 0.6), color: "#cfcabd", metalness: 0 };
   const t = text[lang];
+  const way = useContext(WayInContext);
+  const [near, setNear] = useState(false);
+  const [ajar, setAjar] = useState(false);
+  const comeNear = useCallback(() => {
+    setNear(true);
+    way.near();
+  }, [way]);
+  const server = located(device("hyper3"), "left", lang);
 
   return (
     <group position={position} rotation={rotation}>
@@ -672,7 +699,7 @@ export function Sideboard({
         )),
       )}
       {FRONTS.map(({ x, hinge }) => (
-        <Door key={x} label={t.bench} pivot={[x + hinge * 0.298, bodyY, D / 2 + 0.008]} angle={hinge * 1.85}>
+        <Door key={x} nudge={near && x < 0} onToggle={x < 0 ? setAjar : undefined} label={t.bench} pivot={[x + hinge * 0.298, bodyY, D / 2 + 0.008]} angle={hinge * 1.85}>
           <RoundedBox position={[x, bodyY + 0.003, D / 2 + 0.009]} args={[0.597, bodyH + 0.012, 0.018]} radius={0.002} smoothness={1} castShadow receiveShadow>
             <meshStandardMaterial {...front} />
           </RoundedBox>
@@ -696,9 +723,28 @@ export function Sideboard({
       <Inspectable hw={located(device("hyper2"), "left", lang)} onInspect={onInspect}>
         <ThinkCentre position={[-0.72, floorY + 0.0915, 0.02]} />
       </Inspectable>
-      <Inspectable hw={located(device("hyper3"), "left", lang)} onInspect={onInspect}>
-        <ThinkCentre position={[-0.66, floorY + 0.0915, 0.02]} />
-      </Inspectable>
+      <Interactive
+        label={server.model}
+        detail={way.touch ? server.tag : `${server.tag} · ${serverText[lang].forHardware}`}
+        verb={serverText[lang].goIn}
+        onActivate={way.enter}
+      >
+        {(hovered) => (
+          <>
+            {hovered && <OnKey code="KeyI" run={() => onInspect(server)} />}
+            <ThinkCentre position={[-0.66, floorY + 0.0915, 0.02]} />
+            {/* Wider to aim at, out to the edge of the shelf. The pick ignores `visible`. */}
+            {ajar && (
+              <mesh visible={false} position={[-0.6, floorY + 0.06, 0.18]}>
+                <boxGeometry args={[0.17, 0.27, 0.13]} />
+              </mesh>
+            )}
+          </>
+        )}
+      </Interactive>
+      <group position={[-0.66, floorY + 0.0915, 0.02]}>
+        <Lure depth={0.179} onNear={comeNear} />
+      </group>
       <Inspectable hw={located(device("modem"), "left", lang)} onInspect={onInspect}>
         <IspRouter position={[-0.44, floorY + 0.1, 0.01]} />
       </Inspectable>
