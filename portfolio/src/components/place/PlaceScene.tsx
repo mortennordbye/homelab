@@ -57,7 +57,7 @@ import {
   type InfoCard,
 } from "./Hud";
 import type { Inspected } from "./Devices";
-import { Pull, WayInContext, type PullState } from "./WayIn";
+import { Pull, WayInContext, type PullState, type Spot } from "./WayIn";
 import type { CareerData, ShelfBook, ShelfCert, ShelfData } from "./shelf";
 import type { SourceExcerpt } from "@/lib/source-excerpt";
 import { TerminalScreen } from "./Terminal";
@@ -1019,6 +1019,7 @@ const Scene = memo(function Scene({
   visitor,
   dragging,
   pulled,
+  spotRef,
 }: {
   data: PanelProps;
   source: SourceExcerpt;
@@ -1084,6 +1085,8 @@ const Scene = memo(function Scene({
   dragging: boolean;
   /** On the way into the server, or out of it. */
   pulled: boolean;
+  /** Where they went in. A flat that is built anew puts them back there. */
+  spotRef: React.RefObject<Spot | null>;
 }) {
   const [stepsOn, setStepsOn] = useState(0);
   const composer = useRef<EffectComposerImpl | null>(null);
@@ -1143,9 +1146,14 @@ const Scene = memo(function Scene({
      you cannot steer, and it read as a screensaver rather than a place. */
   useEffect(() => {
     if (phase !== "exploring") return;
+    if (spotRef.current) {
+      camera.position.copy(spotRef.current.pos);
+      camera.quaternion.copy(spotRef.current.quat);
+      return;
+    }
     camera.position.set(...at(4.2, EYE, 5.25));
     camera.lookAt(...at(0.06, 1.5, 4.5));
-  }, [phase, camera]);
+  }, [phase, camera, spotRef]);
 
   return (
     <>
@@ -1367,8 +1375,10 @@ export default function PlaceScene({
   career,
   source,
   where,
+  stowed,
   onNearServer,
   onEnterServer,
+  onBack,
 }: {
   shelf: ShelfData;
   career: CareerData;
@@ -1376,8 +1386,12 @@ export default function PlaceScene({
   where: Where;
   /** The visitor is at the TV bench. */
   onNearServer: () => void;
+  /** Taken out of memory while the visitor is in the server. */
+  stowed: boolean;
   /** The pull is over, so the server takes the screen. */
   onEnterServer: () => void;
+  /** Drawn again after it was stowed. */
+  onBack: () => void;
 }) {
   const lang = useRoomLang();
   const t = text[lang];
@@ -1482,8 +1496,28 @@ export default function PlaceScene({
   const [wasAway, setWasAway] = useState(false);
   if (away !== wasAway) {
     setWasAway(away);
-    if (!away) setPull("out");
+    if (!away) setPull(coarse ? "idle" : "out");
   }
+  const spot = useRef<Spot | null>(null);
+  const [wasStowed, setWasStowed] = useState(false);
+  if (stowed !== wasStowed) {
+    setWasStowed(stowed);
+    // The next canvas has its own shaders to compile.
+    if (stowed) setCompiled(false);
+  }
+  /* On a phone the flat is built anew behind the tunnel. The frames give the
+     bench time to open its door again. */
+  const returning = coarse && where === "out" && !stowed;
+  useEffect(() => {
+    if (contextLost && away) return onBack();
+    if (!returning || !compiled) return;
+    let left = 20;
+    let id = requestAnimationFrame(function wait() {
+      if (left-- > 0) id = requestAnimationFrame(wait);
+      else onBack();
+    });
+    return () => cancelAnimationFrame(id);
+  }, [returning, compiled, contextLost, away, onBack]);
   const onPulled = useCallback(() => {
     if (pull === "in") onEnterServer();
     else setPull("idle");
@@ -1496,7 +1530,7 @@ export default function PlaceScene({
     () => ({ near: onNearServer, enter: enterServer, touch: coarse, reduced }),
     [onNearServer, enterServer, coarse, reduced],
   );
-  const paused = pull !== "idle" || card !== null || terminalActive || introOpen || playingSnake || watching || printerOpen || desktopActive || lightsOpen;
+  const paused = away || pull !== "idle" || card !== null || terminalActive || introOpen || playingSnake || watching || printerOpen || desktopActive || lightsOpen;
 
   /* Opening a card releases the pointer, because the card is a DOM panel and
      the visitor needs a cursor to click its link. Closing it hands the pointer
@@ -1845,6 +1879,7 @@ export default function PlaceScene({
         className={cn("absolute inset-0 z-0", watching && "room-cctv")}
         style={watching ? { ...sleep.canvasStyle, filter: "grayscale(1) contrast(1.15)" } : sleep.canvasStyle}
       >
+        {!stowed && (
         <Canvas
           camera={{ fov: 72, near: 0.1, far: 60, position: at(4.4, 1.5, 5.2) }}
           /* PCF, set explicitly: "soft" asks for PCFSoftShadowMap, which three.js
@@ -1853,7 +1888,7 @@ export default function PlaceScene({
           /* The largest cost in the scene is pixels, so this is what gives way
              on a slow machine. See Sharpness. */
           dpr={[1, SHARPNESS[sharpness]]}
-          frameloop={compiled && !away && !(introOpen && warm) ? "always" : "never"}
+          frameloop={compiled && (!away || returning) && !(introOpen && warm) ? "always" : "never"}
           gl={{
             antialias: false, // the composer multisamples instead
             powerPreference: "high-performance",
@@ -1913,9 +1948,10 @@ export default function PlaceScene({
             visitor={sleep.visitor}
             dragging={sleep.dragging}
             pulled={pull !== "idle"}
+            spotRef={spot}
           />
           </WayInContext>
-          <Pull state={pull} reduced={reduced} onDone={onPulled} />
+          <Pull state={pull} reduced={reduced} spotRef={spot} onDone={onPulled} />
           <WorldMatrices />
           {sharpness < SHARPNESS.length - 1 && <Sharpness onSlow={() => setSharpness((s) => s + 1)} />}
           {process.env.NODE_ENV !== "production" && <BakeHook />}
@@ -1923,6 +1959,7 @@ export default function PlaceScene({
           <ContextGuard onLost={onContextLost} />
           </RoomLangContext>
         </Canvas>
+        )}
       </div>
 
       {disco && <div aria-hidden className="room-disco pointer-events-none absolute inset-0 z-[5]" />}

@@ -44,6 +44,8 @@ for (const { lang, path, enter, ready } of LANGS) {
     const back = server.getByRole("button", { name: t.back });
     await expect(back).toBeVisible({ timeout: 150_000 });
     await expect(server.getByText(t.tapSkip)).toBeVisible();
+    // iOS ends the page when both scenes are in memory.
+    await expect(page.locator("#place-lock-target canvas")).toHaveCount(0);
     await tap(195, 350);
     await expect(server.getByText(t.tapSkip)).toBeHidden({ timeout: 30_000 });
 
