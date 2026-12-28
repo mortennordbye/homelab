@@ -207,6 +207,21 @@ export const LABELS = {
     word(g, s, "Rosso", 0.34, 0.24, "#33231f", 0.8, 500);
     lines(g, s, 0.3, 0.55, 0.4, 3, "#7a6a5c");
   },
+  /* the book on the coffee table: ridges behind each other */
+  mountains: (g, s) => {
+    fill(g, "#d9c7a4", 0, 0, s, s);
+    dot(g, s, 0.68, 0.42, 0.09, 0.0675, "#c4703c");
+    [["#93a39a", 0.5, 0.1], ["#5f7a70", 0.62, 0.13], ["#33483f", 0.76, 0.1]].forEach(([colour, y, rise], k) => {
+      g.fillStyle = colour as string;
+      g.beginPath();
+      g.moveTo(0, s);
+      for (let i = 0; i <= 24; i++) g.lineTo((i / 24) * s, ((y as number) - (rise as number) * Math.abs(Math.sin(i * 0.52 + k * 1.7)) - 0.02 * Math.sin(i * 1.9 + k)) * s);
+      g.lineTo(s, s);
+      g.fill();
+    });
+    word(g, s, "FJELL", 0.16, 0.16, "#33483f", 1.3, 800);
+    word(g, s, "året rundt", 0.28, 0.06, "#33483f", 1.3, 500);
+  },
 } satisfies Record<string, Draw>;
 
 export type Label = keyof typeof LABELS;

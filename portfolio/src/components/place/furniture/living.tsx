@@ -12,6 +12,9 @@ import { MERGE_STATIC } from "../StaticMerge";
 import type { Dict } from "@/lib/i18n";
 import { useRoomLang } from "../lang";
 import { MyStuff } from "../Contents";
+import { lidBox } from "../stock/around";
+import { basket } from "../stock/dry";
+import { Stock } from "../stock/Stock";
 import { BoundBook } from "./desktools";
 import { once } from "./geo";
 import { BLACK, frame, marks, plate } from "./parts";
@@ -447,11 +450,11 @@ export function TallBookcase({
   /** The bin on each shelf, bottom first: width, height, depth, colour. */
   const contents: ([number, number, number, string] | null)[] = [
     null,
-    [0.28, 0.15, 0.2, "#8a6a45"],
+    null,
     [0.3, 0.16, 0.22, "#6a655c"],
     [0.2, 0.1, 0.18, "#6f7174"],
     null,
-    [0.14, 0.09, 0.16, "#5d6b6f"],
+    null,
     null,
   ];
   /** The books on the fifth shelf: width, height, colour. */
@@ -483,6 +486,12 @@ export function TallBookcase({
         <boxGeometry args={[W - T * 2, PLINTH - T, T]} />
         {wood}
       </mesh>
+      <Stock
+        items={[
+          { model: basket(0.29, 0.15, 0.21, "#97743f", true), at: [-0.01, boards[1], D / 2] },
+          { model: lidBox(0.17, 0.1, 0.2, "#5d6b6f", "#4c585c"), at: [-0.03, boards[5], D / 2], turn: [0, 0.06, 0] },
+        ]}
+      />
       {boards.map((y) => (
         <mesh key={y} position={[0, y - T / 2, D / 2]} receiveShadow>
           <boxGeometry args={[W - T * 2, T, D - 0.012]} />

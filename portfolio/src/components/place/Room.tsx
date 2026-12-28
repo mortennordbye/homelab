@@ -29,7 +29,9 @@ import { Printer } from "./Printer";
 import { Marker } from "./Marker";
 import { Door } from "./openable";
 import { Interactive } from "./interaction";
-import { CoffeeTable } from "./furniture/CoffeeTable";
+import { COFFEE_TABLE_TOP, CoffeeTable } from "./furniture/CoffeeTable";
+import { COFFEE_TABLE_STOCK, TOILET_ROLL, WORKTOP } from "./stock/around";
+import { Stock } from "./stock/Stock";
 import { useRoomLang } from "./lang";
 import type { Dict } from "@/lib/i18n";
 import { Html } from "@react-three/drei";
@@ -1158,6 +1160,9 @@ export const Room = memo(function Room({
       {/* Under the sofa's front legs and out toward the TV, clear of the bench. */}
       <JuteRug position={at(1.475, 0, 1.45)} width={1.45} depth={1.9} />
       <CoffeeTable position={centreOf(MARKS.coffeeTable)} rotation={[0, Math.PI / 2, 0]} />
+      <group position={at(1.33, COFFEE_TABLE_TOP, 1.6)}>
+        <Stock items={COFFEE_TABLE_STOCK} />
+      </group>
       <Interactive
         label={t.sofa}
         verb={t.sitDown}
@@ -1438,6 +1443,9 @@ export const Room = memo(function Room({
         <Hob position={[0.3025, 0, 0]} />
         <Oven position={[0.3025, 0, 0]} />
       </KitchenRun>
+      <group position={at(3.895, 0.901, 3.06)} rotation={[0, -Math.PI / 2, 0]}>
+        <Stock items={WORKTOP} />
+      </group>
       <WallUnits position={at(3.745, 0, 3.41)} rotation={[0, -Math.PI / 2, 0]} length={2.42} doors={4} />
       <Extractor position={at(3.72, 1.4, 3.7125)} rotation={[0, -Math.PI / 2, 0]} />
       {/* Square to the wall with its back 20mm off the wall face at 3.90. On
@@ -1512,6 +1520,9 @@ export const Room = memo(function Room({
           built-in comes through the wall to the south, and the west is wall. */}
       <WashingMachine position={at(4.32, 0, 3.95)} rotation={[0, Math.PI / 2, 0]} />
       <Toilet position={at(6.1, 0, 3.1)} rotation={[0, -Math.PI / 2, 0]} />
+      <group position={at(5.5, 0.72, 2.802)}>
+        <Stock items={TOILET_ROLL} />
+      </group>
       {/* Over the basin, not over the WC: the cabinet doors carry the room's
           only mirror. High enough to clear the tap's gooseneck under it. */}
       <WallCabinet position={at(6.3, 1.66, 3.85)} rotation={[0, -Math.PI / 2, 0]} />
