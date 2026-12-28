@@ -3,13 +3,15 @@
 import { useTexture } from "@react-three/drei";
 import * as THREE from "three";
 import { Coats } from "./coats";
-import { WARDROBE } from "./layout";
+
+/** The wardrobe on the path, `z` behind where the visitor comes out. */
+export const WARDROBE = { z: 1.5, w: 1.11, h: 2.36, d: 0.58 };
 
 const { w: W, h: H, d: D, z: Z } = WARDROBE;
 const LEFT = [-0.47, -0.39, -0.32],
   RIGHT = [0.31, 0.39, 0.47];
 
-/** The wardrobe from behind, standing in the snow with the bedroom light in it. */
+/** The wardrobe from behind, standing in the meadow with the bedroom light in it. */
 export function WayBack() {
   const view = useTexture("/place/bedroom-view.webp", (t) => {
     t.colorSpace = THREE.SRGBColorSpace;
@@ -44,10 +46,6 @@ export function WayBack() {
           {oak}
         </mesh>
       ))}
-      <mesh position={[0, H + 0.02, 0]} scale={[1, 0.17, 0.56]} castShadow>
-        <sphereGeometry args={[0.62, 28, 12, 0, Math.PI * 2, 0, Math.PI / 2]} />
-        <meshStandardMaterial color="#e9f0fa" roughness={0.9} />
-      </mesh>
       <mesh position={[0, H / 2, -D / 2]}>
         <planeGeometry args={[W, H]} />
         <meshBasicMaterial map={view} fog={false} toneMapped={false} />
@@ -58,7 +56,6 @@ export function WayBack() {
       </mesh>
       <Coats x={LEFT} y={H - 0.3} seed={2} />
       <Coats x={RIGHT} y={H - 0.3} seed={5} />
-      <pointLight position={[0, 1.5, 0.35]} color="#ffb877" intensity={5} distance={7} decay={1.8} />
     </group>
   );
 }

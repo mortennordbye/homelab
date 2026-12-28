@@ -26,11 +26,11 @@ const PlaceScene = dynamic(() => import("@/components/place/PlaceScene"), {
 
 const loadInside = () => import("@/components/place/server/Inside");
 const Inside = dynamic(loadInside, { ssr: false });
-const loadOutside = () => import("@/components/place/forest/Outside");
+const loadOutside = () => import("@/components/place/fjord/Outside");
 const Outside = dynamic(loadOutside, { ssr: false });
 
 /** How long the way lasts when the other side is ready at once, in ms. */
-const TUNNEL = { server: 1300, forest: 500 };
+const TUNNEL = { server: 1300, fjord: 500 };
 const TUNNEL_BACK = 900;
 
 /** iOS ends the page when both scenes are in memory, so a phone only ever holds one. */
@@ -128,7 +128,7 @@ export default function PlaceClient({
           <Place go={where === "there"} onDrawn={drawn} home={home} />
         </Fallback>
       )}
-      <Tunnel on={where === "in" || where === "out"} back={where === "out"} dark={trip === "forest"} />
+      <Tunnel on={where === "in" || where === "out"} back={where === "out"} dark={trip === "fjord"} />
     </RoomLangContext>
   );
 }
