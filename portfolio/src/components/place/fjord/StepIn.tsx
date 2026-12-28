@@ -63,7 +63,7 @@ export function StepIn({
     const r = run.current;
     if (state === "idle" || reduced || !r || r.t >= 1) return;
     const cam = camera as THREE.PerspectiveCamera;
-    r.t = Math.min(1, r.t + Math.min(raw, 0.05) / 1.5);
+    r.t = Math.min(1, r.t + Math.min(raw, 0.05) / 1.1);
     const s = state === "in" ? r.t * r.t * (1.6 - 0.6 * r.t) : 1 - (1 - r.t) ** 2;
     new THREE.QuadraticBezierCurve3(r.from.pos, r.mid, r.to.pos).getPoint(s, cam.position);
     cam.position.y += Math.sin(r.t * Math.PI * 4) * 0.012 * (1 - r.t);

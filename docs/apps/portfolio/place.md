@@ -426,9 +426,13 @@ and the button on the screen are the short way.
 
 - It is a secret: no text names it while the doors are shut.
 - It uses no name, figure or picture from a book or a film.
-- The walk between the coats is the loading screen (`coatWalk.ts`). It takes 5 seconds the first time
-  and 3 after that. It slows down when the fjord is not ready, and a key or a tap skips it when the
+- The walk between the coats is the loading screen (`coatWalk.ts`). It takes 3.5 seconds the first
+  time and 2 after that. It slows down when the fjord is not ready, and a key or a tap skips it when the
   fjord is ready. Reduced motion gets a fade in its place.
+- The loading starts when the doors open (`prepare` in `fjord.ts`). A phone only downloads then,
+  because the flat still fills its memory.
+- Measure the way in with the normal frame limit. With `--disable-frame-rate-limit` the walk fills the
+  graphics queue and the result is some seconds too long.
 - The trip is the same as the server's, `PlaceClient` and `WayInContext` included. A phone puts the
   flat away in the same way. When a file is missing, the visitor goes home.
 - The visitor comes out in front of the wardrobe with their back to it, not at the spot they left.
