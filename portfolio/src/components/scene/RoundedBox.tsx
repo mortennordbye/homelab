@@ -85,7 +85,7 @@ function creaseNormals(positions: Float32Array, normals: Float32Array, indices: 
  * UVs project from the dominant normal axis, the same as the side-wall and cap
  * UVs of the extruded box it replaced.
  */
-function roundedBox(w: number, h: number, d: number, radius: number, smoothness: number) {
+export function roundedBox(w: number, h: number, d: number, radius: number, smoothness: number) {
   const key = `${w},${h},${d},${radius},${smoothness}`;
   let geometry = cache.get(key);
   if (geometry) return geometry;

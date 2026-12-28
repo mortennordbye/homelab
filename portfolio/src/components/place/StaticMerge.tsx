@@ -1,5 +1,6 @@
 "use client";
 
+import { useFrame } from "@react-three/fiber";
 import { useLayoutEffect, useRef } from "react";
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
@@ -31,11 +32,28 @@ export const MERGE_STATIC = { mergeStatic: true };
 export const MERGE_LEAF = { mergeLeaf: true };
 
 /**
- * userData for an InstancedMesh whose instances stay put in the leaf that holds
- * it, or in the room. All of them in the flat share a BatchedMesh, although an
+ * userData for a mesh that stays put in the leaf that holds it, or in the room.
+ * All of them in the flat share a BatchedMesh per finish, although an
  * `Interactive` sits in between.
  */
 export const MERGE_ITEMS = { mergeItems: true };
+
+/**
+ * userData for the group that holds a cupboard's doors or drawers and its
+ * MERGE_ITEMS. Those are drawn only while one of its leaves is off its rest
+ * pose, so what is behind a shut door costs nothing.
+ */
+export const CUPBOARD = { cupboard: true };
+
+type Cupboard = {
+  leaves: { leaf: THREE.Object3D; at: THREE.Vector3; turn: THREE.Quaternion }[];
+  /** Shows or hides one thing in it. */
+  show: ((open: boolean) => void)[];
+  open: boolean;
+};
+
+const ajar = ({ leaves }: Cupboard) =>
+  leaves.some(({ leaf, at, turn }) => leaf.position.distanceToSquared(at) > 1e-8 || Math.abs(leaf.quaternion.dot(turn)) < 1 - 1e-7);
 
 const KEYED_MAPS = ["map", "normalMap", "roughnessMap", "metalnessMap"] as const;
 const UNSUPPORTED_MAPS = [
@@ -87,7 +105,7 @@ function meshKey(mesh: THREE.Mesh): string | null {
   const props = (mesh as unknown as { __r3f?: { props?: object } }).__r3f?.props;
   const g = mesh.geometry;
   if (
-    ((mesh as THREE.InstancedMesh).isInstancedMesh && !mesh.userData.mergeItems) ||
+    (mesh as THREE.InstancedMesh).isInstancedMesh ||
     (mesh as THREE.SkinnedMesh).isSkinnedMesh ||
     Array.isArray(mesh.material) ||
     mesh.renderOrder !== 0 ||
@@ -131,19 +149,15 @@ function roomOf(mesh: THREE.Mesh) {
 }
 
 /** One thing in a BatchedMesh, following the leaf it belongs to. */
-type Piece = { mesh: THREE.Mesh; leaf: THREE.Object3D; inLeaf: THREE.Matrix4; paint: THREE.Color };
+type Piece = { cupboard: Cupboard | null; mesh: THREE.Mesh; leaf: THREE.Object3D; inLeaf: THREE.Matrix4; paint: THREE.Color };
 
-function pieces(mesh: THREE.Mesh, leaf: THREE.Object3D): Piece[] {
-  const inLeaf = leaf.matrixWorld.clone().invert().multiply(mesh.matrixWorld);
-  if (!(mesh instanceof THREE.InstancedMesh)) return [{ mesh, leaf, inLeaf, paint: paintOf(mesh) }];
-  return Array.from({ length: mesh.count }, (_, i) => {
-    const at = new THREE.Matrix4();
-    const paint = new THREE.Color();
-    mesh.getMatrixAt(i, at);
-    mesh.getColorAt(i, paint);
-    return { mesh, leaf, inLeaf: at.premultiply(inLeaf), paint };
-  });
-}
+const piece = (mesh: THREE.Mesh, leaf: THREE.Object3D, cupboard: Cupboard | null): Piece => ({
+  cupboard,
+  mesh,
+  leaf,
+  inLeaf: leaf.matrixWorld.clone().invert().multiply(mesh.matrixWorld),
+  paint: paintOf(mesh),
+});
 
 const paintOf = (m: THREE.Mesh) => (m.material as THREE.MeshStandardMaterial).color;
 
@@ -181,6 +195,16 @@ function painted(g: THREE.BufferGeometry, { r, g: green, b }: THREE.Color) {
  */
 export function StaticMerge({ children }: { children: React.ReactNode }) {
   const root = useRef<THREE.Group>(null);
+  const cupboards = useRef<Cupboard[]>([]);
+
+  useFrame(() => {
+    for (const c of cupboards.current) {
+      const open = ajar(c);
+      if (open === c.open) continue;
+      c.open = open;
+      for (const show of c.show) show(open);
+    }
+  });
 
   useLayoutEffect(() => {
     const group = root.current;
@@ -192,13 +216,19 @@ export function StaticMerge({ children }: { children: React.ReactNode }) {
     const leafBuckets = new Map<string, Piece[]>();
     // A NO_MERGE subtree is still walked, since a MERGE_STATIC part may sit inside it.
     // `holder` is the leaf that carries this, a NO_MERGE in between or not.
-    const visit = (o: THREE.Object3D, blocked: boolean, leaf: THREE.Object3D | null, holder: THREE.Object3D) => {
+    const visit = (o: THREE.Object3D, blocked: boolean, leaf: THREE.Object3D | null, holder: THREE.Object3D, cupboard: Cupboard | null) => {
       if (!o.visible) return;
+      if (o.userData.cupboard) {
+        cupboard = { leaves: [], show: [], open: false };
+        cupboards.current.push(cupboard);
+      }
       if (o.userData.noMerge) {
         blocked = true;
         leaf = null;
       } else if (o.userData.mergeLeaf) {
         blocked = false;
+        // Not a leaf on a leaf: the pin on the fridge door bobs all the time.
+        if (holder === group) cupboard?.leaves.push({ leaf: o, at: o.position.clone(), turn: o.quaternion.clone() });
         leaf = holder = o;
       } else if (o.userData.mergeStatic && !leaf) blocked = false;
       const items = !!o.userData.mergeItems;
@@ -206,15 +236,19 @@ export function StaticMerge({ children }: { children: React.ReactNode }) {
         const mesh = o as THREE.Mesh;
         const key = meshKey(mesh);
         const mover = items ? holder : leaf;
-        if (key && mover) leafBuckets.set(key, [...(leafBuckets.get(key) ?? []), ...pieces(mesh, mover)]);
+        if (key && mover) leafBuckets.set(key, [...(leafBuckets.get(key) ?? []), piece(mesh, mover, items ? cupboard : null)]);
         else if (key) {
           const bucket = `${roomOf(mesh)}#${key}`;
           buckets.set(bucket, [...(buckets.get(bucket) ?? []), mesh]);
+        } else if (items && cupboard) {
+          // See-through, so it is drawn on its own.
+          mesh.visible = false;
+          cupboard.show.push((open) => (mesh.visible = open));
         }
       }
-      o.children.forEach((c) => visit(c, blocked, leaf, holder));
+      o.children.forEach((c) => visit(c, blocked, leaf, holder, cupboard));
     };
-    group.children.forEach((c) => visit(c, false, null, group));
+    group.children.forEach((c) => visit(c, false, null, group, null));
 
     const made: THREE.Mesh[] = [];
     const hidden: THREE.Mesh[] = [];
@@ -259,6 +293,11 @@ export function StaticMerge({ children }: { children: React.ReactNode }) {
         inLeaf,
         at: new THREE.Matrix4().makeScale(0, 0, 0),
       }));
+      parts.forEach(({ cupboard }, i) => {
+        if (!cupboard) return;
+        batch.setVisibleAt(instances[i].id, false);
+        cupboard.show.push((open) => batch.setVisibleAt(instances[i].id, open));
+      });
       if (mixed) instances.forEach(({ id }, i) => batch.setColorAt(id, parts[i].paint));
       /* In onBeforeRender, not useFrame: only there is every matrixWorld
          current, and onBeforeShadow calls it before each shadow pass. It runs
@@ -287,6 +326,8 @@ export function StaticMerge({ children }: { children: React.ReactNode }) {
     }
 
     return () => {
+      for (const c of cupboards.current) for (const show of c.show) show(true);
+      cupboards.current = [];
       for (const m of made) {
         group.remove(m);
         if (m instanceof THREE.BatchedMesh) m.dispose();

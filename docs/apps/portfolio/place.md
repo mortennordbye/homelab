@@ -71,7 +71,8 @@ All under `portfolio/src/`.
 | `components/place/furniture/` | One file per room (`living`, `kitchen`, `bathroom`, `bedroom`), `textiles` for rugs, curtains and the blind, and `shared` for what more than one room uses. Objects with many parts have their own file. `parts.ts` (metal, glass, bevels), `geo.ts` (shapes) and `sanitary.ts` (bathroom finishes) hold what they share. `softgoods.tsx` holds the hanging and folded cloth, the storage bins, the snake plant and the mug, and `desktools.tsx` the keyboard, mouse, tool tote and pleated lamp, `wearables.tsx` the shoes, hats and scarf. |
 | `components/place/Hallway.tsx` | The entré: coat run, shoe rack, and the tall cabinet (`CABINET`) that holds the case studies. |
 | `components/place/Downlights.tsx` | The recessed ceiling spots, placed by `SPOTS` in `flat.ts`. Their light is baked. |
-| `components/place/Contents.tsx` | What stands inside cupboards, drawers and the fridge, as two instanced meshes. |
+| `components/place/stock/` | What stands inside cupboards, drawers and the fridge. `food`, `dry`, `ware` and `house` hold the models, `labels` the print, `fridge` and `cupboards` what stands where. See "Things in the cupboards". |
+| `components/place/Contents.tsx` | `MyStuff`: household things that are pickable and refuse to be taken. |
 | `components/place/Leds.tsx` | The status LEDs, as one instanced mesh. |
 | `components/place/openable.tsx` | Shared motion for doors, drawers and fronts. |
 | `components/place/Outside.tsx` | The view beyond the windows: spruces at real distances for parallax, over a drawn sky. Unlit. |
@@ -605,11 +606,25 @@ Info cards take their icons from `cardIcons.ts`: brands through the site's own r
 tag gets an icon, with a neutral glyph as the fallback. A bare 0 to 100 value renders as a bar.
 
 Household things that are not portfolio content sit in `MyStuff` (from `Contents.tsx`, and
-every `Items` stock already does). They are pickable, and pressing E gives a refusal. Static
+every `Stock` already does). They are pickable, and pressing E gives a refusal. Static
 geometry that the crosshair must not see through is an `Occluder`: every `OpenBox` carcass.
 An occluder is a disabled target. It blocks what is behind it, never
 wins a tie, and stays in the static merge. Without it, the contents of a closed cupboard are
 pickable through its side.
+
+### Things in the cupboards
+
+A model in `components/place/stock/` is a list of parts. `model()` puts them together as one geometry for each
+finish (`matt`, `gloss`, `metal`, `glass`), with the colours on the vertices. All print is in one
+picture that `build.ts` draws from `LABELS`. So the static merge draws everything of one finish in one batch,
+and a new thing costs triangles but no draw call.
+
+- A cupboard draws its contents only while one of its doors or drawers is open. The group that holds both
+  carries `CUPBOARD`. Without it, everything behind a shut door is drawn in every frame.
+- `glass` is see-through and does not merge. Make a row of glasses one model, never one model per glass.
+- The products are made up. Never use a real brand, or copy a real package.
+- A model stands on y = 0 with its front to +z. In a drawer, a tool lies with its handle to +z.
+- Things in a drawer must stay inside its tray, or they go through the cupboard when it closes.
 
 ### Performance
 
@@ -654,7 +669,7 @@ mesh through one `BatchedMesh` per finish for the whole flat, and each instance 
 leaf's transform. The originals stay hidden and pickable, as with the static merge. The rule is
 the same one level down: nothing inside a leaf may move or change material relative to the leaf
 after mount, unless it has a `NO_MERGE` or a `visible` prop. What stands in the cupboards
-(`Items`) is tagged `MERGE_ITEMS` and joins the same batch.
+(`Stock`) is tagged `MERGE_ITEMS` and joins the same batch.
 
 `skipUnlit.ts` changes three.js's light loop so that a pixel does not work out a lamp that is off or
 out of reach. `nap.ts` adds the pale edge of cloth in the same way, for each

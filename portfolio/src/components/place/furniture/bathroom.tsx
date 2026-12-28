@@ -7,10 +7,11 @@ import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js
 import { Door, Drawer, OpenBox } from "../openable";
 import { Interactive } from "../interaction";
 import { LiveMirror } from "../Mirror";
-import { MERGE_STATIC } from "../StaticMerge";
+import { CUPBOARD, MERGE_STATIC } from "../StaticMerge";
 import type { Dict } from "@/lib/i18n";
 import { useRoomLang } from "../lang";
-import { Items, MIRROR_CABINET, VANITY_LOW, VANITY_TOP } from "../Contents";
+import { MIRROR_CABINET, VANITY_LOW, VANITY_TOP } from "../stock/cupboards";
+import { Stock } from "../stock/Stock";
 import { lathe, loft, once, rrect, smooth, sweep, type V3 } from "./geo";
 import { BLACK, CHROME, DARK, PORCELAIN, SATIN, bar, bend, disc } from "./sanitary";
 import { Water } from "./shared";
@@ -122,7 +123,7 @@ export function Vanity({
   const [on, setOn] = useState(false);
 
   return (
-    <group position={position} rotation={rotation}>
+    <group position={position} rotation={rotation} userData={CUPBOARD}>
       <mesh position={[0, PLINTH / 2 + 0.003, D / 2 - 0.02]} receiveShadow>
         <boxGeometry args={[length - 0.02, PLINTH - 0.006, D - 0.04]} />
         <meshStandardMaterial color="#3a352f" roughness={0.8} metalness={0} />
@@ -157,7 +158,7 @@ export function Vanity({
                 material={<meshStandardMaterial color="#6d6656" roughness={0.8} metalness={0} />}
               />
               <group position={[0, -trayH / 2 + 0.002, 0]}>
-                <Items items={f > 0.5 ? VANITY_TOP : VANITY_LOW} />
+                <Stock items={f > 0.5 ? VANITY_TOP : VANITY_LOW} />
               </group>
             </group>
           </Drawer>
@@ -308,7 +309,7 @@ export function WallCabinet({
   const satin = <meshStandardMaterial {...SATIN} />;
 
   return (
-    <group position={position} rotation={rotation}>
+    <group position={position} rotation={rotation} userData={CUPBOARD}>
       <group position={[0, 0, (D - BURY) / 2]}>
         <OpenBox
           width={W}
@@ -324,7 +325,7 @@ export function WallCabinet({
           {satin}
         </mesh>
       ))}
-      <Items items={MIRROR_CABINET} />
+      <Stock items={MIRROR_CABINET} />
       {/* the back board, clear of the tile the carcass is let into */}
       <mesh position={[0, 0, 0.018]} receiveShadow>
         <boxGeometry args={[W - 0.03, H - 0.03, 0.004]} />

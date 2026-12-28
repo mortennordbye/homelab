@@ -1465,7 +1465,8 @@ export const Room = memo(function Room({
           crosswise under them and the window end left clear to walk in.
           --------------------------------------------------------------- */}
       <MirrorWardrobe position={at(6.01, 0, 0.605)} rotation={[0, -Math.PI / 2, 0]} width={1.11} oak={oak} />
-      <OverbedUnits position={at(6.11, 0, 1.93)} rotation={[0, -Math.PI / 2, 0]} width={1.54} />
+      {/* 4mm clear of the wardrobe: two sides in one plane flicker. */}
+      <OverbedUnits position={at(6.11, 0, 1.932)} rotation={[0, -Math.PI / 2, 0]} width={1.536} />
       <BedLedge />
       <Downlights />
       {/* No detail line: what lying down does is for the visitor to find. */}

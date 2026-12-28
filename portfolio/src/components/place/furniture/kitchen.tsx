@@ -7,15 +7,10 @@ import { PAINT, lightWood } from "@/components/materials/paint";
 import { Door, Drawer, OpenBox } from "../openable";
 import type { Dict } from "@/lib/i18n";
 import { useRoomLang } from "../lang";
-import {
-  COLUMN_STOCK,
-  FRIDGE_DOOR,
-  Items,
-  PANS,
-  UNDER_SINK,
-  drawerStock,
-  wallStock,
-} from "../Contents";
+import { COLUMN_TOP, PANS, drawerStock, underSink, wallStock } from "../stock/cupboards";
+import { FREEZER_STOCK, FRIDGE_DOOR_STOCK, FRIDGE_STOCK, glassShelf } from "../stock/fridge";
+import { CUPBOARD } from "../StaticMerge";
+import { Stock } from "../stock/Stock";
 import { OVEN } from "./Oven";
 import { BLACK, STEEL, VOID, brushed, frame } from "./parts";
 import { DOOR_OPEN } from "./shared";
@@ -208,7 +203,7 @@ export function KitchenRun({
   const w = length / doors;
 
   return (
-    <group position={position} rotation={rotation}>
+    <group position={position} rotation={rotation} userData={CUPBOARD}>
       {/* plinth, set back so the units read as standing off the floor */}
       <mesh position={[0, PLINTH / 2, -0.03]} receiveShadow>
         <boxGeometry args={[length, PLINTH, D - 0.06]} />
@@ -266,7 +261,7 @@ export function KitchenRun({
               <meshStandardMaterial color={PAINT.kitchen} roughness={0.62} metalness={0} />
             </RoundedBox>
           );
-          const underSink = !!cutout && Math.abs(cutout.x - x) < w / 2;
+          const outlet = cutout && cutout.x - x;
           return (
             <group key={i}>
               <Door
@@ -277,7 +272,7 @@ export function KitchenRun({
                 {slab}
               </Door>
               <group position={[x, PLINTH, 0]}>
-                <Items items={underSink ? UNDER_SINK : PANS} />
+                <Stock items={outlet !== undefined && Math.abs(outlet) < w / 2 ? underSink(outlet) : PANS} />
               </group>
             </group>
           );
@@ -307,7 +302,7 @@ export function KitchenRun({
                   material={<meshStandardMaterial color={PAINT.kitchen} roughness={0.85} metalness={0} />}
                 />
                 <group position={[0, -trayH / 2 + 0.002, 0]}>
-                  <Items items={drawerStock(i, j)} />
+                  <Stock items={drawerStock(i, j)} />
                 </group>
               </group>
             </Drawer>
@@ -358,9 +353,9 @@ export function FridgeColumn({
   /* Three compartments, bottom up, each its own box so the reveals between the
      fronts are the ends of real carcasses rather than lines drawn on one. */
   const BAYS = [
-    { y0: PLINTH, h: 0.66, label: "the freezer", shelves: [0.33] },
-    { y0: 0.78, h: 1.28, label: "the fridge", shelves: [0.42, 0.86] },
-    { y0: 2.08, h: 0.34, label: "the cupboard", shelves: [] as number[] },
+    { y0: PLINTH, h: 0.66, label: "the freezer", shelves: [0.33], stock: FREEZER_STOCK },
+    { y0: 0.78, h: 1.28, label: "the fridge", shelves: [0.42, 0.86], stock: FRIDGE_STOCK },
+    { y0: 2.08, h: 0.34, label: "the cupboard", shelves: [], stock: COLUMN_TOP },
   ];
 
   return (
@@ -370,8 +365,8 @@ export function FridgeColumn({
         <meshStandardMaterial color={PAINT.kitchen} roughness={0.72} metalness={0} />
       </mesh>
 
-      {BAYS.map(({ y0, h, label, shelves }) => (
-        <group key={y0} position={[0, y0, 0]}>
+      {BAYS.map(({ y0, h, label, shelves, stock }) => (
+        <group key={y0} position={[0, y0, 0]} userData={CUPBOARD}>
           <group position={[0, h / 2, 0]}>
             <OpenBox
               width={W}
@@ -381,13 +376,7 @@ export function FridgeColumn({
             />
           </group>
           {/* Short of the door, or the fridge door's bins close through them. */}
-          {shelves.map((y) => (
-            <mesh key={y} position={[0, y, -0.065]} receiveShadow>
-              <boxGeometry args={[W - 0.04, 0.014, D - 0.16]} />
-              <meshStandardMaterial color="#767a7d" roughness={0.35} metalness={0.1} />
-            </mesh>
-          ))}
-          <Items items={COLUMN_STOCK[label]} />
+          <Stock items={[...stock, ...shelves.map((y) => ({ model: glassShelf(), at: [0, y, -0.065] as [number, number, number] }))]} />
           {/* All three hinge the same side, as one appliance does. */}
           <Door label={txt.column[label]} pivot={[-W / 2, h / 2, D / 2]} angle={-DOOR_OPEN}>
             <RoundedBox position={[0, h / 2, D / 2 + 0.005]} castShadow args={[W - 0.016, h - 0.014, 0.018]} {...EASED}>
@@ -398,7 +387,7 @@ export function FridgeColumn({
               <meshStandardMaterial color="#8d8c87" roughness={0.8} metalness={0} />
             </mesh>
             {/* the bins on its inside face, which swing out with it */}
-            {label === "the fridge" && <Items items={FRIDGE_DOOR} />}
+            {label === "the fridge" && <Stock items={FRIDGE_DOOR_STOCK} />}
             {/* Only the fridge door carries anything: the freezer under it is
                 too low to read and the cupboard over it too high. */}
             {door && label === "the fridge" && (
@@ -456,7 +445,7 @@ export function WallUnits({
   );
 
   return (
-    <group position={position} rotation={rotation}>
+    <group position={position} rotation={rotation} userData={CUPBOARD}>
       <group position={[0, BOTTOM + H / 2, 0]}>
         <OpenBox
           width={length}
@@ -478,7 +467,7 @@ export function WallUnits({
           <meshStandardMaterial color={PAINT.kitchen} roughness={0.72} metalness={0} />
         </mesh>
       ))}
-      <Items items={stock} />
+      <Stock items={stock} />
 
       {/* Doors hinged on the outer edge of the run, so a pair either side of
           the middle opens away from each other rather than into each other. */}
