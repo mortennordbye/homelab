@@ -194,9 +194,20 @@ The app may be slow under load.
 
 Raise `maxReplicas` or the resource requests, or find what drives the load.
 
+### KubeJobFailed
+
+A Job failed. For a Job from a CronJob, no later run has succeeded. The alert clears on the
+next successful run.
+
+- `kubectl -n <namespace> describe job <job>` for the reason.
+- `kubectl -n <namespace> logs job/<job>` for the output, while the pod exists.
+- A pod with status `Evicted` or `Rejected` points to the node, not to the job.
+
+Delete a failed Job that has no CronJob when you have read the cause.
+
 ### PersistentVolumeFillingUp
 
-A PVC has less than 3 % of its space free, or less than half free and full within 4 days at
+A PVC has less than 3 % of its space free, or less than 20 % free and full within 4 days at
 the rate of the last 6 hours. The app's writes fail when it fills. A database stops.
 
 Static NFS volumes (no storage class) are not checked. They report the whole NAS volume, and

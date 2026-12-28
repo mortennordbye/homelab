@@ -207,8 +207,33 @@ spec:
               HPA `{{ $labels.namespace }}/{{ $labels.horizontalpodautoscaler }}` has been at max replicas for over 15 minutes and cannot scale higher to meet demand. (KEDA-driven HPAs are excluded — their max is set by schedule/trigger, not load.)
               Check: kubectl -n {{ $labels.namespace }} describe hpa {{ $labels.horizontalpodautoscaler }}
 
+        # Replaces the chart's KubeJobFailed (disabled in values.yaml), which fires for as long as
+        # the failed Job object exists. A CronJob that succeeded after the failure is healthy.
+        - alert: KubeJobFailed
+          expr: |
+            max by (namespace, job_name) (kube_job_failed{job="kube-state-metrics"} > 0)
+            unless on (namespace, job_name) (
+              max by (namespace, cronjob, job_name) (
+                label_replace(kube_job_owner{job="kube-state-metrics", owner_kind="CronJob"}, "cronjob", "$1", "owner_name", "(.+)")
+                * on (namespace, job_name) group_left ()
+                max by (namespace, job_name) (kube_job_created{job="kube-state-metrics"})
+              )
+              < on (namespace, cronjob) group_left ()
+              max by (namespace, cronjob) (kube_cronjob_status_last_successful_time{job="kube-state-metrics"})
+            )
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            runbook_url: https://docs.nordbye.it/platform/observability/runbooks/#kubejobfailed
+            summary: 'Job {{ $labels.namespace }}/{{ $labels.job_name }} failed'
+            description: |
+              Job `{{ $labels.namespace }}/{{ $labels.job_name }}` failed, and its CronJob (if it has one) has not succeeded since.
+              Check: kubectl -n {{ $labels.namespace }} describe job {{ $labels.job_name }}
+
         # Replaces the chart's KubePersistentVolumeFillingUp (disabled in values.yaml).
-        # The free-space floor keeps a fresh volume quiet while a restore or migration fills it.
+        # The free-space floor keeps a volume quiet while a restore, a migration or an app's own
+        # nightly backup fills part of it.
         # A static NFS PV (no storage class) reports the whole NAS volume; the NAS alerts cover it.
         # The max per PVC merges the series of each node that mounts it.
         - alert: PersistentVolumeFillingUp
@@ -216,7 +241,7 @@ spec:
             (
               (
                 max by (namespace, persistentvolumeclaim) (predict_linear(kubelet_volume_stats_available_bytes{job="kubelet"}[6h], 4 * 86400)) < 0
-                and max by (namespace, persistentvolumeclaim) (kubelet_volume_stats_available_bytes{job="kubelet"} / kubelet_volume_stats_capacity_bytes{job="kubelet"}) < 0.5
+                and max by (namespace, persistentvolumeclaim) (kubelet_volume_stats_available_bytes{job="kubelet"} / kubelet_volume_stats_capacity_bytes{job="kubelet"}) < 0.2
               )
               or max by (namespace, persistentvolumeclaim) (kubelet_volume_stats_available_bytes{job="kubelet"} / kubelet_volume_stats_capacity_bytes{job="kubelet"}) < 0.03
             )
