@@ -4,11 +4,11 @@ Known gaps that the team agreed to leave for later. Each entry has four parts: *
 
 ## Backups & monitoring
 
-### Worker image cleanup is not applied
-- **What:** apply PR #3133. The kubelet on the three workers then cleans up images at 70 percent disk use, before pod eviction starts at 85 percent. Also find why a full plan of the Talos stack wants to create `helm_release.cilium` and `helm_release.argocd`, which already run.
-- **Why deferred:** the owner chose to do the apply on 29 December.
-- **Unblock:** dry-run the config on one worker, then apply one worker at a time with `-target='talos_machine_configuration_apply.worker["<node>"]'`. Merge the PR after the apply. Do not run a full apply before the two Helm releases are explained.
-- **Where:** `terraform/proxmox/hyper-cluster/k8s/talos/talos-cluster.tf`, `k8s-cilium.tf` and `k8s-argocd.tf` in the same folder.
+### The Talos stack plans to create Cilium and Argo CD again
+- **What:** find why a full plan of the Talos stack wants to create `helm_release.cilium` and `helm_release.argocd`. Both already run, and Argo CD manages them.
+- **Why deferred:** found during a targeted apply of the worker machine configs. It does not affect the cluster while nobody runs a full apply.
+- **Unblock:** compare `terraform state list` with the two releases, then import them or remove the resources. Until then, apply only with `-target`.
+- **Where:** `k8s-cilium.tf` and `k8s-argocd.tf` in `terraform/proxmox/hyper-cluster/k8s/talos/`.
 
 ### NAS Volume 1 is about 80 percent full
 - **What:** add a fourth drive to Storage Pool 1 and expand Volume 1. The DS1522+ has two free bays. Use the same model as the pool (Toshiba `MG10ACA20TE`, 20 TB) or a larger one. This adds about 18 TB. Before the purchase, check the Recycle Bins and Btrfs snapshots on `shared-data`, `k8s-volumes` and `k8s-backups`, and the `archived-*` folders under `/volume1/k8s-volumes/talos`.
@@ -43,6 +43,7 @@ Known gaps that the team agreed to leave for later. Each entry has four parts: *
 ### logeverylift journey login times out in about 3 percent of runs
 - **What:** find why the `login` step of the synthetic logeverylift journey times out. The browser waits 15 s for the redirect to `https://logeverylift.com/` and gets none. Between 13 and 20 December this happened in 28 of about 1,000 runs, 8 of them on 20 December. The cause can be the app, the sign-in rate limit that the synthetic user shares with the home IP, or a 15 s timeout that is too short.
 - **Why deferred:** the alert noise change (PR #2839) only made `UserJourneyFailing` wait for three failed runs. The owner agreed to keep the cause out of that change.
+- **Known:** 54 of the 70 failed runs in one week ran on `genesis-worker-01` (15 percent of the runs there, about 2 percent on the other nodes). The failures include plain page loads and clicks, so the rate limit does not explain them. CPU, memory and disk pressure on that node are not higher.
 - **Unblock:** read the logeverylift sign-in logs at the time of a failed run (`kubectl -n synthetics get jobs` shows the failed ones), and compare with the rate-limit counters.
 - **Where:** `k8s/talos/infra/synthetics/`, the logeverylift app repo, `UserJourneyFailing` in `k8s/talos/infra/kube-prometheus-stack/homelab-alerts.yaml`.
 
