@@ -100,8 +100,9 @@ spec:
             # turns: his wishes take turns, so food does not always lead. interest: what held him more than once can become an interest of his own.
             # home: he sees how his home and his wood are. better: a trouble that comes back bothers him, and his night can make a wish to change it.
             # stone: he can split rock and build with the blocks. Before an image older than 0.0.280 take out turns, interest, home and better first: it does not know them and does not start.
+            # restless: legs that slept enough end a long rest. Before an image older than 0.0.285 take it out first: it does not know it and does not start.
             - name: GROW
-              value: drive,matter,laws,ground,needs,pace,hangs,learns,lore,swift,trails,sprout,sense,wise,pets,birch,turns,interest,home,better,stone
+              value: drive,matter,laws,ground,needs,pace,hangs,learns,lore,swift,trails,sprout,sense,wise,pets,birch,turns,interest,home,better,stone,restless
             # A folder inside the volume, because the root of the disk has a "lost+found" that is not his.
             - name: DATA_DIR
               value: /data/life
