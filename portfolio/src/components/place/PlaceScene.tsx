@@ -33,7 +33,8 @@ import { WallCull } from "./Mirror";
 import { RoomIntro } from "./RoomIntro";
 import * as THREE from "three";
 import type { PointerLockControls as PointerLockControlsImpl } from "three-stdlib";
-import { EYE, FirstPerson, FreeLook, isTyping, type MoveInput } from "./FirstPerson";
+import { FirstPerson, FreeLook, isTyping, type MoveInput } from "./FirstPerson";
+import { EYE } from "./walking";
 import { TouchLook, TouchStick } from "./Touch";
 import { ACCENT, PANELS, panelsFor, type PanelProps } from "./Panels";
 import {

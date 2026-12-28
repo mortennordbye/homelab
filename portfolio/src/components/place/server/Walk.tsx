@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import type { MoveInput } from "../FirstPerson";
 import type { V3 } from "../furniture/geo";
+import { EYE, eyes, halt, newStride, stride } from "../walking";
 import { pick, type Item } from "./aim";
 
 const SENS = 0.0021;
@@ -57,7 +58,8 @@ export function Walk({
   const out = useRef(false);
   const hurry = useRef(false);
   const keys = useRef<Record<string, boolean>>({});
-  const speed = useRef({ x: 0, z: 0, bob: 0, ground: land.ground?.(land.start[0], land.start[2]) ?? 0 });
+  const me = useRef(newStride());
+  const ground = useRef(land.ground?.(land.start[0], land.start[2]) ?? 0);
   const aim = useRef<Item | null>(null);
   const ahead = useMemo(() => new THREE.Vector3(), []);
 
@@ -92,6 +94,7 @@ export function Walk({
     let drag = false;
     const down = (e: KeyboardEvent) => {
       keys.current[e.code] = true;
+      if (e.code === "Space" && !e.repeat) me.current.jump = true;
       if (/^Arrow|Space/.test(e.code)) e.preventDefault();
       if (e.code === "KeyE" && !e.repeat) onUse?.(aim.current);
     };
@@ -143,20 +146,13 @@ export function Walk({
     }
     if (!landed.current && go) {
       landed.current = true;
+      // The key that cut the flight short is not a jump.
+      me.current.jump = false;
       onLand?.();
     }
     if (!paused) {
-      const [k, s, p, yaw] = [keys.current, speed.current, camera.position, camera.rotation.y];
-      const on = (...codes: string[]) => (codes.some((c) => k[c]) ? 1 : 0);
-      let f = on("KeyW", "ArrowUp") - on("KeyS", "ArrowDown") + move.current.y;
-      let r = on("KeyD", "ArrowRight") - on("KeyA", "ArrowLeft") + move.current.x;
-      const n = Math.max(1, Math.hypot(f, r));
-      f /= n;
-      r /= n;
-      const v = on("ShiftLeft", "ShiftRight") ? land.run : land.walk;
-      const ease = 1 - Math.exp(-10 * dt);
-      s.x += ((-Math.sin(yaw) * f + Math.cos(yaw) * r) * v - s.x) * ease;
-      s.z += ((-Math.cos(yaw) * f - Math.sin(yaw) * r) * v - s.z) * ease;
+      const [k, s, p] = [keys.current, me.current, camera.position];
+      stride(s, k, move.current, camera.rotation.y, dt, land);
       // One axis at a time, so that a visitor slides along what they meet.
       if (land.canStand(p.x + s.x * dt, p.z)) p.x += s.x * dt;
       else s.x = 0;
@@ -167,11 +163,9 @@ export function Walk({
         onOut();
         return;
       }
-      const pace = Math.hypot(s.x, s.z);
-      s.bob += Math.min(pace, 4) * dt * 3.4;
-      s.ground += ((land.ground?.(p.x, p.z) ?? 0) - s.ground) * ease;
-      p.y = land.start[1] + s.ground + Math.sin(s.bob) * 0.012 * Math.min(1, pace);
-    }
+      ground.current += ((land.ground?.(p.x, p.z) ?? 0) - ground.current) * (1 - Math.exp(-10 * dt));
+      p.y = land.start[1] - EYE + ground.current + eyes(s, !!k.KeyC, dt);
+    } else halt(me.current);
     const hit = paused ? null : pick(camera.position, camera.getWorldDirection(ahead));
     if (hit !== aim.current) {
       aim.current = hit;

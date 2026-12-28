@@ -110,7 +110,8 @@ All under `portfolio/src/`.
 | `components/place/Hud.tsx` | Aiming dot, look-at prompt, keybinds, `InfoPanel` sheet. |
 | `components/place/LeaderLabel.tsx`, `components/place/Marker.tsx` | The house annotation device the prompts are built from, and its brass marker. |
 | `components/place/RoomIntro.tsx`, `components/place/RoomLoading.tsx` | The desktop intro card and the loading screen, sharing one poster backdrop. |
-| `components/place/FirstPerson.tsx` | WASD, collision (`BLOCKERS`), head bob. Writes the camera position every frame it is enabled, `y` included: anything else that moves the camera has to switch it off first. |
+| `components/place/FirstPerson.tsx` | Movement in the flat: keys, collision (`BLOCKERS`) and what you can stand on. Writes the camera position every frame it is enabled, `y` included: anything else that moves the camera has to switch it off first. |
+| `components/place/walking.ts` | Walk, run, jump, crouch and head bob, shared by `FirstPerson` and `server/Walk.tsx`. Change how a visitor moves here only. A `Land` sets its own walk and run speed, because the places outside are larger than the flat. |
 | `components/place/shelf.ts` | Shared data types for shelf and career. |
 | `components/materials/surface.ts` | PBR surface loader (`useSurface`), shared with the shelf and the bench. |
 | `components/materials/paint.ts` | The flat's paint colours, light wood and tiles, drawn to canvas. |
