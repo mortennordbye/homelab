@@ -79,6 +79,11 @@ grafana:
     storageClassName: syno-nfs-csi
     size: 10Gi
 
+  # Recreate: two pods on the shared NFS volume deadlock a plugin update, since the old
+  # pod holds the plugin files open.
+  deploymentStrategy:
+    type: Recreate
+
   # The log dashboard's Loki queries add over 100Mi on top of the steady working set.
   resources:
     requests:
