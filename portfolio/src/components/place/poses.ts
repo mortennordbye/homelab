@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { CROUCH_EYE, EYE } from "./FirstPerson";
+import { CROUCH_EYE, EYE } from "./walking";
 import { GRIP, type BodyRig, type Pose, SIDES, pitched } from "./bodyRig";
 
 /**

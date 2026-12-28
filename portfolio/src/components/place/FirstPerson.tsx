@@ -25,28 +25,14 @@ import {
   wallBoxes,
   type Box,
 } from "./flat";
+import { eyes, halt, newStride, SLIDE, stride } from "./walking";
 
-export const EYE = 1.66;
-/** Held C. Low enough to look under the wall units and into the shelves. */
-export const CROUCH_EYE = 1.05;
-const CROUCH_WALK = 0.9;
-const WALK = 1.9;
-const RUN = 3.2;
-const ACCEL = 11;
-const DAMP = 9;
-/** Take-off speed for a ~0.55m hop, which clears the bed, and the pull that
- *  brings it back. */
-const JUMP_V = 3.3;
-const GRAVITY = 10;
 /** The highest an eye goes under the 2.5m ceiling. */
 const EYE_MAX = 2.38;
 /** Feet this close under a top step up onto it. */
 const STEP = 0.12;
 /** How far past an edge you still stand on it. */
 const LEDGE = 0.12;
-/** How fast you slide off a side you came down against, in metres a second. */
-const SLIDE = 4;
-
 /** `top` makes a box something to jump up on. Without one it is a wall. */
 type Blocker = Box & { top?: number };
 
@@ -210,25 +196,17 @@ export function FirstPerson({
 }) {
   const { camera } = useThree();
   const keys = useRef<Record<string, boolean>>({});
-  const vel = useRef(new THREE.Vector3());
-  const bob = useRef(0);
-  const eye = useRef(EYE);
-  /** Height of the feet over the floor, and how fast it is changing. */
-  const feet = useRef(0);
+  const s = useRef(newStride());
   /** Where this left the camera. */
   const last = useRef(new THREE.Vector3());
-  const airVel = useRef(0);
-  const jump = useRef(false);
   const fwd = useMemo(() => new THREE.Vector3(), []);
-  const right = useMemo(() => new THREE.Vector3(), []);
-  const want = useMemo(() => new THREE.Vector3(), []);
 
   useEffect(() => {
     const down = (e: KeyboardEvent) => {
       if (isTyping(e.target)) return;
       keys.current[e.code] = true;
       // One hop per press: a held key repeats keydown, and that is not a pogo stick.
-      if (e.code === "Space" && !e.repeat) jump.current = true;
+      if (e.code === "Space" && !e.repeat) s.current.jump = true;
       if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Space"].includes(e.code)) {
         e.preventDefault();
       }
@@ -247,82 +225,40 @@ export function FirstPerson({
 
   // eslint-disable-next-line react-hooks/immutability -- the frame loop moves the camera and its scratch vectors in place by design
   useFrame((_, rawDelta) => {
+    const me = s.current;
     const delta = Math.min(rawDelta, 0.05); // never let a stalled tab teleport the camera
     if (!enabled) {
-      vel.current.multiplyScalar(0);
-      airVel.current = 0;
+      halt(me);
       // Moved by something else, a seat for example: you stand on whatever is
       // under the place it left you.
       if (Math.hypot(camera.position.x - last.current.x, camera.position.z - last.current.z) > 0.02) {
-        feet.current = footing(camera.position.x, camera.position.z, 1);
+        me.feet = footing(camera.position.x, camera.position.z, 1);
         last.current.copy(camera.position);
         // eslint-disable-next-line react-hooks/immutability -- see the useFrame above
-        camera.userData.footing = feet.current;
+        camera.userData.footing = me.feet;
       }
-      jump.current = false;
       return;
     }
-    const k = keys.current;
-    const m = move?.current;
-    // Keys and stick sum, then get normalised below, so holding both cannot
-    // walk faster than either alone.
-    const f = (k.KeyW || k.ArrowUp ? 1 : 0) - (k.KeyS || k.ArrowDown ? 1 : 0) + (m?.y ?? 0);
-    const s = (k.KeyD || k.ArrowRight ? 1 : 0) - (k.KeyA || k.ArrowLeft ? 1 : 0) + (m?.x ?? 0);
-    const crouching = !!k.KeyC;
-    const floor = footing(camera.position.x, camera.position.z, feet.current);
-    const grounded = feet.current <= floor && airVel.current <= 0;
-    if (jump.current && grounded && !crouching) airVel.current = JUMP_V;
-    jump.current = false;
-    if (feet.current > floor || airVel.current > 0) {
-      airVel.current -= GRAVITY * delta;
-      feet.current = Math.max(floor, feet.current + airVel.current * delta);
-      if (feet.current + eye.current > EYE_MAX) {
-        feet.current = Math.max(floor, EYE_MAX - eye.current);
-        airVel.current = Math.min(0, airVel.current);
-      }
-      if (feet.current === floor) airVel.current = 0;
-    } else feet.current = Math.min(floor, feet.current + SLIDE * delta);
+    const floor = footing(camera.position.x, camera.position.z, me.feet);
     // What the feet stand on or fall toward, for `Body`.
     camera.userData.footing = floor;
-    const speed = crouching ? CROUCH_WALK : k.ShiftLeft || k.ShiftRight ? RUN : WALK;
-
     camera.getWorldDirection(fwd);
-    // eslint-disable-next-line react-hooks/immutability -- see the useFrame above
-    fwd.y = 0;
-    fwd.normalize();
-    right.crossVectors(fwd, camera.up).normalize();
-
-    want.set(0, 0, 0).addScaledVector(fwd, f).addScaledVector(right, s);
-    /* Clamped rather than normalised. Normalising caps diagonals, which is what
-       it was for, but it also snaps a half-deflected stick to full speed and
-       throws away the only analog control touch has. */
-    if (want.lengthSq() > 1) want.normalize();
-    want.multiplyScalar(speed);
-
-    // critically-damped-ish approach to the wanted velocity, so starting and
-    // stopping has weight instead of snapping.
-    vel.current.lerp(want, 1 - Math.exp(-(want.lengthSq() > 0 ? ACCEL : DAMP) * delta));
+    stride(me, keys.current, move?.current, Math.atan2(-fwd.x, -fwd.z), delta, { floor, ceiling: EYE_MAX });
 
     const px = camera.position.x;
     const pz = camera.position.z;
     const [nx, nz] = resolve(
-      px + vel.current.x * delta,
-      pz + vel.current.z * delta,
+      px + me.x * delta,
+      pz + me.z * delta,
       px,
       pz,
-      feet.current,
+      me.feet,
       SLIDE * delta,
     );
     camera.position.x = nx;
     camera.position.z = nz;
 
-    // head bob, scaled by actual speed so it stops when you stop
-    const moving = vel.current.length();
-    bob.current += delta * moving * 2.4;
-    // Eased rather than snapped, so crouching is a movement and not a cut.
-    eye.current = THREE.MathUtils.damp(eye.current, crouching ? CROUCH_EYE : EYE, 10, delta);
-    const bobbing = !grounded ? 0 : Math.sin(bob.current * 2) * 0.014 * Math.min(1, moving / WALK);
-    camera.position.y = eye.current + feet.current + bobbing;
+    camera.position.y = eyes(me, !!keys.current.KeyC, delta);
     last.current.copy(camera.position);
   });
 
