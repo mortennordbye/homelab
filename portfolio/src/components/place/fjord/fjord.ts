@@ -4,6 +4,7 @@ import { boat, cabin, PIER, pier, staveChurch } from "./buildings";
 import type { Built, Mesh } from "./build.worker";
 import { rng, terrain } from "./land";
 import {
+  FILES,
   groundMaterial,
   leafMaterial,
   loadTextures,
@@ -42,7 +43,7 @@ function numbers(small: boolean) {
       w.terminate();
       fail(new Error(e.message));
     };
-    w.postMessage({ url: new URL("/place/fjord/land.bin", location.href).href, small });
+    w.postMessage({ url: new URL(FILES[0], location.href).href, small });
   });
 }
 function geometry({ index, attributes }: Mesh) {
@@ -173,10 +174,31 @@ function models(built: Built, t: Textures, small: boolean) {
   };
 }
 
+/** The files and the numbers, asked for when the wardrobe opens. */
+let early: Promise<[Built, Textures]> | undefined;
+const load = (small: boolean) => Promise.all([numbers(small), loadTextures()]);
+/** Starts the work that needs no canvas. A phone only downloads: the flat still fills its memory. */
+export function prepare(small: boolean) {
+  if (small) {
+    for (const f of FILES)
+      void fetch(f)
+        .then((r) => r.arrayBuffer())
+        .catch(() => {});
+    return;
+  }
+  if (early) return;
+  early = load(false);
+  // The way in tries again.
+  early.catch(() => (early = undefined));
+}
+
 export type Fjord = Awaited<ReturnType<typeof makeFjord>>;
 /** The whole place. `small` is for a phone. */
 export async function makeFjord(gl: THREE.WebGLRenderer, small: boolean) {
-  const [built, t] = await Promise.all([numbers(small), loadTextures()]);
+  const loading = early ?? load(small);
+  // Used once: the fjord throws its textures away at the end.
+  early = undefined;
+  const [built, t] = await loading;
   const land = terrain(built.grids);
   const { church, cabin: hut } = land;
   const root = new THREE.Group();

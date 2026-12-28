@@ -14,16 +14,17 @@ import { BUTTON, OnContextLost, Ready, SHADE, TAP } from "../stage";
 import { TouchLook, TouchStick } from "../Touch";
 import { EYE } from "../walking";
 import { coatWalk } from "./coatWalk";
-import { makeFjord, type Fjord } from "./fjord";
+import { makeFjord, prepare, type Fjord } from "./fjord";
 import { text } from "./text";
 import { WARDROBE, WayBack } from "./WayBack";
 
 /** How long the walk between the coats takes at least, in seconds: the first time, and after that. */
-const SECONDS = [5, 3];
+const SECONDS = [3.5, 2];
 /** The walk slows down here when the fjord is not ready, and never gets past `HOLD`. */
 const SLOW = 0.5,
   HOLD = 0.93;
 let been = false;
+export { prepare };
 const nothing = () => {};
 
 /** The walk between the coats. It draws in place of the fjord until that is ready. */

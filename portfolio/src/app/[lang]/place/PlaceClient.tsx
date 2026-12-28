@@ -30,7 +30,7 @@ const loadOutside = () => import("@/components/place/fjord/Outside");
 const Outside = dynamic(loadOutside, { ssr: false });
 
 /** How long the way lasts when the other side is ready at once, in ms. */
-const TUNNEL = { server: 1300, fjord: 500 };
+const TUNNEL = { server: 1300, fjord: 250 };
 const TUNNEL_BACK = 900;
 
 /** iOS ends the page when both scenes are in memory, so a phone only ever holds one. */
@@ -81,7 +81,8 @@ export default function PlaceClient({
 
   // Fetched at the way in, so that the walk in hides most of the wait. A failure shows on the way in.
   const near = useCallback(
-    (to: Trip) => void (to === "server" ? loadInside() : loadOutside()).catch(() => {}),
+    (to: Trip) =>
+      void (to === "server" ? loadInside() : loadOutside().then((m) => m.prepare(isPhone()))).catch(() => {}),
     [],
   );
   const enter = useCallback((to: Trip) => {

@@ -4,7 +4,24 @@ import { SUN } from "./land";
 
 /* What everything in the fjord is made of. All of it goes through `AIR`, so that near and far belong together. */
 
-const FILES = "/place/fjord/";
+const PLACE = "/place/fjord/";
+/** Everything to download, the heights first. */
+export const FILES = [
+  "land.bin",
+  ...[
+    "rock",
+    "rock-n",
+    "stone",
+    "stone-n",
+    "grass",
+    "trail",
+    "plank",
+    "plank-n",
+    "plants",
+    "twigs",
+    "sky",
+  ].map((f) => `${f}.webp`),
+].map((f) => PLACE + f);
 export const sun = new THREE.Vector3(...SUN);
 /** Shared by every material: the seconds, the sun, and where the visitor stands. */
 export const shared = {
@@ -64,7 +81,7 @@ export type Textures = Record<
 export async function loadTextures(): Promise<Textures> {
   const loader = new THREE.TextureLoader();
   const one = async (file: string, colour: boolean, repeat = true) => {
-    const t = await loader.loadAsync(`${FILES}${file}.webp`);
+    const t = await loader.loadAsync(`${PLACE}${file}.webp`);
     if (repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping;
     if (colour) t.colorSpace = THREE.SRGBColorSpace;
     t.anisotropy = 8;
