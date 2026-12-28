@@ -463,9 +463,11 @@ customRules:
 defaultRules:
   create: true
   # homelab-alerts.yaml has a replacement for each: KEDA-driven HPAs are at max by
-  # design, and static NFS PVs report the whole NAS volume.
+  # design, static NFS PVs report the whole NAS volume, and an old failed Job is not a fault
+  # when its CronJob has succeeded since.
   disabled:
     KubeHpaMaxedOut: true
+    KubeJobFailed: true
     KubePersistentVolumeFillingUp: true
   additionalRuleGroupAnnotations:
     alertmanager:
