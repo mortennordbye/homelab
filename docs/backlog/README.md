@@ -4,11 +4,11 @@ Known gaps that the team agreed to leave for later. Each entry has four parts: *
 
 ## Backups & monitoring
 
-### Worker image cleanup is not applied
-- **What:** apply PR #3133. The kubelet on the three workers then cleans up images at 70 percent disk use, before pod eviction starts at 85 percent. Also find why a full plan of the Talos stack wants to create `helm_release.cilium` and `helm_release.argocd`, which already run.
-- **Why deferred:** the owner chose to do the apply on 29 December.
-- **Unblock:** dry-run the config on one worker, then apply one worker at a time with `-target='talos_machine_configuration_apply.worker["<node>"]'`. Merge the PR after the apply. Do not run a full apply before the two Helm releases are explained.
-- **Where:** `terraform/proxmox/hyper-cluster/k8s/talos/talos-cluster.tf`, `k8s-cilium.tf` and `k8s-argocd.tf` in the same folder.
+### The Talos stack plans to create Cilium and Argo CD again
+- **What:** find why a full plan of the Talos stack wants to create `helm_release.cilium` and `helm_release.argocd`. Both already run, and Argo CD manages them.
+- **Why deferred:** found during a targeted apply of the worker machine configs. It does not affect the cluster while nobody runs a full apply.
+- **Unblock:** compare `terraform state list` with the two releases, then import them or remove the resources. Until then, apply only with `-target`.
+- **Where:** `k8s-cilium.tf` and `k8s-argocd.tf` in `terraform/proxmox/hyper-cluster/k8s/talos/`.
 
 ### NAS Volume 1 is about 80 percent full
 - **What:** add a fourth drive to Storage Pool 1 and expand Volume 1. The DS1522+ has two free bays. Use the same model as the pool (Toshiba `MG10ACA20TE`, 20 TB) or a larger one. This adds about 18 TB. Before the purchase, check the Recycle Bins and Btrfs snapshots on `shared-data`, `k8s-volumes` and `k8s-backups`, and the `archived-*` folders under `/volume1/k8s-volumes/talos`.
