@@ -37,6 +37,7 @@ Known gaps that the team agreed to leave for later. Each entry has four parts: *
 ### logeverylift journey login times out in about 3 percent of runs
 - **What:** find why the `login` step of the synthetic logeverylift journey times out. The browser waits 15 s for the redirect to `https://logeverylift.com/` and gets none. Between 13 and 20 December this happened in 28 of about 1,000 runs, 8 of them on 20 December. The cause can be the app, the sign-in rate limit that the synthetic user shares with the home IP, or a 15 s timeout that is too short.
 - **Why deferred:** the alert noise change (PR #2839) only made `UserJourneyFailing` wait for three failed runs. The owner agreed to keep the cause out of that change.
+- **Known:** 54 of the 70 failed runs in one week ran on `genesis-worker-01` (15 percent of the runs there, about 2 percent on the other nodes). The failures include plain page loads and clicks, so the rate limit does not explain them. CPU, memory and disk pressure on that node are not higher.
 - **Unblock:** read the logeverylift sign-in logs at the time of a failed run (`kubectl -n synthetics get jobs` shows the failed ones), and compare with the rate-limit counters.
 - **Where:** `k8s/talos/infra/synthetics/`, the logeverylift app repo, `UserJourneyFailing` in `k8s/talos/infra/kube-prometheus-stack/homelab-alerts.yaml`.
 

@@ -220,6 +220,9 @@ data "talos_machine_configuration" "worker" {
         # the node. A partial evictionHard map zeroes the omitted thresholds, so list all five.
         kubelet = {
           extraConfig = {
+            # Must stay well under 85: eviction starts at 15% free, and image cleanup must run before it.
+            imageGCHighThresholdPercent = 70
+            imageGCLowThresholdPercent  = 60
             kubeReserved = {
               memory = "1Gi"
             }
