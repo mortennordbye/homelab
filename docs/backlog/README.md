@@ -6,7 +6,7 @@ Known gaps that the team agreed to leave for later. Each entry has four parts: *
 
 ### NAS Volume 1 is about 80 percent full
 - **What:** add a fourth drive to Storage Pool 1 and expand Volume 1. The DS1522+ has two free bays. Use the same model as the pool (Toshiba `MG10ACA20TE`, 20 TB) or a larger one. This adds about 18 TB. Before the purchase, check the Recycle Bins and Btrfs snapshots on `shared-data`, `k8s-volumes` and `k8s-backups`, and the `archived-*` folders under `/volume1/k8s-volumes/talos`.
-- **Why deferred:** the drive costs about 10,000 NOK. Tdarr cannot free much more space: seeding files stay, and only about 1.3 TB of H.264 remuxes that no longer seed are left. Tdarr skips them on purpose.
+- **Why deferred:** the drive costs about 10,000 NOK. Tdarr cannot free much more space after the H.264 remuxes that no longer seed: seeding files stay.
 - **Unblock:** the owner buys the drive. Until then, `NasVolumeFillingUp` fires on each large download batch. `PersistentVolumeFillingUp` skips the static PVCs on `shared-data`, because they report the whole volume.
 - **Where:** DSM Storage Manager, `docs/apps/media-stack/README.md` (Tdarr), the NAS alert rules in `k8s/talos/infra/kube-prometheus-stack/`.
 
