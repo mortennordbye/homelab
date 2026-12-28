@@ -14,12 +14,13 @@ import { Interactive } from "../interaction";
 import { Coats } from "../forest/coats";
 import { COATS } from "../forest/StepIn";
 import { text as forestText } from "../forest/text";
-import { MERGE_LEAF, NO_MERGE } from "../StaticMerge";
+import { CUPBOARD, MERGE_LEAF, NO_MERGE } from "../StaticMerge";
 import { WayInContext } from "../WayIn";
 import { LiveMirror } from "../Mirror";
 import type { Dict } from "@/lib/i18n";
 import { useRoomLang } from "../lang";
-import { Items, overbedStock, wardrobeStock } from "../Contents";
+import { overbedStock, wardrobeStock } from "../stock/cupboards";
+import { Stock } from "../stock/Stock";
 import { Bedding } from "./bedding";
 import { DOOR_OPEN } from "./shared";
 
@@ -184,7 +185,7 @@ export function MirrorWardrobe({
   );
 
   return (
-    <group position={position} rotation={rotation}>
+    <group position={position} rotation={rotation} userData={CUPBOARD}>
       {/* 4mm up: a base on the floor plane flickers. */}
       <group position={[0, H / 2 + 0.004, 0]}>
         <OpenBox
@@ -204,7 +205,7 @@ export function MirrorWardrobe({
         <boxGeometry args={[width - 0.04, 0.018, D - 0.05]} />
         <meshStandardMaterial color={OAK.back} roughness={0.8} metalness={0} />
       </mesh>
-      <Items items={stock} />
+      <Stock items={stock} />
       <primitive object={COATS} position={[0, 1.5, -D / 2 + 0.12]} />
       <Interactive
         label={forest.behind}
@@ -284,7 +285,7 @@ export function OverbedUnits({
   const stock = useMemo(() => overbedStock(width, cols, bottom, rowH), [width, cols, bottom, rowH]);
 
   return (
-    <group position={position} rotation={rotation}>
+    <group position={position} rotation={rotation} userData={CUPBOARD}>
       {/* The two rows are separate carcasses, which is what the reveal between
           them is the end of. */}
       {[0, 1].map((row) => (
@@ -305,7 +306,7 @@ export function OverbedUnits({
           <meshStandardMaterial color={PAINT.kitchen} roughness={0.72} metalness={0} />
         </mesh>
       ))}
-      <Items items={stock} />
+      <Stock items={stock} />
 
       {/* Doors separated by a reveal. Push-open in the real room, so no
           handles — the shadow gaps are the whole detail. Each hinges on the
