@@ -10,6 +10,7 @@ import { LiveMirror } from "../Mirror";
 import { CUPBOARD, MERGE_STATIC } from "../StaticMerge";
 import type { Dict } from "@/lib/i18n";
 import { useRoomLang } from "../lang";
+import { HAND_SOAP, SHOWER_SHELF } from "../stock/around";
 import { MIRROR_CABINET, VANITY_LOW, VANITY_TOP } from "../stock/cupboards";
 import { Stock } from "../stock/Stock";
 import { lathe, loft, once, rrect, smooth, sweep, type V3 } from "./geo";
@@ -123,7 +124,7 @@ export function Vanity({
   const [on, setOn] = useState(false);
 
   return (
-    <group position={position} rotation={rotation} userData={CUPBOARD}>
+    <group position={position} rotation={rotation}>
       <mesh position={[0, PLINTH / 2 + 0.003, D / 2 - 0.02]} receiveShadow>
         <boxGeometry args={[length - 0.02, PLINTH - 0.006, D - 0.04]} />
         <meshStandardMaterial color="#3a352f" roughness={0.8} metalness={0} />
@@ -140,6 +141,7 @@ export function Vanity({
       ))}
 
       {/* two drawers with no handle, as fitted: the shadow gap is the grip */}
+      <group userData={CUPBOARD}>
       {([[0.3, 0.083, 0.476], [0.72, 0.496, 0.886]] as const).map(([f, low, high]) => {
         const h = (H - PLINTH) * 0.4 - 0.012;
         const y = PLINTH + (H - PLINTH) * f;
@@ -164,6 +166,7 @@ export function Vanity({
           </Drawer>
         );
       })}
+      </group>
 
       {/* the top, a slab with an eased edge over the fronts */}
       <RoundedBox position={[0, TOP - 0.0185, D / 2 + 0.001]} args={[length + 0.02, 0.037, D + 0.028]} radius={0.004} smoothness={3} castShadow receiveShadow>
@@ -195,6 +198,10 @@ export function Vanity({
       <mesh geometry={disc(0.007, 0.001, "z", 18)} position={[SPOUT.x, RIM - 0.034, SPOUT.z - 0.109]}>
         {dark}
       </mesh>
+
+      <group position={[-0.28, TOP, 0.16]}>
+        <Stock items={HAND_SOAP} />
+      </group>
 
       {/* The mixer: one bent tube from a flange on the slab to the aerator over
           the waste, with its lever on a side valve. */}
@@ -452,6 +459,10 @@ export function Shower({
             {chrome}
           </RoundedBox>
         ))}
+      </group>
+
+      <group position={[0.5, 1.12, 0]}>
+        <Stock items={SHOWER_SHELF} />
       </group>
 
       {/* The upstand, on the two open sides only: it is what keeps the water

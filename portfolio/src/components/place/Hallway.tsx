@@ -13,6 +13,8 @@ import { PAINT, lightWood } from "@/components/materials/paint";
 import { at, type Rect } from "./flat";
 import { LiveMirror } from "./Mirror";
 import { MyStuff } from "./Contents";
+import { lidBox, openBasket } from "./stock/around";
+import { Stock } from "./stock/Stock";
 import { OpenBox } from "./openable";
 import { Painting } from "./Paintings";
 import { Lamp } from "./light/Rig";
@@ -269,6 +271,14 @@ function ShelfCloset({
         )),
       )}
 
+      <Stock
+        items={[
+          { model: lidBox(bay - 0.09, 0.19, DEEP - 0.12, "#8c8474", "#6f6859"), at: [lx, LEFT[1] + 0.01, z] },
+          { model: lidBox(0.27, 0.15, DEEP - 0.12, "#566660", "#46544f"), at: [lx - 0.03, LEFT[4] + 0.01, z], turn: [0, 0.05, 0] },
+          ...openBasket(bay - 0.09, 0.18, DEEP - 0.12, [rx, RIGHT[2] + 0.01, z]),
+        ]}
+      />
+
       {/* The rail in the right column, and what hangs off it: a tote and a
           couple of soft bags rather than coats, which live in the alcove. */}
       <mesh position={[rx, RAIL_Y, DEEP / 2]} rotation={[0, 0, Math.PI / 2]} castShadow>
@@ -288,17 +298,14 @@ function ShelfCloset({
           only exists on the left. */}
       <Cap position={[lx - 0.06, 1.97, z + 0.02]} turn={0.75} colour="#59606a" />
 
-      {/* What stands on the boards: column, board index, height, colour. The
+      {/* What stands on the boards in felt: column, board index, height, colour. The
           plant is the one green thing in the flat and it is on the left at eye
           level, which is where it is in the photograph. */}
       {([
         [lx, 0, 0.22, "#a08d70"],
-        [lx, 1, 0.2, "#8b7f6c"],
         [lx, 2, 0.26, "#6d7a62"],
-        [lx, 4, 0.18, "#a08d70"],
         [rx, 0, 0.24, "#8b7f6c"],
         [rx, 1, 0.22, "#a08d70"],
-        [rx, 2, 0.2, "#4a4744"],
       ] as const).map(([x, i, h, colour]) => {
         const ys = x === lx ? LEFT : RIGHT;
         return (

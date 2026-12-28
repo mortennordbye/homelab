@@ -71,7 +71,7 @@ All under `portfolio/src/`.
 | `components/place/furniture/` | One file per room (`living`, `kitchen`, `bathroom`, `bedroom`), `textiles` for rugs, curtains and the blind, and `shared` for what more than one room uses. Objects with many parts have their own file. `parts.ts` (metal, glass, bevels), `geo.ts` (shapes) and `sanitary.ts` (bathroom finishes) hold what they share. `softgoods.tsx` holds the hanging and folded cloth, the storage bins, the snake plant and the mug, and `desktools.tsx` the keyboard, mouse, tool tote and pleated lamp, `wearables.tsx` the shoes, hats and scarf. |
 | `components/place/Hallway.tsx` | The entré: coat run, shoe rack, and the tall cabinet (`CABINET`) that holds the case studies. |
 | `components/place/Downlights.tsx` | The recessed ceiling spots, placed by `SPOTS` in `flat.ts`. Their light is baked. |
-| `components/place/stock/` | What stands inside cupboards, drawers and the fridge. `food`, `dry`, `ware` and `house` hold the models, `labels` the print, `fridge` and `cupboards` what stands where. See "Things in the cupboards". |
+| `components/place/stock/` | What stands inside cupboards, drawers and the fridge. `food`, `dry`, `ware` and `house` hold the models, `labels` the print, `fridge` and `cupboards` what stands where. `around` has what stands in the open: the worktop, the coffee table, the bathroom and the storage boxes. See "Things in the cupboards". |
 | `components/place/Contents.tsx` | `MyStuff`: household things that are pickable and refuse to be taken. |
 | `components/place/Leds.tsx` | The status LEDs, as one instanced mesh. |
 | `components/place/openable.tsx` | Shared motion for doors, drawers and fronts. |
@@ -620,7 +620,8 @@ picture that `build.ts` draws from `LABELS`. So the static merge draws everythin
 and a new thing costs triangles but no draw call.
 
 - A cupboard draws its contents only while one of its doors or drawers is open. The group that holds both
-  carries `CUPBOARD`. Without it, everything behind a shut door is drawn in every frame.
+  carries `CUPBOARD`. Without it, everything behind a shut door is drawn in every frame. `Stock` that stands
+  in the open must stay outside that group, or it shows only while a door is open.
 - `glass` is see-through and does not merge. Make a row of glasses one model, never one model per glass.
 - The products are made up. Never use a real brand, or copy a real package.
 - A model stands on y = 0 with its front to +z. In a drawer, a tool lies with its handle to +z.

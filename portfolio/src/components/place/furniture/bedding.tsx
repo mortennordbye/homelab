@@ -200,7 +200,7 @@ export function Bedding({ colour }: { colour: string }) {
       {([-1, 1] as const).map((side) => (
         <group
           key={side}
-          position={[side * 0.345, MATTRESS + 0.073, -0.765]}
+          position={[side * 0.326, MATTRESS + 0.073, -0.765]}
           rotation={[0.17, side * 0.035, side * 0.02]}
         >
           <mesh geometry={once(`pillow${side}`, () => pillowGeometry(side + 2))} castShadow receiveShadow>
