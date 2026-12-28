@@ -63,15 +63,53 @@ customRules:
     # /opt/cni/bin on every node. They are not a workload.
     # BuildKit RUN steps (verksted's dind builds) have no k8s metadata. The
     # buildkit/ container id is the only handle. FlareSolverr patches and runs
-    # its own chromedriver at startup.
+    # its own chromedriver at startup. Tdarr installs its ffmpeg at startup.
     - macro: known_drop_and_execute_activities
       condition: >
         (proc.name=cilium-cni and proc.exepath startswith /opt/cni/bin/)
         or (proc.exepath=/opt/cni/bin/cilium-sysctlfix and container.image.repository=quay.io/cilium/cilium and k8s.ns.name=kube-system)
         or (container.id startswith buildkit/)
         or (container.image.repository=ghcr.io/flaresolverr/flaresolverr and proc.exepath=/app/chromedriver)
+        or (container.image.repository=ghcr.io/haveagitgat/tdarr and proc.exepath in (/usr/lib/jellyfin-ffmpeg/ffmpeg, /usr/lib/jellyfin-ffmpeg/ffprobe))
       override:
         condition: replace
+
+    # Postgres archives and restores WAL through a shell. The upstream CNPG macro does not
+    # match the "sh -c --" form that Postgres 18 uses.
+    - macro: user_shell_container_exclusions
+      condition: >
+        (container.image.repository=ghcr.io/cloudnative-pg/postgresql and proc.pname=postgres
+         and (proc.cmdline startswith "sh -c -- /controller/manager wal-archive "
+              or proc.cmdline startswith "sh -c -- /controller/manager wal-restore "))
+      override:
+        condition: replace
+
+    # Discord rejects a message with an empty field. The upstream outputs of these rules list
+    # ancestors that a container process does not have, so those fields are left out here.
+    - rule: Directory traversal monitored file read
+      output: Read monitored file via directory traversal | file=%fd.name fileraw=%fd.nameraw gparent=%proc.aname[2] gevt_type=%evt.type user=%user.name user_uid=%user.uid user_loginuid=%user.loginuid process=%proc.name proc_exepath=%proc.exepath parent=%proc.pname command=%proc.cmdline terminal=%proc.tty
+      override:
+        output: replace
+
+    - rule: Read sensitive file trusted after startup
+      output: Sensitive file opened for reading by trusted program after startup | file=%fd.name pcmdline=%proc.pcmdline gparent=%proc.aname[2] gevt_type=%evt.type user=%user.name user_uid=%user.uid user_loginuid=%user.loginuid process=%proc.name proc_exepath=%proc.exepath parent=%proc.pname command=%proc.cmdline terminal=%proc.tty
+      override:
+        output: replace
+
+    - rule: Read sensitive file untrusted
+      output: Sensitive file opened for reading by non-trusted program | file=%fd.name gparent=%proc.aname[2] gevt_type=%evt.type user=%user.name user_uid=%user.uid user_loginuid=%user.loginuid process=%proc.name proc_exepath=%proc.exepath parent=%proc.pname command=%proc.cmdline terminal=%proc.tty
+      override:
+        output: replace
+
+    - rule: Run shell untrusted
+      output: Shell spawned by untrusted binary | parent_exe=%proc.pexe parent_exepath=%proc.pexepath pcmdline=%proc.pcmdline gparent=%proc.aname[2] evt_type=%evt.type user=%user.name user_uid=%user.uid user_loginuid=%user.loginuid process=%proc.name proc_exepath=%proc.exepath parent=%proc.pname command=%proc.cmdline terminal=%proc.tty exe_flags=%evt.arg.flags
+      override:
+        output: replace
+
+    - rule: Redirect STDOUT/STDIN to Network Connection in Container
+      output: Redirect stdout/stdin to network connection | gparent=%proc.aname[2] gfd.sip=%fd.sip connection=%fd.name lport=%fd.lport rport=%fd.rport fd_type=%fd.type fd_proto=%fd.l4proto evt_type=%evt.type user=%user.name user_uid=%user.uid user_loginuid=%user.loginuid process=%proc.name proc_exepath=%proc.exepath parent=%proc.pname command=%proc.cmdline terminal=%proc.tty
+      override:
+        output: replace
 
     # Test suites that harden against symlink escape create links to /etc or
     # /root inside /tmp/vk-repos-<random> clones. They run inside dind, where Falco

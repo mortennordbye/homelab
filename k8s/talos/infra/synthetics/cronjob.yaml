@@ -30,6 +30,14 @@ spec:
             fsGroup: 12345
             seccompProfile:
               type: RuntimeDefault
+          # The browser times out far more often on the GPU node, which Plex and Tdarr use.
+          affinity:
+            nodeAffinity:
+              requiredDuringSchedulingIgnoredDuringExecution:
+                nodeSelectorTerms:
+                  - matchExpressions:
+                      - key: hardware.nordbye.it/gpu
+                        operator: DoesNotExist
           containers:
             - name: k6
               image: docker.io/grafana/k6:2.4.0-with-browser

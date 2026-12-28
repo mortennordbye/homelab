@@ -65,7 +65,7 @@ container. Compare the probe timing with the start time of the app.
 
 ### DeploymentUnavailable
 
-A Deployment wants replicas but has had none available for 5 minutes. KEDA scale-to-zero
+A Deployment wants replicas but has had none available for 15 minutes. KEDA scale-to-zero
 apps do not fire this alert, because their spec replicas are 0.
 
 The app is down.
@@ -241,7 +241,7 @@ Free space on the NAS, or remove media that is no longer wanted.
 
 ### ArrAppUnreachable
 
-exportarr reports the app's API as down for 15 minutes while the exporter itself runs.
+exportarr reports the app's API as down for 20 minutes while the exporter itself runs.
 
 The app's UI and automation are down.
 
@@ -252,7 +252,7 @@ The usual cause is a crashed app or a changed API key in its ExternalSecret.
 
 ### MediaExporterDown
 
-Prometheus has not scraped a media stack exporter for 15 minutes. The other media alerts
+Prometheus has not scraped a media stack exporter for 20 minutes. The other media alerts
 are blind.
 
 - `kubectl -n arr-stack get pods`
@@ -530,7 +530,7 @@ See [`../network/traefik.md`](../network/traefik.md) and
 ### InternalSiteDown
 
 A `local.bigd.no` host has failed through the gateway's DNS and Traefik's private gateway for
-10 minutes.
+20 minutes.
 
 The app is unreachable on the LAN and over Tailscale, even if its pods are running.
 
