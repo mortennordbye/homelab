@@ -49,14 +49,14 @@ export const strip = (key: string, rows: [number, number, number, number][], acr
 /** One layer of folded cloth: flat, with round edges that are never quite straight. */
 export const fold = (w: number, t: number, d: number, seed: number) =>
   once(`fold${w},${t},${d},${seed}`, () => {
-    const [nx, half] = [16, 8];
+    const [nx, half] = [7, 5];
     const ring = (x: number, k: number): V3[] => {
       const out: V3[] = [];
       for (const side of [1, -1])
         for (let i = 0; i <= half; i++) {
           const a = side * (Math.PI / 2 - (i / half) * Math.PI);
           const end = side * (d / 2 - t / 2 + noise(x * 9, side * 3, seed) * d * 0.012);
-          const wave = noise(x * 11, i * 0.3 + side, seed + 4) * t * 0.1;
+          const wave = noise(x * 11, (i / half) * 2.4 + side, seed + 4) * t * 0.1;
           out.push([x, t / 2 + (Math.sin(a) * side * t * k) / 2 + wave * k, (end + Math.cos(a) * side * (t / 2)) * (0.985 + 0.015 * k)]);
         }
       return out;

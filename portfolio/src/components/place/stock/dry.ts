@@ -19,7 +19,7 @@ export const pack = (label: Label, colour: string, w: number, h: number, d: numb
 /** A filled bag with a flat seal at each end. `stand` gives it a base instead of a lower seal. */
 export const pouch = (label: Label | null, colour: string, w: number, h: number, d: number, stand = false) =>
   model(`pouch${label}${colour}${w},${h},${d}`, () => {
-    const [nu, nv] = [18, 22];
+    const [nu, nv] = [14, 16];
     const side = (z: 1 | -1) =>
       once(`pouch${w},${h},${d},${stand},${z}`, () =>
         surface(nu, nv, (i, j) => {
@@ -86,7 +86,7 @@ export const shoeBox = (colour: string, lidColour: string) =>
 /** Wicker: canes over and under the uprights, which is the whole surface. */
 export const basket = (w: number, h: number, d: number, colour: string, lidded = false) =>
   model(`basket${w},${h},${d}`, () => {
-    const [nu, nv] = [112, Math.round(h / 0.007) * 2];
+    const [nu, nv] = [72, Math.round(h / 0.011) * 2];
     const R = 0.045;
     const [ex, ez] = [w / 2 - R, d / 2 - R];
     const round = 4 * (ex + ez) + 2 * Math.PI * R;
@@ -122,7 +122,7 @@ export const basket = (w: number, h: number, d: number, colour: string, lidded =
       }),
     );
     const rope = (y: number, r: number): Part => ({
-      g: once(`rim${w},${d},${y},${r}`, () => bar(Array.from({ length: 65 }, (_, i) => { const [x, z] = around(i / 64); return [x, y, z]; }), r, 7)),
+      g: once(`rim${w},${d},${y},${r}`, () => bar(Array.from({ length: 37 }, (_, i) => { const [x, z] = around(i / 36); return [x, y, z]; }), r, 6)),
       colour,
     });
     const parts: Part[] = [{ g: wall, colour }, rope(h, 0.006), { g: roundedBox(w - 0.03, 0.004, d - 0.03, 0.001, 1), at: [0, 0.004, 0], colour: "#6b5133" }];
