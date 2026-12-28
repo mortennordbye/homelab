@@ -9,7 +9,7 @@ import { Traces } from "./server/Traces";
 import { NO_MERGE } from "./StaticMerge";
 
 /** The two places outside the flat. */
-export type Trip = "server" | "forest";
+export type Trip = "server" | "fjord";
 
 /** What the bench and the wardrobe may ask of the room. Set up by PlaceScene. */
 export const WayInContext = createContext<{

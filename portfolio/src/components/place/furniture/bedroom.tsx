@@ -11,9 +11,9 @@ import { ZONES, at } from "../flat";
 import type { Surface } from "@/components/materials/surface";
 import { Door, OpenBox, leafText, useEase } from "../openable";
 import { Interactive } from "../interaction";
-import { Coats } from "../forest/coats";
-import { COATS } from "../forest/StepIn";
-import { text as forestText } from "../forest/text";
+import { Coats } from "../fjord/coats";
+import { COATS } from "../fjord/StepIn";
+import { text as fjordText } from "../fjord/text";
 import { CUPBOARD, MERGE_LEAF, NO_MERGE } from "../StaticMerge";
 import { WayInContext } from "../WayIn";
 import { LiveMirror } from "../Mirror";
@@ -91,19 +91,11 @@ const COATS_AT = {
   left: [0.04, 0.11, 0.18, 0.26, 0.41],
   right: [-0.04, -0.12, -0.19, -0.26, -0.48],
 } as const;
-/** Snow that came in under the coats. Place, half width and height. */
-const DRIFT = [
-  [-0.42, 0.24, 0.05],
-  [-0.22, 0.34, 0.075],
-  [0.08, 0.42, 0.06],
-  [0.33, 0.3, 0.085],
-  [0.47, 0.2, 0.05],
-];
 const wool = new THREE.Vector3();
 
 /**
  * The tall half: two mirrored doors that open from the middle, facing the
- * bedroom door. Behind the coats is the way into the forest. Nothing says so
+ * bedroom door. Behind the coats is the way into the fjord. Nothing says so
  * until the doors are open.
  */
 export function MirrorWardrobe({
@@ -118,7 +110,7 @@ export function MirrorWardrobe({
   oak: Surface;
 }) {
   const txt = text[useRoomLang()];
-  const forest = forestText[useRoomLang()];
+  const fjord = fjordText[useRoomLang()];
   const H = 2.36;
   const D = 0.58;
   const F = 0.035;
@@ -136,7 +128,7 @@ export function MirrorWardrobe({
     });
   });
   const toggle = () => {
-    if (!open) way.near("forest");
+    if (!open) way.near("fjord");
     setOpen(!open);
   };
 
@@ -154,7 +146,7 @@ export function MirrorWardrobe({
     const at = COATS.worldToLocal(wool.copy(camera.position));
     if (!asked.current && at.length() < 3.4) {
       asked.current = true;
-      new THREE.ImageLoader().load("/place/forest-view.webp", (img) => {
+      new THREE.ImageLoader().load("/place/fjord-view.webp", (img) => {
         wood.image = img;
         wood.needsUpdate = true;
       });
@@ -162,7 +154,7 @@ export function MirrorWardrobe({
     furthest.current = Math.max(furthest.current, at.z);
     if (!open || Math.abs(at.x) > 0.35 || at.z > 1 || furthest.current - at.z < 0.15) return;
     furthest.current = at.z;
-    way.enter("forest");
+    way.enter("fjord");
   });
 
   const pane = useMemo(() => new THREE.PlaneGeometry(lw - F * 2, H - F * 2), [lw]);
@@ -208,10 +200,10 @@ export function MirrorWardrobe({
       <Stock items={stock} />
       <primitive object={COATS} position={[0, 1.5, -D / 2 + 0.12]} />
       <Interactive
-        label={forest.behind}
-        verb={forest.stepIn}
+        label={fjord.behind}
+        verb={fjord.stepIn}
         disabled={!open}
-        onActivate={() => way.enter("forest")}
+        onActivate={() => way.enter("fjord")}
       >
         <group userData={NO_MERGE}>
           {(["left", "right"] as const).map((side, i) => (
@@ -228,12 +220,6 @@ export function MirrorWardrobe({
             <meshBasicMaterial map={wood} toneMapped={false} />
           </mesh>
         </group>
-        {DRIFT.map(([x, r, h]) => (
-          <mesh key={x} position={[x, 0.012, -D / 2 + 0.06]} scale={[r, h, 0.16 + r * 0.3]}>
-            <sphereGeometry args={[1, 28, 10, 0, Math.PI * 2, 0, Math.PI / 2]} />
-            <meshStandardMaterial color="#b9c4de" roughness={0.95} emissive="#7f90b8" emissiveIntensity={0.42} />
-          </mesh>
-        ))}
       </Interactive>
 
       <Interactive label={txt.wardrobe} verb={open ? verbs.close : verbs.open} onActivate={toggle}>

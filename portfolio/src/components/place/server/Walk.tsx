@@ -14,6 +14,8 @@ const SECONDS = 3.6;
 export type Land = {
   /** Where they start, facing -z. y is the height of the eyes. */
   start: V3;
+  /** Turned this far to the left at the start. */
+  yaw?: number;
   /** Metres a second. */
   walk: number;
   run: number;
@@ -67,7 +69,7 @@ export function Walk({
     const { camera, gl } = get();
     camera.rotation.order = "YXZ";
     // A new canvas aims its camera at the origin.
-    camera.rotation.set(0, 0, 0);
+    camera.rotation.set(0, land.yaw ?? 0, 0);
     camera.position.set(...land.start);
     if (land.ground) camera.position.y += land.ground(land.start[0], land.start[2]);
     // The lock follows the visitor in: it moves between elements without a new click.

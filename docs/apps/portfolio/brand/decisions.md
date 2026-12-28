@@ -682,6 +682,11 @@ projects" opens the rest. The full list of thirteen was too long to scroll past.
 `<details>`, like the one on the CV, so every link stays in the HTML. Arrows are SVG icons and
 not the text arrow, because iOS draws that one as an emoji.
 
+**2026-12-28.** The fjord behind the coats in `/place` replaces the forest in the snow. It is bright and
+large on purpose, as the opposite of the dark flat. The mountains are real height data, so that the
+place reads as Norway and not as a fantasy world. The coats get colour and embroidered flowers on the
+way in, and that walk is the loading screen.
+
 **2026-12-27.** The bedroom wardrobe in `/place` hides a way into a forest at night, with snow and
 one lamp. It is a secret, so no text on the page names it before the doors are open. The forest is
 our own: it uses no name, figure or picture from a book or a film, and it is not a Christmas scene.

@@ -104,8 +104,8 @@ All under `portfolio/src/`.
 | `components/place/StaticMerge.tsx` | Wraps `Room`: after mount, draws the static meshes as one mesh per material and hides the originals. `NO_MERGE` is the opt-out. |
 | `components/place/WayIn.tsx` | What draws the visitor into the server: the light on the floor (`Threads`), the lit front and the dust (`Lure`), and the camera drag (`Pull`). |
 | `components/place/server/` | The inside of the server. `Inside.tsx` is its Canvas and HUD, `layout.ts` its measures and what is solid, `Walk.tsx` the flight and the walk, `aim.ts` the picking, `facts.ts` the hardware and the live rows, `text.ts` all its text in both languages. See "The inside of the server". |
-| `components/place/forest/` | The forest behind the coats in the wardrobe. `Outside.tsx` is its Canvas and HUD, `layout.ts` the ground, the trees and what is solid, `Forest.tsx` and `spruce.ts` the scene, `WayBack.tsx` the wardrobe in the snow, `coats.tsx` the coats on both sides, `StepIn.tsx` the camera between them. See "The forest in the wardrobe". |
-| `components/place/stage.tsx` | What the server and the forest share around their Canvas. The walk is `server/Walk.tsx`, which takes the place as a `Land`. |
+| `components/place/fjord/` | The fjord behind the coats in the wardrobe. `Outside.tsx` is its Canvas and HUD, `coatWalk.ts` the walk between the coats, `land.ts` the shape of the land, `plants.ts` the plants and trees, `build.worker.ts` the heavy numbers off the main thread, `look.ts` the materials, `buildings.ts` the church, the cabin, the pier and the boat, `fjord.ts` puts it together. `WayBack.tsx` is the wardrobe in the meadow, `coats.tsx` the coats, `StepIn.tsx` the camera between them. See "The fjord in the wardrobe". |
+| `components/place/stage.tsx` | What the server and the fjord share around their Canvas. The walk is `server/Walk.tsx`, which takes the place as a `Land`. |
 | `components/place/LightPanel.tsx` | The lights button and the panel behind it: a switch, a dimmer and scenes per room. |
 | `components/place/Hud.tsx` | Aiming dot, look-at prompt, keybinds, `InfoPanel` sheet. |
 | `components/place/LeaderLabel.tsx`, `components/place/Marker.tsx` | The house annotation device the prompts are built from, and its brass marker. |
@@ -417,23 +417,33 @@ A computer keeps the flat, so the way back is instant.
   makes the whole trip on an emulated phone in both languages. It walks blind against solid things,
   so a move of the stove, the bench or the lantern can break its route.
 
-### The forest in the wardrobe
+### The fjord in the wardrobe
 
-The two mirrored doors of the bedroom wardrobe open from the middle. Behind the coats is a forest at
-night with one lamp. The visitor walks in between the coats or presses `E`, and walks back into the
-wardrobe in the snow to come home. `Q` and the button on the screen are the short way.
+The two mirrored doors of the bedroom wardrobe open from the middle. Behind the coats is a Norwegian
+fjord on a summer evening, with a stave church, a red cabin, a pier and waterfalls. The visitor walks
+in between the coats or presses `E`, and walks back into the wardrobe in the meadow to come home. `Q`
+and the button on the screen are the short way.
 
 - It is a secret: no text names it while the doors are shut.
-- It uses no name, figure or picture from a book or a film, and it has no Christmas decorations.
-- The trip is the same as the server's, `PlaceClient` and `WayInContext` included, with a plain dark
-  screen in place of the tunnel. A phone puts the flat away in the same way.
+- It uses no name, figure or picture from a book or a film.
+- The walk between the coats is the loading screen (`coatWalk.ts`). It takes 5 seconds the first time
+  and 3 after that. It slows down when the fjord is not ready, and a key or a tap skips it when the
+  fjord is ready. Reduced motion gets a fade in its place.
+- The trip is the same as the server's, `PlaceClient` and `WayInContext` included. A phone puts the
+  flat away in the same way. When a file is missing, the visitor goes home.
 - The visitor comes out in front of the wardrobe with their back to it, not at the spot they left.
 - Walking in needs a step towards the coats. Without that rule, somebody who opens the doors from
   close by, or who has just come home, falls in.
-- Trees far from the glade are a light version (`spruce(seed, true)`) and cast no shadow. Shadows are
-  drawn for the first three seconds only.
-- `public/place/forest-view.webp` is what the open wardrobe shows, and `bedroom-view.webp` is what
-  the wardrobe in the snow shows. Both are 512 by 1006. Take them again when the forest, the bedroom
+- The mountains are the real Geirangerfjord, at half its width and 0.62 of its height. `land.bin`
+  holds the heights (`readGrids` in `land.ts` has the format). The meadow is not there in the real
+  fjord. The licence needs the Kartverket credit on the screen.
+- Plants near the visitor are models, and the others are pictures from `plants.webp`. `reachOf` in
+  `fjord.ts` sets where the one becomes the other, and it is the first number to change when a
+  machine is too slow. The limit is 1.5 million triangles and 300 draw calls for each frame on a
+  computer, and 500,000 triangles on a phone.
+- The shadows are drawn once, with every tree in them. Something that moves cannot cast one.
+- `public/place/fjord-view.webp` is what the open wardrobe shows, and `bedroom-view.webp` is what
+  the wardrobe in the meadow shows. Both are 512 by 1006. Take them again when the fjord, the bedroom
   or the living room changes.
 
 ### Screens and DOM layers

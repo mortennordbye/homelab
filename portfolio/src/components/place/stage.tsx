@@ -4,7 +4,7 @@ import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useRef } from "react";
 import * as THREE from "three";
 
-/** What the two scenes outside the flat share: the server and the forest. */
+/** What the two scenes outside the flat share: the server and the fjord. */
 
 export const SHADE = { textShadow: "0 0 8px rgba(0,0,0,0.95)" };
 export const BUTTON =

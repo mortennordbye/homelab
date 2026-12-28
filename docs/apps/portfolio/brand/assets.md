@@ -242,3 +242,13 @@ van Gogh, 1887, from the Dallas Museum of Art's scan (1961.99) on Wikimedia Comm
 poster with its title set under it. `print_arctic_tern.webp` is plate 250, "Arctic Tern", from John
 James Audubon's "The Birds of America", from the DPLA scan on Wikimedia Commons, cropped to the
 plate. Both are marked public domain there.
+
+## 15. The fjord in the wardrobe
+
+The files under `portfolio/public/place/fjord/`:
+
+| File | Source | Licence |
+|---|---|---|
+| `land.bin` | Heights of Geirangerfjord from Kartverket, through the Terrain Tiles on AWS | CC BY 4.0. The credit "© Kartverket, CC BY 4.0" stays on the screen in the fjord. |
+| `sky.webp`, `rock*`, `stone*`, `grass`, `trail`, `plank*` | Poly Haven, made smaller: `belfast_sunset_puresky`, `aerial_rocks_02`, `mossy_rock`, `leafy_grass`, `rocky_trail`, `weathered_planks` | CC0 |
+| `plants.webp`, `twigs.webp` | Drawn from our own models in `plants.ts` | Ours |
