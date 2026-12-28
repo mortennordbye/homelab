@@ -36,7 +36,8 @@ spec:
               Container `{{ $labels.container }}` in pod `{{ $labels.namespace }}/{{ $labels.pod }}` restarted {{ $value | printf "%.0f" }} times in the last 15 minutes.
               Check: kubectl -n {{ $labels.namespace }} logs {{ $labels.pod }} -c {{ $labels.container }} --previous
 
-        # Deployment desires >0 replicas but has 0 available for >5 min.
+        # Deployment desires >0 replicas but has 0 available for >15 min: a Recreate app that
+        # moves or pulls a new image is down for up to 12.
         # Filters out deployments intentionally scaled to 0. The max drops the
         # kube-state-metrics pod label: a move of that pod must not fire it again.
         - alert: DeploymentUnavailable
@@ -44,14 +45,14 @@ spec:
             (max by (namespace, deployment) (kube_deployment_status_replicas_available) == 0)
               and on(namespace, deployment)
             (max by (namespace, deployment) (kube_deployment_spec_replicas) > 0)
-          for: 5m
+          for: 15m
           labels:
             severity: critical
           annotations:
             runbook_url: https://docs.nordbye.it/platform/observability/runbooks/#deploymentunavailable
             summary: 'Deployment {{ $labels.namespace }}/{{ $labels.deployment }} has 0 ready replicas'
             description: |
-              Deployment `{{ $labels.namespace }}/{{ $labels.deployment }}` wants >0 replicas but has 0 available for over 5 minutes.
+              Deployment `{{ $labels.namespace }}/{{ $labels.deployment }}` wants >0 replicas but has 0 available for over 15 minutes.
               Check: kubectl -n {{ $labels.namespace }} describe deploy {{ $labels.deployment }}
 
         - alert: StatefulSetUnavailable
@@ -312,26 +313,28 @@ spec:
             min by (namespace, job) (
               {__name__=~"sonarr_system_status|radarr_system_status|prowlarr_system_status|bazarr_system_status"}
             ) == 0
-          for: 15m
+          # Longer than DeploymentUnavailable, so gluetun's alert can mute this one.
+          for: 20m
           labels:
             severity: critical
           annotations:
             runbook_url: https://docs.nordbye.it/platform/observability/runbooks/#arrappunreachable
             summary: '{{ $labels.job }} cannot reach its app API'
             description: |
-              `{{ $labels.job }}` has reported the app as down for 15 minutes.
+              `{{ $labels.job }}` has reported the app as down for 20 minutes.
               Check: kubectl -n {{ $labels.namespace }} logs deploy/{{ $labels.job }}
 
         - alert: MediaExporterDown
           expr: up{namespace="arr-stack"} == 0
-          for: 15m
+          # Longer than DeploymentUnavailable, so gluetun's alert can mute this one.
+          for: 20m
           labels:
             severity: critical
           annotations:
             runbook_url: https://docs.nordbye.it/platform/observability/runbooks/#mediaexporterdown
             summary: 'Media stack exporter {{ $labels.job }} is down'
             description: |
-              Prometheus has failed to scrape `{{ $labels.job }}` for 15 minutes, so the other media alerts are blind.
+              Prometheus has failed to scrape `{{ $labels.job }}` for 20 minutes, so the other media alerts are blind.
               Check: kubectl -n {{ $labels.namespace }} get pods
 
         # qBittorrent runs inside the gluetun VPN pod; disconnected means the tunnel is down.
@@ -501,14 +504,15 @@ spec:
 
         - alert: InternalSiteDown
           expr: probe_success{job="internal-sites"} == 0
-          for: 10m
+          # Longer than DeploymentUnavailable, so gluetun's alert can mute this one.
+          for: 20m
           labels:
             severity: critical
           annotations:
             runbook_url: https://docs.nordbye.it/platform/observability/runbooks/#internalsitedown
             summary: '{{ $labels.instance }} is down on the private gateway'
             description: |
-              {{ $labels.instance }} has failed through the gateway's DNS and Traefik's private gateway for 10 minutes.
+              {{ $labels.instance }} has failed through the gateway's DNS and Traefik's private gateway for 20 minutes.
               Check the app, its HTTPRoute, and Traefik's private gateway.
 
     # k6 browser journeys from k8s/talos/infra/synthetics, one remote-written run every 10 min.
