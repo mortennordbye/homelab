@@ -43,6 +43,7 @@ spec:
     repository: recordings-pvc-restic
     copyMethod: Direct
     pruneIntervalDays: 7
+    unlock: "2026-12-29"
     retain:
       daily: 14
       weekly: 8
