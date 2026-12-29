@@ -313,7 +313,8 @@ incident. An unverified backup is not a backup.
 
 ### VolSyncBackupStale
 
-A VolSync ReplicationSource missed its nightly restic backup by more than 6 hours.
+A VolSync ReplicationSource is out of sync, or its current sync has not completed, for more
+than 6 hours.
 
 - `kubectl -n <namespace> describe replicationsource <name>`
 - logs of the `volsync-src-<name>` pod.
