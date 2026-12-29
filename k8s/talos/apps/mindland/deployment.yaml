@@ -104,8 +104,9 @@ spec:
             # cup: the clay cup keeps water. Before an image older than the one of 28 December 2026 with cup.json take it out first: it does not know it and does not start.
             # voice: he talks and thinks like a rough human. Before an image older than the one that brought it take it out first: it does not know it and does not start.
             # rows: a walk has a list of what he does there, so he does a whole piece of work in one go
+            # quiet: an act of work needs no words, and what slips out of him is about his body, the weather or somebody.
             - name: GROW
-              value: drive,matter,laws,ground,needs,pace,hangs,learns,lore,swift,trails,sprout,sense,wise,pets,birch,turns,interest,home,better,stone,restless,cup,voice,rows
+              value: drive,matter,laws,ground,needs,pace,hangs,learns,lore,swift,trails,sprout,sense,wise,pets,birch,turns,interest,home,better,stone,restless,cup,voice,rows,quiet
             # A folder inside the volume, because the root of the disk has a "lost+found" that is not his.
             - name: DATA_DIR
               value: /data/life
