@@ -102,8 +102,9 @@ spec:
             # stone: he can split rock and build with the blocks. Before an image older than 0.0.280 take out turns, interest, home and better first: it does not know them and does not start.
             # restless: legs that slept enough end a long rest. Before an image older than 0.0.285 take it out first: it does not know it and does not start.
             # cup: the clay cup keeps water. Before an image older than the one of 28 December 2026 with cup.json take it out first: it does not know it and does not start.
+            # voice: he talks and thinks like a rough human. Before an image older than the one that brought it take it out first: it does not know it and does not start.
             - name: GROW
-              value: drive,matter,laws,ground,needs,pace,hangs,learns,lore,swift,trails,sprout,sense,wise,pets,birch,turns,interest,home,better,stone,restless,cup
+              value: drive,matter,laws,ground,needs,pace,hangs,learns,lore,swift,trails,sprout,sense,wise,pets,birch,turns,interest,home,better,stone,restless,cup,voice
             # A folder inside the volume, because the root of the disk has a "lost+found" that is not his.
             - name: DATA_DIR
               value: /data/life
