@@ -1,6 +1,6 @@
 {
   "_id": "h264ToHevcQsv",
-  "name": "H.264 to HEVC (QSV), skip seeding and remux",
+  "name": "H.264 to HEVC (QSV), skip seeding",
   "description": "",
   "tags": "",
   "flowPlugins": [
@@ -34,7 +34,7 @@
       }
     },
     {
-      "name": "Skip seeding or remux",
+      "name": "Skip seeding, route remux",
       "sourceRepo": "Community",
       "pluginName": "customFunction",
       "version": "1.0.0",
@@ -44,7 +44,7 @@
         "y": 100
       },
       "inputsDB": {
-        "code": "module.exports = async (args) => {\n  const fs = require('fs');\n  const file = args.inputFileObj._id;\n  const nlink = fs.statSync(file).nlink;\n  const remux = /remux/i.test(file);\n  args.jobLog(`links=${nlink} remux=${remux}`);\n  // A second link means a seeding torrent shares this inode; re-encoding would split it into two copies.\n  const skip = nlink > 1 || remux;\n  return { outputFileObj: args.inputFileObj, outputNumber: skip ? 2 : 1, variables: args.variables };\n};\n"
+        "code": "module.exports = async (args) => {\n  const fs = require('fs');\n  const file = args.inputFileObj._id;\n  const nlink = fs.statSync(file).nlink;\n  const remux = /remux/i.test(file);\n  const video = args.inputFileObj.ffProbeData.streams.find((s) => s.codec_type === 'video') || {};\n  // An interlaced or 3D source does not survive this encode, and 4K has its own rules.\n  const encodeRemux = file.startsWith('/data/movies/') && video.codec_name === 'h264'\n    && video.field_order === 'progressive' && !/\\[3D\\]|\\.mk3d$/i.test(file);\n  args.jobLog(`links=${nlink} remux=${remux} encodeRemux=${encodeRemux}`);\n  // A second link means a seeding torrent shares this inode; re-encoding would split it into two copies.\n  let outputNumber = 1;\n  if (nlink > 1 || (remux && !encodeRemux)) outputNumber = 2;\n  else if (remux) outputNumber = 3;\n  return { outputFileObj: args.inputFileObj, outputNumber, variables: args.variables };\n};\n"
       }
     },
     {
@@ -185,6 +185,50 @@
         "x": 650,
         "y": 300
       }
+    },
+    {
+      "name": "FFmpeg Start (remux)",
+      "sourceRepo": "Community",
+      "pluginName": "ffmpegCommandStart",
+      "version": "1.0.0",
+      "id": "startRemux",
+      "position": {
+        "x": 150,
+        "y": 400
+      }
+    },
+    {
+      "name": "HEVC via QSV (remux, quality 15)",
+      "sourceRepo": "Community",
+      "pluginName": "ffmpegCommandSetVideoEncoder",
+      "version": "1.0.0",
+      "id": "encRemux",
+      "position": {
+        "x": 150,
+        "y": 500
+      },
+      "inputsDB": {
+        "outputCodec": "hevc",
+        "ffmpegPresetEnabled": "true",
+        "ffmpegPreset": "slow",
+        "ffmpegQualityEnabled": "true",
+        "ffmpegQuality": "15",
+        "hardwareEncoding": "true",
+        "hardwareType": "qsv",
+        "hardwareDecoding": "true",
+        "forceEncoding": "false"
+      }
+    },
+    {
+      "name": "FFmpeg Execute (remux)",
+      "sourceRepo": "Community",
+      "pluginName": "ffmpegCommandExecute",
+      "version": "1.0.0",
+      "id": "execRemux",
+      "position": {
+        "x": 150,
+        "y": 600
+      }
     }
   ],
   "flowEdges": [
@@ -278,6 +322,34 @@
       "target": "start",
       "targetHandle": null,
       "id": "e16"
+    },
+    {
+      "source": "skip",
+      "sourceHandle": "3",
+      "target": "startRemux",
+      "targetHandle": null,
+      "id": "eRemux1"
+    },
+    {
+      "source": "startRemux",
+      "sourceHandle": "1",
+      "target": "encRemux",
+      "targetHandle": null,
+      "id": "eRemux2"
+    },
+    {
+      "source": "encRemux",
+      "sourceHandle": "1",
+      "target": "execRemux",
+      "targetHandle": null,
+      "id": "eRemux3"
+    },
+    {
+      "source": "execRemux",
+      "sourceHandle": "1",
+      "target": "duration",
+      "targetHandle": null,
+      "id": "eRemux4"
     }
   ]
 }

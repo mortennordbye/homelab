@@ -278,14 +278,17 @@ The node uses the iGPU through Quick Sync, shared with Plex (see
 
 Flow `h264ToHevcQsv`, stored in `tdarr-flow-h264-to-hevc-qsv.json` next to this file:
 
-1. Skip files with more than one link (still seeding) and anything with `remux` in
-   the path.
+1. Skip files with more than one link (still seeding). A file with `remux` in the path
+   leaves the normal flow. In `/data/movies`, a progressive H.264 remux goes straight to
+   an encode at quality 15, then to steps 5 and 6. Its audio order does not change. All
+   other remuxes are skipped: 3D and interlaced video does not survive the encode.
 2. In an MKV with a usable English track, make that track the first audio track and
    the default. Commentary and audio-description tracks do not count. Clear the default
    flag on subtitles in other languages. All streams are copied, so quality does not
    change. Stop with an error if the duration changes by more than 0.5 percent.
 3. Only H.264 video continues.
 4. Encode video to HEVC with QSV, preset slow, quality 23, audio and subtitles copied.
+   Quality 23 removes visible detail from a remux, so remuxes use 15.
 5. Stop with an error if the new file's duration is not within 0.5 percent of the
    original's. This catches a truncated or broken encode.
 6. Replace the original only when the new file is under 85 percent of the old size.
