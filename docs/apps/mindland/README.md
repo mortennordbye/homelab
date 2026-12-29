@@ -143,9 +143,10 @@ Discord at once, the warnings too.
 |---|---|---|
 | `RaccoonWorldIsDown` | no metrics for 10 minutes | check the pod, then its logs |
 | `RaccoonDoesNotThink` | he is awake, but no thought worked for 15 minutes | look for `thought failed` in the logs: the API, the key or the hidden browser |
+| `RaccoonCannotAct` | his mind cannot act for half an hour, and money is not the reason | look at `raccoon_cannot_act_reason`, then for `thought failed` in the logs |
 | `RaccoonDoesNotSee` | no picture for his mind for 15 minutes. He thinks on without one | look for `no picture` in the logs: the hidden browser |
 | `RaccoonHasNoMind` | he runs with `MIND` off after a life with a mind | set `MIND` to `on` |
-| `RaccoonMoneyLimitReached` | the money for today is used | nothing: he goes on after midnight |
+| `RaccoonMoneyLimitReached` | the money for today is used, or too little is left for one more thought | nothing: he goes on after midnight |
 | `RaccoonIsUnhappy` | a low mood for 8 hours | look at the admin page, or visit him |
 | `RaccoonIsInDanger`, `RaccoonIsDying` | his body is very weak | look at the admin page |
 | `RaccoonIsNearTheEndOfHisLife` | he is very old | nothing |
