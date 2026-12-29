@@ -66,6 +66,25 @@ spec:
               He stands still, and his body waits, so he takes no harm. For more than 15 minutes no thought worked, although he is awake and there is money left for today. The usual causes: the Claude API does not answer, the key is not valid, or the hidden browser that makes his view does not start.
               Check: kubectl --context admin@genesis -n mindland logs deploy/mindland | grep "thought failed"
 
+        # He knows himself that his mind cannot act, for example when the API is
+        # away. Then free_to_think can be 0, and DoesNotThink says nothing of it.
+        - alert: RaccoonCannotAct
+          expr: |
+            raccoon_cannot_act_seconds > 1800
+              and raccoon_alive == 1
+              and raccoon_mind_on == 1
+              and raccoon_limit_reached == 0
+          for: 10m
+          keep_firing_for: 15m
+          labels:
+            severity: warning
+          annotations:
+            runbook_url: https://docs.nordbye.it/apps/mindland/#alerts
+            summary: 'His mind cannot act'
+            description: |
+              For more than half an hour his mind cannot act, and money is not the reason. He stands still and takes no harm. The label of raccoon_cannot_act_reason says why: errors or contact mean that the Claude API does not answer.
+              Check: kubectl --context admin@genesis -n mindland logs deploy/mindland | grep "thought failed"
+
         # Without pictures he thinks on, so DoesNotThink says nothing of it.
         - alert: RaccoonDoesNotSee
           expr: raccoon_failed_pictures_in_a_row > 2 and raccoon_alive == 1 and raccoon_mind_on == 1
