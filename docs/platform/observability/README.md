@@ -355,7 +355,7 @@ keep the chart's upstream runbook links.
 | `UserJourneyNotRunning` | no logeverylift journey result for 30 min | critical |
 | `BackupJobStale` | etcd, a `*-db-backup` or a `*-backup-check` CronJob not successful for 26 h, or scheduled and never succeeded | critical |
 | `RestoreTestFailed` | the monthly restore test did not pass, or has not passed for 32 days | critical |
-| `VolSyncBackupStale` | a ReplicationSource out of sync for 6 h | critical |
+| `VolSyncBackupStale` | a ReplicationSource out of sync, or one sync still not complete, for 6 h | critical |
 | `NasDiskUnhealthy` | `diskStatus` or `diskHealthStatus` not 1 for 10 min | critical |
 | `NasRaidDegraded` | `raidStatus` not 1 for 10 min | critical |
 | `NasVolumeAlmostFull` | Volume 1 above 90 % for 1 h; stays firing 6 h after it drops under | critical |

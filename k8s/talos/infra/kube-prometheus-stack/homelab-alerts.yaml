@@ -413,8 +413,22 @@ spec:
               CronJob `{{ $labels.namespace }}/{{ $labels.cronjob }}` has not completed a successful run since it was last scheduled.
               Check: kubectl -n {{ $labels.namespace }} logs job/<latest {{ $labels.cronjob }} job> --all-containers
 
+        # VolSync sets out_of_sync only when the next scheduled run is also due, a day late for a
+        # nightly source. Its mover Job exists only during a sync, so a Job that stays is a stuck
+        # sync. The 30m window covers the gap when VolSync recreates a failed Job.
         - alert: VolSyncBackupStale
-          expr: max by (obj_namespace, obj_name) (volsync_volume_out_of_sync{role="source"}) == 1
+          expr: |
+            max by (obj_namespace, obj_name) (volsync_volume_out_of_sync{role="source"}) == 1
+            or
+            group by (obj_namespace, obj_name) (
+              label_replace(
+                label_replace(
+                  max_over_time(kube_job_created{job="kube-state-metrics", job_name=~"volsync-src-.+"}[30m]),
+                  "obj_name", "$1", "job_name", "volsync-src-(.+)"
+                ),
+                "obj_namespace", "$1", "namespace", "(.+)"
+              )
+            )
           for: 6h
           labels:
             severity: critical
