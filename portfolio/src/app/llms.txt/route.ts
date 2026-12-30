@@ -1,6 +1,7 @@
 import { site } from "@/content/site";
 import { formatPostDate, getAllPosts } from "@/lib/posts";
 import { getAllWork } from "@/lib/work";
+import { services } from "@/content/services";
 import { certs } from "@/content/resume";
 import { pageMeta } from "@/content/pages";
 import { mcp } from "@/content/api";
@@ -22,6 +23,12 @@ Nimtech. Contact: ${site.email}
 MCP server (read-only, no key): ${mcp.url}. Tools: ${mcp.tools.map((t) => t.name).join(", ")}.
 
 Every page has a Markdown copy at the .md link below. All of them in one file: ${site.url}/llms-full.txt
+
+The site is also in Norwegian: ${site.url}/no/
+
+## Services
+
+${services.map((s) => `- [${s.title}](${site.url}/services/${s.slug}.md): ${s.blurb}`).join("\n")}
 
 ## Case studies
 

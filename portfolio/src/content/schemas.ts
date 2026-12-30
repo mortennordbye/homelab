@@ -23,6 +23,12 @@ export const serviceSchema = z.object({
       workSlug: z.string().optional(),
     })
     .optional(),
+  engagements: z
+    .object({
+      items: z.array(z.object({ workSlug: z.string(), text: z.string() })),
+      certs: z.string(),
+    })
+    .optional(),
 });
 export type Service = z.infer<typeof serviceSchema>;
 

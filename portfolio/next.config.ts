@@ -63,6 +63,7 @@ const nextConfig: NextConfig = {
     return [
       { source: "/index.md", destination: "/md/index" },
       { source: "/:page(infrastructure|api|place|brand).md", destination: "/md/:page" },
+      { source: "/services/:slug.md", destination: "/md/services/:slug" },
       { source: "/work/:slug.md", destination: "/md/work/:slug" },
       { source: "/blog/:slug.md", destination: "/md/blog/:slug" },
     ];

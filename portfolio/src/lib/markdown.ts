@@ -2,6 +2,7 @@ import { site } from "@/content/site";
 import { pageMeta } from "@/content/pages";
 import { certs, education, experience, summary } from "@/content/resume";
 import { services } from "@/content/services";
+import type { Service } from "@/content/schemas";
 import { skills } from "@/content/skills";
 import { interests } from "@/content/interests";
 import { deployPath, platform, requestPath } from "@/content/infrastructure";
@@ -91,6 +92,30 @@ ${services
 - Email: ${site.email}
 - Location: ${site.location}
 ${list(site.socials.map((s) => `${s.label}: ${s.href}`))}
+`;
+}
+
+function serviceMarkdown(s: Service): string {
+  const work = getAllWork();
+  const title = (slug: string) => work.find((w) => w.slug === slug)?.title ?? slug;
+  return `# ${s.title}
+
+> ${s.blurb}
+
+- Provider: ${site.firstName} ${site.lastName}, ${site.role}
+- Location: ${site.location}
+
+${s.summary}
+
+## What the work covers
+
+${list(s.bullets)}
+${s.engagements ? `\n## Relevant engagements\n\n${list(s.engagements.items.map((e) => `[${title(e.workSlug)}](${site.url}/work/${e.workSlug}.md): ${e.text}`))}\n\n${s.engagements.certs}\n` : ""}
+## Contact
+
+${site.hero.sub}
+
+Email: ${site.email}
 `;
 }
 
@@ -353,6 +378,9 @@ export function getMarkdownPages(): MarkdownPage[] {
   });
   return [
     page(["index"], "/", "/index.md", `${site.firstName} ${site.lastName}`, homeMarkdown),
+    ...services.map((s) =>
+      page(["services", s.slug], `/services/${s.slug}/`, `/services/${s.slug}.md`, s.title, () => serviceMarkdown(s)),
+    ),
     ...getAllWork().map((w) =>
       page(["work", w.slug], `/work/${w.slug}/`, `/work/${w.slug}.md`, w.title, () => workMarkdown(w)),
     ),

@@ -36,6 +36,9 @@ const text: Dict<{
   shipped: string;
   scope: string;
   covers: string;
+  experience: string;
+  engagements: string;
+  customers: string;
   also: string;
   others: string;
 }> = {
@@ -48,6 +51,10 @@ const text: Dict<{
     shipped: "Shipped",
     scope: "scope",
     covers: "What the work covers.",
+    experience: "experience",
+    engagements: "Relevant engagements.",
+    customers:
+      "I take on work in the private and public sector, in Oslo and remotely. My customers have been large organisations in sectors such as transport, healthcare and aviation. Engagements run through Nimtech, where I am employed as a Senior Platform Engineer.",
     also: "also",
     others: "Other services.",
   },
@@ -60,6 +67,10 @@ const text: Dict<{
     shipped: "Levert",
     scope: "omfang",
     covers: "Hva arbeidet omfatter.",
+    experience: "erfaring",
+    engagements: "Relevante oppdrag.",
+    customers:
+      "Jeg tar oppdrag i privat og offentlig sektor, i Oslo og remote. Kundene har vært store virksomheter innen blant annet transport, helse og luftfart. Innleie går gjennom Nimtech, og der er jeg ansatt som Senior Platform Engineer.",
     also: "også",
     others: "Andre tjenester.",
   },
@@ -82,6 +93,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
     alternates: {
       canonical: url,
       languages: { en: path, nb: localePath("no", path), "x-default": path },
+      ...(lang === "en" ? { types: { "text/markdown": `/services/${s.slug}.md` } } : {}),
     },
     openGraph: openGraph(lang, { url, title: s.seoTitle, description: describe(s.blurb, lang) }),
   };
@@ -206,6 +218,25 @@ export default async function ServicePage({ params }: Params) {
           {(lang === "no" ? siteNo : site).hero.sub}
         </p>
       </Section>
+
+      {s.engagements && (
+        <Section width="wide" eyebrow={t.experience} heading={t.engagements} className="section-rule">
+          <p className="max-w-2xl text-fg-2 leading-relaxed">{t.customers}</p>
+          <ul className="mt-10 grid gap-8 md:grid-cols-3">
+            {s.engagements.items.map((e) => (
+              <li key={e.workSlug}>
+                <Link href={localePath(lang, `/work/${e.workSlug}/`)} className="focus-ring group block">
+                  <h3 className="text-h3 text-fg transition-colors group-hover:text-copper">
+                    {getWorkBySlug(e.workSlug, lang)?.title}
+                  </h3>
+                  <p className="mt-2 text-sm text-fg-2 leading-relaxed">{e.text}</p>
+                </Link>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-10 max-w-2xl text-sm text-fg-2 leading-relaxed">{s.engagements.certs}</p>
+        </Section>
+      )}
 
       <Section width="wide" eyebrow={t.also} heading={t.others} className="section-rule">
         <ul className="grid gap-8 md:grid-cols-2">

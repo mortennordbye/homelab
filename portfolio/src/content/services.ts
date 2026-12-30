@@ -22,6 +22,23 @@ export const services: Service[] = [
       "Set up observability and alerting against the Azure Monitor baseline.",
       "Record architecture decisions so the reasoning outlives the engagement.",
     ],
+    engagements: {
+      items: [
+        {
+          workSlug: "betting-platform-cloud-migration",
+          text: "About 30 services moved from Windows to AKS, one at a time. I took over the architect role on the supplier side midway through the project.",
+        },
+        {
+          workSlug: "workspace-azure-platform",
+          text: "I designed and built the landing zone, container hosting, DNS and pipelines. The team that received the platform runs it themselves.",
+        },
+        {
+          workSlug: "dotnet-thread-pool-rca",
+          text: "An application on AKS failed under load spikes for three months. I reproduced the failure outside production, and the application has been stable since.",
+        },
+      ],
+      certs: "I hold the Azure certifications Solutions Architect Expert, DevOps Engineer Expert and Administrator Associate.",
+    },
   },
   {
     slug: "platform-engineering",
@@ -43,6 +60,23 @@ export const services: Service[] = [
       "Manage secrets, certificates and policy as part of the platform, not as extras.",
       "Harden clusters against CIS and Pod Security baselines.",
     ],
+    engagements: {
+      items: [
+        {
+          workSlug: "sovereign-cloud-migration",
+          text: "I was responsible for five Kubernetes clusters at a major public transport operator. We moved two of them from Amazon EKS to an on-premises data centre with no interruption.",
+        },
+        {
+          workSlug: "betting-platform-cloud-migration",
+          text: "About 30 services moved from Windows to AKS, one at a time. The platform handles more than 33 million requests per day at peak.",
+        },
+        {
+          workSlug: "postgres-tls-healthcare",
+          text: "Two healthcare customers had their clusters upgraded step by step through test, stage and prod. The connection to Norsk Helsenett stayed up throughout.",
+        },
+      ],
+      certs: "I hold the Kubernetes certifications CKA, CKS, KCNA and KCSA.",
+    },
   },
   {
     slug: "technical-troubleshooting",

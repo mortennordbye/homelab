@@ -23,6 +23,23 @@ export const services: typeof en.services = [
       "Jeg setter opp overvåking og varsling med baselinen for Azure Monitor som utgangspunkt.",
       "Jeg dokumenterer arkitekturvalgene, slik at begrunnelsen lever videre etter at oppdraget er over.",
     ],
+    engagements: {
+      items: [
+        {
+          workSlug: "betting-platform-cloud-migration",
+          text: "Rundt 30 tjenester gikk fra Windows til AKS, én om gangen. Jeg tok over arkitektansvaret på leverandørsiden midt i prosjektet.",
+        },
+        {
+          workSlug: "workspace-azure-platform",
+          text: "Jeg designet og bygde landing zone, hosting av containere, DNS og pipelines. Teamet som fikk plattformen, drifter den selv.",
+        },
+        {
+          workSlug: "dotnet-thread-pool-rca",
+          text: "En applikasjon på AKS feilet ved lasttopper i tre måneder. Jeg gjenskapte feilen utenfor produksjon, og applikasjonen har vært stabil siden.",
+        },
+      ],
+      certs: "Jeg har Azure-sertifiseringene Solutions Architect Expert, DevOps Engineer Expert og Administrator Associate.",
+    },
   },
   {
     slug: "platform-engineering",
@@ -44,6 +61,23 @@ export const services: typeof en.services = [
       "Jeg håndterer hemmeligheter, sertifikater og policy som en del av plattformen, ikke som tillegg.",
       "Jeg herder clusterne etter CIS og Pod Security Standards.",
     ],
+    engagements: {
+      items: [
+        {
+          workSlug: "sovereign-cloud-migration",
+          text: "Jeg hadde ansvaret for fem Kubernetes-clustere hos en stor aktør i kollektivtransporten. To av dem flyttet vi fra Amazon EKS til eget datasenter, uten avbrudd.",
+        },
+        {
+          workSlug: "betting-platform-cloud-migration",
+          text: "Rundt 30 tjenester gikk fra Windows til AKS, én om gangen. Plattformen tar over 33 millioner forespørsler i døgnet på det meste.",
+        },
+        {
+          workSlug: "postgres-tls-healthcare",
+          text: "To kunder i helsesektoren fikk clusterne oppgradert trinnvis gjennom test, stage og prod. Koblingen til Norsk Helsenett var oppe hele veien.",
+        },
+      ],
+      certs: "Jeg har Kubernetes-sertifiseringene CKA, CKS, KCNA og KCSA.",
+    },
   },
   {
     slug: "technical-troubleshooting",
