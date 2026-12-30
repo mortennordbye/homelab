@@ -28,7 +28,7 @@ async function turnedByDrag(page: Page, drag: () => Promise<void>) {
   }, [before, after]);
 }
 
-test("on a phone the camera still turns after a card is closed", async ({ page, baseURL }) => {
+test("on a phone the camera still turns after a card is closed", { tag: "@3d" }, async ({ page, baseURL }) => {
   test.setTimeout(240_000);
   const errors = await preparePhone(page, baseURL!);
 
