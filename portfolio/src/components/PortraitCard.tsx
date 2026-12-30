@@ -13,7 +13,8 @@ export function PortraitCard() {
           with the hint, 1852 ms without.
         */}
         <Image
-          src="/images/profile.webp"
+          // Raise v with every new photo: browsers and Cloudflare keep the file for 30 days.
+          src="/images/profile.webp?v=2"
           alt="Morten Nordbye, Senior Platform Engineer, Oslo"
           fill
           sizes="(max-width: 768px) 100vw, 33vw"

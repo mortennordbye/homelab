@@ -309,7 +309,7 @@ export default async function PostPage({ params }: Params) {
               </h2>
               <div className="post-author">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src="/images/profile.webp" alt="" width={72} height={72} loading="lazy" decoding="async" />
+                <img src="/images/profile.webp?v=2" alt="" width={72} height={72} loading="lazy" decoding="async" />
                 <div>
                   <p className="post-author__name">
                     {site.firstName} {site.lastName}
