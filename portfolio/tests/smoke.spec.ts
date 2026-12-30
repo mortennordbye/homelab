@@ -72,6 +72,8 @@ for (const path of [
   "/services/platform-engineering/",
   "/no/",
   "/no/services/platform-engineering/",
+  "/services/azure-engineering-and-architecture/",
+  "/no/services/azure-engineering-and-architecture/",
   "/no/work/k8s-homelab/",
   "/no/work/betting-platform-cloud-migration/",
   "/no/infrastructure/",
@@ -187,6 +189,11 @@ test("internal page links use the canonical trailing slash", async ({ page }) =>
     const links = await page.locator('a[href^="/"]').evaluateAll((as) => as.map((a) => a.getAttribute("href")!.split("#")[0]));
     expect(links.filter((l) => !l.endsWith("/") && !/\.\w+$/.test(l)), path).toEqual([]);
   }
+});
+
+test("/llms.txt lists the services", async ({ request }) => {
+  const text = await (await request.get("/llms.txt")).text();
+  expect(text.match(/\/services\/[\w-]+\.md/g)?.length).toBe(3);
 });
 
 test("the Markdown copy of a post is plain Markdown", async ({ request }) => {
