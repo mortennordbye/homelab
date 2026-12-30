@@ -191,6 +191,16 @@ test("internal page links use the canonical trailing slash", async ({ page }) =>
   }
 });
 
+test("/sitemap.xml gives each page its own change date", async ({ request }) => {
+  const xml = await (await request.get("/sitemap.xml")).text();
+  const pages = xml.split("<url>").slice(1);
+  const dates = pages.flatMap((p) => p.match(/<lastmod>([^<]+)/)?.[1] ?? []);
+  // Only CI has the git dates.
+  test.skip(!process.env.CI && dates.length < pages.length, "built without src/lastmod.json");
+  expect(dates).toHaveLength(pages.length);
+  expect(new Set(dates).size).toBeGreaterThan(3);
+});
+
 test("/llms.txt lists the services", async ({ request }) => {
   const text = await (await request.get("/llms.txt")).text();
   expect(text.match(/\/services\/[\w-]+\.md/g)?.length).toBe(3);
