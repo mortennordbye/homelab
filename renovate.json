@@ -16,9 +16,8 @@
   "automergeStrategy": "squash",
   "prConcurrentLimit": 20,
   "osvVulnerabilityAlerts": true,
-  "dependencyDashboard": {
-    "osvVulnerabilitySummary": "unresolved"
-  },
+  "dependencyDashboard": true,
+  "dependencyDashboardOSVVulnerabilitySummary": "unresolved",
   "vulnerabilityAlerts": {
     "description": "Security fixes bypass group stability windows and the nightly schedule. groupName null keeps each CVE on its own branch, so one stuck fix can't hold up the rest.",
     "enabled": true,

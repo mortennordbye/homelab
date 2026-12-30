@@ -3,6 +3,7 @@
 
 Usage: indexnow-changed.py https://nordbye.it state.json > urls.txt
 Without a state file it prints every URL. It writes the new state to state.json.
+EXPECTED_BUILD is the commit to wait for. Without it, any build other than the last one counts.
 """
 import hashlib
 import json
@@ -15,6 +16,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 site, state_file = sys.argv[1].rstrip("/"), sys.argv[2]
 WAIT_SECONDS = int(os.environ.get("WAIT_SECONDS", "600"))
+EXPECTED = os.environ.get("EXPECTED_BUILD", "")
 BUILD = re.compile(r"/commit/([0-9a-f]{7,40})")
 
 
@@ -54,8 +56,13 @@ def page(url, build):
 
 old = json.load(open(state_file)) if os.path.exists(state_file) else {"build": None, "pages": {}}
 deadline = time.time() + WAIT_SECONDS
-while (build := build_of(get(site + "/"))) == old["build"] and time.time() < deadline:
+while time.time() < deadline:
+    build = build_of(get(site + "/"))
+    if build and (EXPECTED.startswith(build) if EXPECTED else build != old["build"]):
+        break
     time.sleep(10)
+# After a timeout, the live build counts: a newer promotion can replace the expected one.
+build = build_of(get(site + "/"))
 
 urls = re.findall(r"<loc>([^<]+)</loc>", get(site + "/sitemap.xml"))
 if not urls or not build:
