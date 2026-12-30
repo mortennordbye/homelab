@@ -367,6 +367,13 @@
       "addLabels": ["npm", "portfolio"]
     },
     {
+      "description": "three stays below 0.188 until postprocessing accepts it. With both in one group, npm cannot write the lock file and every other portfolio update waits.",
+      "matchManagers": ["npm"],
+      "matchFileNames": ["portfolio/**"],
+      "matchPackageNames": ["three", "@types/three"],
+      "allowedVersions": "<0.188.0"
+    },
+    {
       "description": "Python - Jarvis AI project",
       "matchManagers": ["pip_requirements"],
       "matchFileNames": ["ai/**"],
