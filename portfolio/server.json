@@ -1,0 +1,14 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "it.nordbye/profile",
+  "title": "Morten Victor Nordbye",
+  "description": "Profile, case studies and blog of a Kubernetes and Azure platform engineer in Oslo, Norway.",
+  "version": "1.0.0",
+  "websiteUrl": "https://nordbye.it",
+  "repository": {
+    "url": "https://github.com/mortennordbye/homelab",
+    "source": "github",
+    "subfolder": "portfolio"
+  },
+  "remotes": [{ "type": "streamable-http", "url": "https://nordbye.it/mcp" }]
+}

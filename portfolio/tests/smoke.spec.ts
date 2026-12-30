@@ -219,6 +219,12 @@ test("every nordbye.it link in /llms.txt resolves", async ({ request }) => {
   }
 });
 
+test("the MCP registry proof file is served as is", async ({ request }) => {
+  const res = await request.get("/.well-known/mcp-registry-auth", { maxRedirects: 0 });
+  expect(res.status()).toBe(200);
+  expect(await res.text()).toMatch(/^v=MCPv1; k=ed25519; p=\S+\n$/);
+});
+
 test("/mcp lists the tools and answers a call", async ({ request }) => {
   const rpc = (method: string, params?: object) =>
     request.post("/mcp", {

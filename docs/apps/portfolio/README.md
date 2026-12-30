@@ -31,6 +31,17 @@ colophon, the terminal in My place and the Markdown copies all print it. A new t
 there and a `registerTool` call in the route. The path sits behind the same Traefik rate limit as
 the rest of the site.
 
+The official MCP registry lists the server from `portfolio/server.json`. The name `it.nordbye/profile`
+belongs to the domain: the registry checks a signature against the public key in
+`public/.well-known/mcp-registry-auth`. The private key is `portfolio-mcp-registry-key` in Secrets
+Manager. To publish a change, raise `version` in `server.json`, then run this in `portfolio/`:
+
+```sh
+mcp-publisher login http --domain nordbye.it --private-key "$(BWS_ACCESS_TOKEN=$(bws-token) \
+  bws secret get 4f60946b-bad5-4286-8f22-b5300140704e | jq -r .value)"
+mcp-publisher publish
+```
+
 The hero shows stills before or instead of WebGL: `public/images/globe-poster.webp`,
 `globe-poster-mobile.webp` and `room-flat.webp`. They are frames of the live scenes. After a
 change to the globe or the scene, run `make hero-posters` in `portfolio/` to capture them again.
