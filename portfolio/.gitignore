@@ -43,3 +43,4 @@ latex/resume/
 public/resume.pdf
 public/cv-*.pdf
 public/cv-manifest.json
+src/lastmod.json

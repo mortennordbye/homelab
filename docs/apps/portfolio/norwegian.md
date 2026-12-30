@@ -34,7 +34,8 @@ prefix. The two versions share the layout and differ only in text.
   React Three Fiber does not carry React context into `<Canvas>`, and drei `<Html>` renders in
   its own React root. Both provide the context again inside, or the text falls back to English.
 - `src/app/sitemap.ts` lists both versions with an hreflang pair for each page in
-  `NORWEGIAN_PAGES`.
+  `NORWEGIAN_PAGES`. The date of each page is the last commit that changed its source files. CI
+  writes those dates to `src/lastmod.json` before the build, and a local build leaves them out.
 - `/brand`, `/api`, the Markdown copies, `llms.txt`, the MCP server and the CV PDFs stay English.
 
 ## Writing rules
