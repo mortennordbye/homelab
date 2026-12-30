@@ -28,6 +28,7 @@ concurrency:
 
 permissions:
   contents: read
+  actions: read # finds the commit of the image tag
 
 jobs:
   submit:
@@ -107,7 +108,20 @@ jobs:
         if: steps.gate.outputs.run == 'true'
         env:
           HOST: ${{ matrix.host }}
-        run: python3 scripts/indexnow-changed.py "https://${HOST}" indexnow-state.json > urls.txt
+          SITE: ${{ matrix.site }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+
+          # The image tag is 0.0.<run number of the build>, and that run knows its commit.
+          # From main, not this commit: a later promotion can already be live.
+          git fetch -q --depth=1 origin main
+          tag=$(git show "FETCH_HEAD:k8s/talos/apps/${SITE}/kustomization.yaml" | sed -n 's/^ *newTag: *"\{0,1\}0\.0\.\([0-9]*\).*/\1/p')
+          EXPECTED_BUILD=$(gh api "repos/${GITHUB_REPOSITORY}/actions/workflows/build-${SITE}.yaml/runs?branch=main&per_page=100" \
+            --jq "[.workflow_runs[] | select(.run_number == ${tag})][0].head_sha // \"\"")
+          export EXPECTED_BUILD
+          echo "Waiting for 0.0.${tag}, commit ${EXPECTED_BUILD:-unknown}"
+          python3 scripts/indexnow-changed.py "https://${HOST}" indexnow-state.json > urls.txt
 
       - name: Submit the changed pages
         if: steps.gate.outputs.run == 'true'
