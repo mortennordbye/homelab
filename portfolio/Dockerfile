@@ -44,6 +44,12 @@ RUN for f in output/cv-*.pdf; do \
         -sOutputFile="$jpg" - < "$f" && mv "$jpg" output/ || exit 1; \
     done
 
+# The CV files alone. The stages below copy from here, not from pdfbuild: a copy from pdfbuild
+# pulls the whole TeX Live image, even when every step in it is cached.
+FROM scratch AS cv
+COPY --from=pdfbuild /work/latex/output/*.pdf /work/latex/output/*.jpg /
+COPY --from=texgen /app/public/cv-manifest.json /
+
 # ---- Stage 3: build the Next.js server bundle ----
 FROM node:26-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33 AS build
 WORKDIR /app
@@ -61,10 +67,7 @@ COPY src ./src
 
 # Bake the freshly-built PDFs + customizer manifest into public/ so they ship
 # as runtime assets under /.
-COPY --from=pdfbuild /work/latex/output/resume.pdf ./public/resume.pdf
-COPY --from=pdfbuild /work/latex/output/cv-*.pdf ./public/
-COPY --from=pdfbuild /work/latex/output/cv-*.jpg ./public/
-COPY --from=texgen /app/public/cv-manifest.json ./public/cv-manifest.json
+COPY --from=cv / ./public/
 
 # Surface the commit SHA into the bundle so the footer can show it
 ARG BUILD_SHA=dev
@@ -81,10 +84,7 @@ RUN --mount=type=cache,target=/app/.next/cache \
 FROM alpine@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e AS cv-bundle
 WORKDIR /staging
 COPY public/ ./
-COPY --from=pdfbuild /work/latex/output/resume.pdf ./resume.pdf
-COPY --from=pdfbuild /work/latex/output/cv-*.pdf ./
-COPY --from=pdfbuild /work/latex/output/cv-*.jpg ./
-COPY --from=texgen /app/public/cv-manifest.json ./cv-manifest.json
+COPY --from=cv / ./
 
 # ---- Stage 4: serve the Next.js server on distroless Node ----
 # No shell, runs as nonroot (uid 65532). The only writable path the server

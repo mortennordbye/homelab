@@ -11,7 +11,7 @@ const LANGS = [
 ] as const;
 
 for (const { lang, path, enter, ready } of LANGS) {
-  test(`a phone gets into the server and out again from ${path}`, async ({ page, baseURL }) => {
+  test(`a phone gets into the server and out again from ${path}`, { tag: "@3d" }, async ({ page, baseURL }) => {
     test.setTimeout(1_200_000);
     const t = text[lang];
     const errors = await preparePhone(page, baseURL!);
