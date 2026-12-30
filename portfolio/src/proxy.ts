@@ -19,6 +19,6 @@ export const config = {
   // Route handlers, Next internals and any path with a file extension
   // (robots.txt, sitemap.xml, the feed, public/ files) are not pages.
   matcher: [
-    "/((?!_next/|api/v1|api/health|mcp|md/|opengraph-image|.*\\.[a-zA-Z0-9]+$).*)",
+    "/((?!_next/|\\.well-known/|api/v1|api/health|mcp|md/|opengraph-image|.*\\.[a-zA-Z0-9]+$).*)",
   ],
 };
