@@ -374,6 +374,13 @@
       "allowedVersions": "<0.188.0"
     },
     {
+      "description": "Both are npm aliases for a TypeScript package. An update of the lock file alone runs `npm install typescript@7`, which replaces the typescript 6 alias. bump changes package.json instead.",
+      "matchManagers": ["npm"],
+      "matchFileNames": ["portfolio/**"],
+      "matchDepNames": ["@typescript/native", "typescript"],
+      "rangeStrategy": "bump"
+    },
+    {
       "description": "Python - Jarvis AI project",
       "matchManagers": ["pip_requirements"],
       "matchFileNames": ["ai/**"],
