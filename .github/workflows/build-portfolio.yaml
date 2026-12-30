@@ -13,8 +13,12 @@ on:
   push:
     branches:
       - main
+    # Each push here makes an image and a prod promotion PR, so test files do not count.
     paths:
       - "portfolio/**"
+      - "!portfolio/tests/**"
+      - "!portfolio/playwright.config.ts"
+      - "!portfolio/compose.smoke.yaml"
       - ".github/workflows/build-portfolio.yaml"
 
 permissions:

@@ -9,7 +9,7 @@ cluster or run `terraform plan`. Images reach the cluster through Kargo
 
 | Workflow | Trigger | Does | Writes |
 |---|---|---|---|
-| [`build-portfolio.yaml`](../../../.github/workflows/build-portfolio.yaml) | PR and push to `main` under `portfolio/`, manual | lint and typecheck, then Docker build of `portfolio/` with the live `deployment.yaml` copied in; on PRs the image is smoke tested instead of pushed | on `main`: `ghcr.io/mortennordbye/homelab/portfolio:<short-sha>` and `:0.0.<run>` |
+| [`build-portfolio.yaml`](../../../.github/workflows/build-portfolio.yaml) | PR and push to `main` under `portfolio/`, manual; a push that changes only the smoke tests makes no image | lint and typecheck beside a Docker build of `portfolio/` with the live `deployment.yaml` copied in; on PRs the image is smoke tested on parallel runners instead of pushed | on `main`: `ghcr.io/mortennordbye/homelab/portfolio:<short-sha>` and `:0.0.<run>` |
 | [`ci-terraform.yaml`](../../../.github/workflows/ci-terraform.yaml) | PR and push under `terraform/` | `terraform fmt -check`, then `init -backend=false` and `validate` in every root it finds | nothing |
 | [`container-vulnerability-scan.yaml`](../../../.github/workflows/container-vulnerability-scan.yaml) | push to `main` changing the portfolio prod `kustomization.yaml`, Sundays 00:00 UTC, manual | pulls the image tag prod runs from GHCR and scans it with Trivy (CRITICAL and HIGH, fixed only) | SARIF to the Security tab |
 | [`dependency-review.yml`](../../../.github/workflows/dependency-review.yml) | every PR | fails on a new dependency with a high severity advisory | nothing |
