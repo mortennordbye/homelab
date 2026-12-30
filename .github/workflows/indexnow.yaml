@@ -1,12 +1,12 @@
 name: IndexNow submit
 
-# Pushes a site's indexable URLs to the IndexNow endpoint, which Bing, Yandex,
+# Pushes the pages with changed text to the IndexNow endpoint, which Bing, Yandex,
 # Seznam and Naver share. Google does not participate. Bing is the index behind
 # ChatGPT search and Copilot, and it accepts about 10k URL submissions a month.
 # Search Console accepts 10 a day.
 #
 # The Kargo prod promotion triggers it. That commit changes what the public
-# site serves; an image build does not.
+# site serves; an image build does not. A manual run submits every page.
 on:
   workflow_dispatch:
     inputs:
@@ -93,7 +93,23 @@ jobs:
           echo "Not submitting — an unverifiable key poisons the host."
           exit 1
 
-      - name: Submit sitemap URLs
+      # The state is the text hash of each page at the last submission. Without it,
+      # every page counts as changed.
+      - name: Restore the state of the last submission
+        if: steps.gate.outputs.run == 'true' && github.event_name == 'push'
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: indexnow-state.json
+          key: indexnow-${{ matrix.site }}-${{ github.run_id }}
+          restore-keys: indexnow-${{ matrix.site }}-
+
+      - name: Find the changed pages
+        if: steps.gate.outputs.run == 'true'
+        env:
+          HOST: ${{ matrix.host }}
+        run: python3 scripts/indexnow-changed.py "https://${HOST}" indexnow-state.json > urls.txt
+
+      - name: Submit the changed pages
         if: steps.gate.outputs.run == 'true'
         env:
           HOST: ${{ matrix.host }}
@@ -101,15 +117,11 @@ jobs:
         run: |
           set -euo pipefail
 
-          # The sitemap is the source of truth for what is indexable; anything
-          # absent from it is absent on purpose (noindex, or no content).
-          urls=$(curl -fsS --max-time 30 "https://${HOST}/sitemap.xml" \
-                 | grep -o '<loc>[^<]*</loc>' | sed 's|</\?loc>||g')
-
+          urls=$(cat urls.txt)
           count=$(printf '%s\n' "$urls" | grep -c . || true)
           if [ "$count" -eq 0 ]; then
-            echo "No URLs in https://${HOST}/sitemap.xml — refusing to submit an empty list."
-            exit 1
+            echo "No page changed. Nothing to submit."
+            exit 0
           fi
           echo "Submitting ${count} URL(s) for ${HOST}"
 
@@ -130,3 +142,11 @@ jobs:
             200|202) ;;
             *) echo "IndexNow rejected the submission."; exit 1 ;;
           esac
+
+      # After the submission: a failed run must find the same changes again.
+      - name: Save the state
+        if: steps.gate.outputs.run == 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: indexnow-state.json
+          key: indexnow-${{ matrix.site }}-${{ github.run_id }}-${{ github.run_attempt }}
