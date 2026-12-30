@@ -630,6 +630,7 @@
   height: 72px;
   border-radius: 50%;
   object-fit: cover;
+  object-position: center top;
 }
 .post-author p {
   margin: 0;
