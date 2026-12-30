@@ -1,8 +1,8 @@
 import { type Page } from "@playwright/test";
 
-/** Software WebGL, so the room renders on a runner without a GPU. */
+/** Mesa draws WebGL on the CPU, so the room renders on a runner without a GPU. SwiftShader also can, but slower. */
 export const PHONE = {
-  launchOptions: { args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] },
+  launchOptions: { args: ["--use-gl=angle", "--use-angle=gl-egl", "--ignore-gpu-blocklist"] },
   viewport: { width: 390, height: 700 },
   hasTouch: true,
   isMobile: true,

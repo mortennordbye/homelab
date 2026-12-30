@@ -1,7 +1,7 @@
 name: Build Portfolio image
 
 # PRs run checks, build the image and smoke test it on parallel runners. Pushes to
-# main run the same checks, then build and push the image. Manual dispatch skips the checks.
+# main run the same checks beside the build, and push the image. Manual dispatch skips the checks.
 on:
   workflow_dispatch:
   pull_request:
@@ -63,12 +63,10 @@ jobs:
         working-directory: portfolio
         run: npm run typecheck
 
-  # The production build (broken MDX, bad imports, route errors) runs inside the
-  # Docker build, so it is not repeated as an npm step.
+  # The production build (types, broken MDX, bad imports, route errors) runs inside the
+  # Docker build, so it is not repeated as an npm step and does not wait for checks.
   image:
-    needs: checks
-    # success = green checks; skipped = manual dispatch
-    if: ${{ !cancelled() && (needs.checks.result == 'success' || needs.checks.result == 'skipped') && (github.event_name == 'pull_request' || github.repository_owner == 'mortennordbye') }}
+    if: ${{ github.event_name == 'pull_request' || github.repository_owner == 'mortennordbye' }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
