@@ -22,22 +22,7 @@ resources:
 helmCharts:
   - name: kube-prometheus-stack
     repo: https://prometheus-community.github.io/helm-charts
-    version: 96.5.0
+    version: 96.9.5
     releaseName: kube-prometheus-stack
     namespace: monitoring
     valuesFile: values.yaml
-# The chart grants the Grafana sidecars a cluster-wide secret read. They watch ConfigMaps only.
-patches:
-  - target:
-      kind: ClusterRole
-      name: kube-prometheus-stack-grafana-clusterrole
-    patch: |-
-      - op: test
-        path: /rules/0/resources
-        value:
-          - configmaps
-          - secrets
-      - op: replace
-        path: /rules/0/resources
-        value:
-          - configmaps
