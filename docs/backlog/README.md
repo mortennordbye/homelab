@@ -4,29 +4,11 @@ Known gaps that the team agreed to leave for later. Each entry has four parts: *
 
 ## Backups & monitoring
 
-### The Talos stack plans to create Cilium and Argo CD again
-- **What:** find why a full plan of the Talos stack wants to create `helm_release.cilium` and `helm_release.argocd`. Both already run, and Argo CD manages them.
-- **Why deferred:** found during a targeted apply of the worker machine configs. It does not affect the cluster while nobody runs a full apply.
-- **Unblock:** compare `terraform state list` with the two releases, then import them or remove the resources. Until then, apply only with `-target`.
-- **Where:** `k8s-cilium.tf` and `k8s-argocd.tf` in `terraform/proxmox/hyper-cluster/k8s/talos/`.
-
-### NAS Volume 1 is about 80 percent full
+### NAS Volume 1 is about 84 percent full
 - **What:** add a fourth drive to Storage Pool 1 and expand Volume 1. The DS1522+ has two free bays. Use the same model as the pool (Toshiba `MG10ACA20TE`, 20 TB) or a larger one. This adds about 18 TB. Before the purchase, check the Recycle Bins and Btrfs snapshots on `shared-data`, `k8s-volumes` and `k8s-backups`, and the `archived-*` folders under `/volume1/k8s-volumes/talos`.
 - **Why deferred:** the drive costs about 10,000 NOK. Tdarr cannot free much more space after the H.264 remuxes that no longer seed: seeding files stay.
 - **Unblock:** the owner buys the drive. Until then, `NasVolumeFillingUp` fires on each large download batch. `PersistentVolumeFillingUp` skips the static PVCs on `shared-data`, because they report the whole volume.
 - **Where:** DSM Storage Manager, `docs/apps/media-stack/README.md` (Tdarr), the NAS alert rules in `k8s/talos/infra/kube-prometheus-stack/`.
-
-### A reelsmith post is stuck in failed
-- **What:** one queued post on one reelsmith account sits in `failed` since about 13 December. `ReelsmithPostStuck` names the account. Check that account for a duplicate post first, then re-arm or delete the row in the admin UI (`https://reelsmith.local.bigd.no/admin/`).
-- **Why deferred:** a publish that failed after container creation may already be live. Only the owner can check the account, so no agent may re-arm it.
-- **Unblock:** the owner checks the account. The alert resolves when the queue has no `failed` row.
-- **Where:** reelsmith admin UI, `ReelsmithPostStuck` in `k8s/talos/apps/reelsmith/monitoring.yaml`.
-
-### First night of the verksted CPU schedule is not checked
-- **What:** check that the `cpu-schedule` CronJob sets the `verksted` container to 6 CPU at 01:30 and back to 3 CPU at 06:30 Europe/Oslo, and that the nightly reelsmith render still finishes in the 6-CPU window.
-- **Why deferred:** the job shipped in the evening. Only the day value was seen live (`3000m, no change`). The night value was tested with a server dry-run only.
-- **Unblock:** after 06:30, read `kubectl -n verksted logs job/<newest cpu-schedule job>` and the jobs around 01:30, and check `build/nightly.log` under `/data/repos/reelsmith` in `verksted-app`. Delete this entry when both switches show.
-- **Where:** `k8s/talos/apps/verksted/cpu-schedule.yaml`, `docs/apps/verksted/README.md`.
 
 ### No alert when a UniFi access point or switch goes offline
 - **What:** alert when an adopted UniFi device (U6+, USW-Lite-8-PoE) stops reporting. `unpoller_device_info` has no state label, so the rule must use `unpoller_device_uptime_seconds` or a missing series.
@@ -40,10 +22,10 @@ Known gaps that the team agreed to leave for later. Each entry has four parts: *
 - **Unblock:** a check that does not wake the app, for example an alert on the KEDA HTTP interceptor's error or pending-request metrics, or on pods that fail to become Ready after a scale-up.
 - **Where:** `k8s/talos/infra/blackbox-exporter/probe.yaml`, `k8s/talos/infra/keda-http-add-on/`, `docs/platform/delivery/keda.md`.
 
-### logeverylift journey login times out in about 3 percent of runs
+### logeverylift journey fails in about 5 percent of runs
 - **What:** find why the `login` step of the synthetic logeverylift journey times out. The browser waits 15 s for the redirect to `https://logeverylift.com/` and gets none. Between 13 and 20 December this happened in 28 of about 1,000 runs, 8 of them on 20 December. The cause can be the app, the sign-in rate limit that the synthetic user shares with the home IP, or a 15 s timeout that is too short.
 - **Why deferred:** the alert noise change (PR #2839) only made `UserJourneyFailing` wait for three failed runs. The owner agreed to keep the cause out of that change.
-- **Known:** 54 of the 70 failed runs in one week ran on `genesis-worker-01` (15 percent of the runs there, about 2 percent on the other nodes). The failures include plain page loads and clicks, so the rate limit does not explain them. CPU, memory and disk pressure on that node are not higher. The journey no longer runs on that node, so check first if the failures stop.
+- **Known:** the journey no longer runs on `genesis-worker-01`, where most failures were, and the failures did not stop: 56 of about 1,010 runs failed in the last week of December. That node is not the only cause. Earlier failures included plain page loads and clicks, which the rate limit does not explain.
 - **Unblock:** read the logeverylift sign-in logs at the time of a failed run (`kubectl -n synthetics get jobs` shows the failed ones), and compare with the rate-limit counters.
 - **Where:** `k8s/talos/infra/synthetics/`, the logeverylift app repo, `UserJourneyFailing` in `k8s/talos/infra/kube-prometheus-stack/homelab-alerts.yaml`.
 
@@ -164,7 +146,7 @@ Known gaps that the team agreed to leave for later. Each entry has four parts: *
 - **What:** The status card in the README reads `/api/v1/infra`, which the `status-publisher` CronJob fills. Two things were left out on purpose. The publisher still lives in the `portfolio` namespace and carries its name, although it now collects cluster-wide facts. The `/infrastructure` page still renders only the original four items (nodes, versions, ArgoCD, cert), while the payload now also carries `gitops`, `apps`, `security`, `observability`, `resources` and `storage`.
 - **Why deferred:** A move of the publisher to its own namespace needs a new component to serve the JSON, because the portfolio pod serves it today. With one in-cluster consumer, that gives tidiness and no new capability. A rewrite of the `/infrastructure` page is its own design job, not part of the card.
 - **Unblock:** A second in-cluster consumer (the homepage widget is the likely one). Then extract the CronJob and its RBAC into `k8s/talos/infra/` with a small nginx and a route of its own, and point the portfolio at the shared URL. The page can adopt the new keys at any time and needs no move.
-- **Where:** `k8s/talos/apps/portfolio/status-publisher.yaml`, `portfolio/src/app/api/v1/infra/route.ts`, `portfolio/src/components/infrastructure/LiveStatus.tsx`, `scripts/render-status-card.mjs`, `.github/workflows/status-card.yaml`.
+- **Where:** `k8s/talos/apps/portfolio/status-publisher.yaml`, `portfolio/src/app/api/v1/infra/route.ts`, `portfolio/src/components/infrastructure/LiveStatus.tsx`, `scripts/render-status-card.mjs`, `.github/workflows/readme-cards.yaml`.
 
 ### The cabinet object covers only the Kubernetes hosts
 
@@ -211,7 +193,7 @@ Known gaps that the team agreed to leave for later. Each entry has four parts: *
 - **What:** `/place` carries the site's materials, light and annotation language, but three sections of the site still have no object in the scene. The hero's positioning (`site.hero.headline` / `.sub`: "I am a Cloud Engineer", Oslo, Nimtech) is never stated, so the scene never says who owns it. The About narrative (the two bio paragraphs) and the portrait have no object either. Skills, interests and career all have one. `/brand` is reachable only through the terminal's `brand` command and the command palette, and no object in the scene represents it.
 - **Why deferred:** Left out on purpose. The re-skin, the annotation language and the shared geometry were the agreed job. New content objects are a separate design question about the shape of each one, and the scene is already at about 90% content parity without them.
 - **Unblock:** Decide the object for each before you model anything. `docs/apps/portfolio/brand/decisions.md` §4 rejects "click to open" as a toll gate, so each object must read at a glance from where a visitor stands. The hero is the difficult one: a room that announces a job title is a poster, not a study.
-- **Where:** `portfolio/src/content/site.ts` (`hero`), `portfolio/src/components/sections/AboutSection.tsx` (the prose), `portfolio/src/app/brand/page.tsx`, `portfolio/src/components/place/Room.tsx` (placement), `portfolio/src/components/place/Objects.tsx` (the existing object patterns).
+- **Where:** `portfolio/src/content/site.ts` (`hero`), `portfolio/src/components/sections/AboutSection.tsx` (the prose), `portfolio/src/app/[lang]/brand/page.tsx`, `portfolio/src/components/place/Room.tsx` (placement), `portfolio/src/components/place/Objects.tsx` (the existing object patterns).
 
 ### My place: textured panels still draw one mesh each
 - **What:** Door and drawer leaves draw through shared `BatchedMesh`es. The book spines and certificate frames merge, with a lit copy shown on hover. The status LEDs draw as one instanced `LedField`. The canvas-textured panels (screens, cards, paintings) still draw one mesh per piece in the measured views, each with its own texture.
@@ -245,8 +227,8 @@ Known gaps that the team agreed to leave for later. Each entry has four parts: *
 
 ### Lint and the Next build still run on the TypeScript 6 API
 - **What:** The portfolio type-checks with TypeScript 7 (`tsc` from `@typescript/native`, an npm alias of `typescript@^7`), but `typescript` itself is an alias of `@typescript/typescript6`. TypeScript 7 ships no JS API. typescript-eslint (via `eslint-config-next`) and `next build` import `typescript` from code, so they still run on 6.x. The peer range of typescript-eslint is still `>=4.8.4 <6.1.0`. The bridge has known weak points. Two compilers check the same code (7 in `make typecheck`, 6 in lint and `next build`), so an error can show in one and not in the other. `@typescript/typescript6` pulls in the old compiler as `@typescript/old`; its `tsc` bin loses to 7's only because npm links direct dependencies first. The key `typescript` installs 6, which misleads a reader of `package.json`. Editors that use the workspace TypeScript get 6.
-- **Why deferred:** This is the side-by-side setup that the TypeScript 7 release notes recommend until 7.1 ships a new API. Nothing on npm lets those tools use TS 7 yet.
-- **Unblock:** TypeScript 7.1 is out and both `typescript-eslint` and `next` accept it. Then replace both aliases with a plain `"typescript": "^7.x"` and run `make lint`, `make typecheck` and `make smoke` again. If the two compilers disagree before then, or `npx tsc --version` stops reporting 7, revert to a plain `"typescript": "^6"` instead.
+- **Why deferred:** This is the side-by-side setup that the TypeScript 7 release notes recommend until the tools accept the new API of 7.1. TypeScript 7.1 is out, but typescript-eslint 8.79 still limits `typescript` to `<6.1.0`. It accepts 7.1 only as `@typescript/native`.
+- **Unblock:** `typescript-eslint` and `next` both accept `typescript` 7.1. Then replace both aliases with a plain `"typescript": "^7.x"` and run `make lint`, `make typecheck` and `make smoke` again. If the two compilers disagree before then, or `npx tsc --version` stops reporting 7, revert to a plain `"typescript": "^6"` instead.
 - **Where:** `portfolio/package.json` (`typescript`, `@typescript/native`), `portfolio/eslint.config.mjs`, `renovate.json` (the TypeScript major rule).
 
 ### The hero globe has no polar axle
@@ -290,14 +272,6 @@ Known gaps that the team agreed to leave for later. Each entry has four parts: *
 - **Unblock:** Pick a store: SQLite on a PVC for a single-writer app, or a plain `postgres:18-alpine` StatefulSet like the one logeverylift uses. Add a route under `src/app/api/v1/` that `requireApiKey` guards. Wire the storage and any CiliumNetworkPolicy egress it needs. Add an Authentik provider and a Traefik forward-auth middleware on the `/api/v1` POST paths, and relax `requireApiKey` to accept the forwarded identity.
 - **Where:** `portfolio/src/app/api/v1/`, `portfolio/src/lib/api.ts`; `portfolio/src/lib/api.ts`, `k8s/talos/apps/portfolio/httproute.yaml`, Authentik config.
 
-## Secrets
-
-### Hue bridge key has no Secrets Manager item
-- **What:** pair a new Hue bridge key into the Bitwarden `Homelab` project and put its UUID in `hue.env`. The Home Assistant and Quafu tokens already moved.
-- **Why deferred:** the current Mac has no Keychain item for the Hue key, so it cannot be copied. A new key needs a press of the bridge link button.
-- **Unblock:** press the round link button while the create command in `docs/platform/secrets/README.md#device-credentials` runs.
-- **Where:** `hue.env` (gitignored), `docs/platform/secrets/README.md`.
-
 ## Cluster / infra
 
 ### Cap CPU turbo on the Proxmox hosts if the fans stay loud
@@ -316,28 +290,22 @@ Known gaps that the team agreed to leave for later. Each entry has four parts: *
 - **Where:** `terraform/proxmox/hyper-cluster/k8s/talos/talos-cluster.tf` (`config_patches` in both `data.talos_machine_configuration` blocks), `terraform.tfvars` (`talos_config_contract`).
 
 ### hyper1 boots an unpinned kernel
-- **What:** hyper1 runs `7.0.6-2-pve`, but the intended pin is `6.14.11-9-pve`. `GRUB_DEFAULT` and `update-grub` write the correct `set default=` line to `/boot/grub/grub.cfg`, but the host still boots 7.0.6.
+- **What:** hyper1 runs `7.0.6-2-pve`, the same kernel as hyper2 and hyper3, but the intended pin is `6.14.11-9-pve`. `GRUB_DEFAULT` and `update-grub` write the correct `set default=` line to `/boot/grub/grub.cfg`, but the host still boots 7.0.6.
 - **Why deferred:** GPU passthrough works on 7.0.6, and each attempt costs a hyper1 outage (`genesis-ctrl-01` and `genesis-worker-01`).
 - **Unblock:** check `grub-editenv /boot/grub/grubenv list` for a `saved_entry` or `next_entry` override. Compare the submenu id in `set default` with the `--id` values in `grub.cfg`. If that does not help, use a numeric `GRUB_DEFAULT="1>2"` or `GRUB_DEFAULT=saved` with `grub-set-default`. Append the `GRUB_DEFAULT` line, do not replace it with `sed`: when the line is missing, the `sed` does nothing.
 - **Where:** hyper1 `/etc/default/grub` (host config outside Git), `docs/platform/cluster/gpu-passthrough.md`.
 
 ### Kubernetes 1.37 on Genesis
 - **What:** Genesis runs Talos v1.14.8 with Kubernetes v1.36.8. Talos 1.14 supports Kubernetes up to 1.37, so only the Kubernetes target remains to raise, with the two-phase flow.
-- **Why deferred:** Cilium supports 1.37 only on 1.21 pre-releases, and cert-manager 1.21 lists Kubernetes 1.33 to 1.36. Argo CD 3.6 tests on 1.37. Check the KEDA 2.21 test matrix in the same round.
-- **Unblock:** once Cilium 1.21 is GA and a cert-manager release lists 1.37, bump those and Argo CD to 3.6 first, then raise `kubernetes_version`. That round probably also needs the `talos_config_contract` entry above and the talos provider at 0.12.0. Follow `docs/platform/cluster/talos-upgrade.md`.
+- **Why deferred:** Cilium supports 1.37 only on 1.21 pre-releases. cert-manager 1.22 and Argo CD 3.6 already run and support 1.37. Check the KEDA 2.21 test matrix in the same round.
+- **Unblock:** once Cilium 1.21 is GA, bump it first, then raise `kubernetes_version`. That round probably also needs the `talos_config_contract` entry above and the talos provider at 0.12.0. Follow `docs/platform/cluster/talos-upgrade.md`.
 - **Where:** `terraform/proxmox/hyper-cluster/k8s/talos/{terraform.tfvars,upgrade-k8s.tf}`, `k8s/talos/infra/{cilium,cert-manager,argocd,keda}/`, `docs/platform/cluster/talos-upgrade.md`.
 
 ### UniFi gateway settings (`usg`) are still console-only
 - **What:** every `unifi_setting` section is in `terraform/unifi/network/settings.tf` except `usg`: conntrack timeouts, the ALG modules, UPnP, redirects and the DNS verification servers.
-- **Why deferred:** the provider (0.56.1) builds `usg` from its model alone, and go-unifi always sends fields that the provider does not model (`mdns_enabled`, `lldp_enable_all`, `dhcpd_use_dnsmasq`, the DHCP relay servers). A declared section would write `false` into them and could turn off mDNS across VLANs.
-- **Unblock:** a provider release that reads the live `usg` section before it writes, as it does for `mgmt` and `igmp_snooping`, or that models those fields. Then declare `usg` with the live values from `/proxy/network/api/s/default/get/setting` and diff the section before and after the first apply.
+- **Why deferred:** older provider versions wrote `false` into fields that they do not model, which could turn off mDNS across VLANs. Provider 0.64.0 and later read the live section first. PR #2136 declares the section but has no plan yet.
+- **Unblock:** rebase PR #2136 on provider 0.70.2 and plan it with `-target=unifi_setting.site`. Expect one in-place update with no value changes in `usg`. Diff the live section before and after the apply.
 - **Where:** `terraform/unifi/network/settings.tf`, provider `ubiquiti-community/unifi` (`unifi/setting_resource.go`, the `USG` branch of `Update`).
-
-### UniFi provider 0.65.0 plan is not safe to apply
-- **What:** under provider 0.65.0 the controller returns UUIDs for networks, WLAN groups and firewall policies, not the old hex IDs. A full `terraform plan` in `terraform/unifi/network` therefore wants to create the 5 firewall policies again (they exist), set the 3 WLANs back to the hex `default_user_group` and `all_aps` IDs in `wifi.tf`, and change `unifi_wan.internet_2`.
-- **Why deferred:** found during the 5 GHz width change, which was applied with `-target=unifi_device.u6_plus` to keep it apart. The rest needs its own plan and apply.
-- **Unblock:** put the UUIDs from `rest/wlanconf` (`usergroup_id`, `ap_group_ids`) into the `wifi.tf` locals. Move the firewall policies to their new IDs with `removed` plus `import` blocks (or `terraform state rm` and import). Check the `internet_2` diff. Apply only when the plan shows no creates and no unexpected changes.
-- **Where:** `terraform/unifi/network/{wifi.tf,firewall.tf,networks.tf}`, `version.tf` (bumped in #2165).
 
 ### Proxmox-CSI detach can leave a VM disk as a pending delete
 - **What:** when a PVC moves off a VM while the config of that VM is locked (reboot, backup), the CSI unplug succeeds in QEMU, but the config write times out (`can't lock file '/var/lock/qemu-server/lock-<vmid>.conf'`). The disk stays in the config as a pending delete. Every vzdump of that VM fails with `Device 'drive-scsiN' not found` until someone runs `qm set <vmid> --delete scsiN`. `pbs-backup-check` fails on it and prints that command. The root cause is still in the plugin.
@@ -346,9 +314,9 @@ Known gaps that the team agreed to leave for later. Each entry has four parts: *
 - **Where:** `k8s/talos/infra/proxmox-csi-plugin/`, `k8s/talos/infra/backup-check/freshness.yaml`.
 
 ### UniFi follow-ups from the IoT onboarding prep
-- **What:** open items after the move of the site into `terraform/unifi/network`: (1) an unidentified Wi-Fi client `WINC-00-00` (a Microchip module in some appliance) needs the new Eden-IoT password, and then a reservation and a name in `clients.tf`; (2) the Voice PE, after it joins Eden-IoT, must get a reservation there too, like the Bluetooth proxy; (3) the old state blob `unifi/firewall.tfstate` is still in the azurerm container after the move to `unifi/network.tfstate`; (4) the wireless mesh key (`x_mesh_psk`) was printed during a session and can be regenerated, although nothing uses wireless uplinks.
-- **Why deferred:** (1) and (2) wait for physical devices. (3) needs the Azure login that the user controls. (4) is low risk.
-- **Unblock:** (1) identify the appliance, connect it again, add `{ mac, ip }` to `local.reservations`; (2) the same for the Voice PE after setup; (3) delete the blob after `unifi/network.tfstate` has been in use for some time; (4) regenerate the key from the console if wanted.
+- **What:** open items after the move of the site into `terraform/unifi/network`: (1) an unidentified Wi-Fi client `WINC-00-00` (a Microchip module in some appliance) needs the new Eden-IoT password, and then a reservation and a name in `clients.tf`; (2) the old state blob `unifi/firewall.tfstate` is still in the azurerm container after the move to `unifi/network.tfstate`; (3) the wireless mesh key (`x_mesh_psk`) was printed during a session and can be regenerated, although nothing uses wireless uplinks.
+- **Why deferred:** (1) waits for a physical device. (2) needs the Azure login that the user controls. (3) is low risk.
+- **Unblock:** (1) identify the appliance, connect it again, add `{ mac, ip }` to `local.reservations`; (2) delete the blob; (3) regenerate the key from the console if wanted.
 - **Where:** `terraform/unifi/network/clients.tf`, azurerm container `tfstate` in `sttfstatemvnhomelab`.
 
 ### Renovate does not track the Gateway API and traefik.io CRD URLs
