@@ -44,7 +44,7 @@ spec:
     copyMethod: Direct
     pruneIntervalDays: 7
     # Increment to clear a stale lock from a mover killed mid-run. forget fails until the lock is gone.
-    unlock: "1"
+    unlock: "2026-12-31"
     retain:
       daily: 14
       weekly: 8
