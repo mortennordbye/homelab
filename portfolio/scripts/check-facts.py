@@ -164,9 +164,10 @@ def main():
         except (UnicodeDecodeError, OSError):
             continue
         for n, line in enumerate(text.split("\n"), 1):
-            for hit in sorted(set(pattern.findall(line))):
-                if not any(fnmatch.fnmatch(name, g) for g in links.get("allow", {}).get(hit, [])):
-                    wrong.append(f"{name}:{n}: hidden name {hit!r}")
+            allow = links.get("allow", {})
+            if any(not any(fnmatch.fnmatch(name, g) for g in allow.get(hit, [])) for hit in pattern.findall(line)):
+                # The name itself stays out of the output, which can end up in a pull request.
+                wrong.append(f"{name}:{n}: has a hidden name")
 
     def version(i):
         return subprocess.run(["git", "-C", PROFILE, "log", "-1", "--format=%h", "--", model.find(PROFILE, i)],
