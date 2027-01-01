@@ -49,9 +49,15 @@ export function renderEntryPoint(variant: Variant, site: SiteForLatex): string {
 
 \\documentclass[11pt, a4paper]{awesome-cv}
 
-\\geometry{left=1.4cm, top=.8cm, right=1.4cm, bottom=1.8cm, footskip=.5cm}
+% A list ends with -4mm of space. TeX can break the page there and set the last line
+% 4mm too low, so the bottom margin leaves that room above the footer.
+\\geometry{left=1.4cm, top=.8cm, right=1.4cm, bottom=2.1cm, footskip=.8cm}
 
 \\fontdir[fonts/]
+
+% Without ActualText, the small caps copy out of the PDF as "SENıOR" and "SYſTEM",
+% and CV scanners read that text.
+\\XeTeXgenerateactualtext=1
 
 % Brand accent. The CV prints on white, so this is the light-ground value
 % from the palette (4.60:1 on paper), not the darker on-screen green.

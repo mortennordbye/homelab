@@ -53,15 +53,23 @@ const MANIFEST_PATH = path.join(ROOT, "public", "cv-manifest.json");
  * (those are for the website's diagram rendering, not LaTeX).
  */
 function loadProjects(): WorkFrontmatter[] {
-  return fs
+  const projects = fs
     .readdirSync(WORK_DIR)
-    .filter((f) => f.endsWith(".mdx"))
+    // The CV is English. <slug>.no.mdx is the Norwegian page of the same project.
+    .filter((f) => f.endsWith(".mdx") && !f.endsWith(".no.mdx"))
     .map((file) => {
       const raw = fs.readFileSync(path.join(WORK_DIR, file), "utf8");
       const { data } = matter(raw);
       return workFrontmatterSchema.parse(data);
     })
     .sort((a, b) => (a.order ?? 99) - (b.order ?? 99));
+
+  const slugs = projects.map((p) => p.slug);
+  const repeated = slugs.filter((slug, i) => slugs.indexOf(slug) !== i);
+  if (repeated.length > 0) {
+    throw new Error(`The CV would list a project twice: ${repeated.join(", ")}`);
+  }
+  return projects;
 }
 
 function write(rel: string, content: string) {
