@@ -176,9 +176,8 @@ has the rest: security, observability, storage, databases and the app list.
 ├── terraform/
 │   ├── azure/state/       # Remote tfstate backend
 │   └── proxmox/hyper-cluster/k8s/   # Talos VMs on Proxmox
-├── portfolio/             # Static site + nginx + Dockerfile
+├── portfolio/             # Next.js app (nordbye.it) + Dockerfile
 ├── grafana/               # Dashboards as code
-├── azure/                 # Azure resource manifests
 └── .github/workflows/     # CI: build/push images, vuln scan, update reminders
 ```
 

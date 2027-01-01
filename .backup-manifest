@@ -4,8 +4,8 @@
 # Blank lines and lines starting with # are ignored. Globs are allowed.
 
 # CV drafts
-portfolio/CV-RAW.md
-portfolio/CV-POLISHED.md
+portfolio/cv/CV-RAW.md
+portfolio/cv/CV-POLISHED.md
 
 # Blog local-only docs
 portfolio/branding/blog/*
