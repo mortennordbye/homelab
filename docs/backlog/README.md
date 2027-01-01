@@ -169,11 +169,11 @@ Known gaps that the team agreed to leave for later. Each entry has four parts: *
 - **Unblock:** 2027-01-03, with no crawl errors for blog.nordbye.it in Search Console.
 - **Where:** the package page on GitHub.
 
-### CV: Norwegian version, shorter résumé, Nimtech text
-- **What:** Three improvements to the generated PDFs. The site is in Norwegian and English, but the CV is in English only. The résumé has a fourth page that holds only four certifications. The current job at Nimtech has one line, while the job before it has seven points.
+### CV: Norwegian version, Nimtech text
+- **What:** Two improvements to the generated PDFs. The site is in Norwegian and English, but the CV is in English only. The current job at Nimtech has one line, while the job before it has seven points.
 - **Why deferred:** The owner chose to do the CV content later, after the fix for the duplicate projects shipped.
-- **Unblock:** For the Norwegian version, decide how a visitor picks the language, then read the `.no.mdx` case studies and the Norwegian texts. For the résumé, set the certifications in a tighter list and keep all text. For Nimtech, the owner supplies raw notes.
-- **Where:** `portfolio/scripts/build-cv.ts` (`loadProjects`), `portfolio/scripts/lib/templates.ts` (`renderCertifications`), `portfolio/src/content/{resume,cv-variants}.ts`, `portfolio/src/content/no/`, `portfolio/src/components/resume/ResumeObject.tsx`.
+- **Unblock:** For the Norwegian version, decide how a visitor picks the language, then read the `.no.mdx` case studies and the Norwegian texts. For Nimtech, the owner supplies raw notes.
+- **Where:** `portfolio/scripts/build-cv.ts` (`loadProjects`), `portfolio/scripts/lib/templates.ts`, `portfolio/src/content/{resume,cv-variants}.ts`, `portfolio/src/content/no/`, `portfolio/src/components/resume/ResumeObject.tsx`.
 
 ### CV: retire CV-RAW.md as a source of facts
 - **What:** The career facts come from the OpenSelf profile, but the three CV agents still read `CV-RAW.md` as the source of truth. Two sets of raw facts can differ.

@@ -66,19 +66,14 @@ export function renderEntryPoint(variant: Variant, site: SiteForLatex): string {
 \\setbool{acvSectionColorHighlight}{true}
 \\renewcommand{\\acvHeaderSocialSep}{\\quad\\textbar\\quad}
 
-% Compact cv entry without the trailing description row. Used for items that
-% have a title + issuer + date but no bullet body (e.g. certifications). This
-% matches the look of \\cventry exactly but skips the empty multicolumn row
-% that would otherwise leave vertical padding underneath.
-\\newcommand*{\\cventrycompact}[4]{%
+% One-line cv entry: title left, issuer and date right. Used for items with no
+% bullet body (certifications), where a second row each costs the CV a page.
+\\newcommand*{\\cventrycompact}[3]{%
   \\vspace{-2.0mm}
   \\setlength\\tabcolsep{0pt}
   \\setlength{\\extrarowheight}{0pt}
-  \\begin{tabular*}{\\textwidth}{@{\\extracolsep{\\fill}} L{\\textwidth - 4.5cm} R{4.5cm}}
-    \\ifempty{#2#3}
-      {\\entrypositionstyle{#1} & \\entrydatestyle{#4} \\\\}
-      {\\entrytitlestyle{#2} & \\entrylocationstyle{#3} \\\\
-      \\entrypositionstyle{#1} & \\entrydatestyle{#4} \\\\}
+  \\begin{tabular*}{\\textwidth}{@{\\extracolsep{\\fill}} L{\\textwidth - 6.5cm} R{6.5cm}}
+    \\entrytitlestyle{#2} & \\entrypositionstyle{#1}\\quad\\entrydatestyle{#3} \\\\
   \\end{tabular*}%
 }
 
@@ -259,7 +254,6 @@ export function renderCertifications(items: Cert[]): string {
       return `  \\cventrycompact
     {${tex(c.issuer)}}
     {${titleWithId}}
-    {}
     {${tex(`Issued ${c.date}`)}}`;
     })
     .join("\n\n%---------------------------------------------------------\n");
