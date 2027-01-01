@@ -5,6 +5,7 @@ out
 .github
 README.md
 *.md
+cv
 .env*
 .vscode
 .idea
