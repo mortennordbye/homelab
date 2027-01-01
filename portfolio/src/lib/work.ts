@@ -22,6 +22,7 @@ import nasPciArch from "@/content/work/nas-pci-rhel-upgrade.arch";
 import bettingArch from "@/content/work/betting-platform-cloud-migration.arch";
 import dotnetRcaArch from "@/content/work/dotnet-thread-pool-rca.arch";
 import openselfArch from "@/content/work/openself.arch";
+import devPlatformArch from "@/content/work/developer-platform-alerting-docs.arch";
 import sovereignArchNo from "@/content/work/sovereign-cloud-migration.arch.no";
 import healthcareArchNo from "@/content/work/healthcare-rhel-migration.arch.no";
 import puppetArchNo from "@/content/work/puppet-to-ansible.arch.no";
@@ -36,6 +37,7 @@ import nasPciArchNo from "@/content/work/nas-pci-rhel-upgrade.arch.no";
 import bettingArchNo from "@/content/work/betting-platform-cloud-migration.arch.no";
 import dotnetRcaArchNo from "@/content/work/dotnet-thread-pool-rca.arch.no";
 import openselfArchNo from "@/content/work/openself.arch.no";
+import devPlatformArchNo from "@/content/work/developer-platform-alerting-docs.arch.no";
 
 const WORK_DIR = path.join(process.cwd(), "src/content/work");
 
@@ -54,6 +56,7 @@ const archBySlug: Record<string, Architecture | undefined> = {
   "betting-platform-cloud-migration": bettingArch,
   "dotnet-thread-pool-rca": dotnetRcaArch,
   "openself": openselfArch,
+  "developer-platform-alerting-docs": devPlatformArch,
 };
 
 const archNoBySlug: Record<string, ArchText | undefined> = {
@@ -71,6 +74,7 @@ const archNoBySlug: Record<string, ArchText | undefined> = {
   "betting-platform-cloud-migration": bettingArchNo,
   "dotnet-thread-pool-rca": dotnetRcaArchNo,
   "openself": openselfArchNo,
+  "developer-platform-alerting-docs": devPlatformArchNo,
 };
 
 // A Norwegian diagram is the English layout with its text swapped. A diagram

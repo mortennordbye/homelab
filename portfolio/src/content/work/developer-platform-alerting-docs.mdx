@@ -1,0 +1,48 @@
+---
+title: "Alerting and Documentation Built into a Developer Platform"
+slug: "developer-platform-alerting-docs"
+kind: "professional"
+client: "Confidential enterprise customer"
+role: "Consultant, platform engineer with architecture responsibility"
+period: "Oct 2026 - Present"
+summary: "Designed alerting and documentation as standard parts of an enterprise developer platform, and built them into its vending and self-service so that product teams do not have to set them up themselves."
+stack:
+  - "Azure"
+  - "AKS"
+  - "Bicep"
+  - "GitHub Actions"
+  - "Grafana"
+  - "Prometheus"
+  - "Azure Monitor"
+  - "Python"
+  - "Confluence"
+  - "Claude Code"
+  - "MCP"
+outcomes:
+  - "Default alerting is live for production applications, with routing to the owning team and SMS for critical faults."
+  - "Documentation as a platform service is live and used by product teams and the platform team."
+  - "A Claude Code plugin and documentation that AI tools can read are available to developers."
+cover: "/images/work/developer-platform-alerting-docs/front.webp"
+featured: false
+order: 0
+---
+
+## The brief
+
+The customer is a large Norwegian enterprise with business in several sectors. It runs its own developer platform on Kubernetes in Azure, where product teams order the environments they need from a portal. The assignment is to improve reliability and the way IT operations, the platform team and the product teams work together.
+
+The standards went into the platform itself, because a standard that each team must set up by hand is hard to keep alive.
+
+## What I did
+
+Default alerting covers production applications from the platform's own data, so nobody maintains a list. Alerts go to the team that owns the application, and critical faults also go by SMS to the person on watch. Teams adjust their settings in a file in their own repository. The rules are code, and I tested them in a separate environment and against historical data before they went live.
+
+Documentation is a setting in the portal. When a team turns it on, the platform creates a documentation site and a Confluence space, and publishes to both from Git. I designed the common standard for the content and built the change across the portal, the API, the infrastructure code and the pipelines.
+
+AI is part of the same solution. A Claude Code plugin helps developers set up, write and illustrate their documentation. The sites are also published as plain Markdown with an index for AI tools, and the plugin gives read-only access through MCP.
+
+I recorded the main choices as architecture decision records, and the platform team reviewed the work before release.
+
+## Why it matters
+
+A new application gets alerting from the start, and a team gets documentation with one setting. Improvements are made in one place and reach every team.

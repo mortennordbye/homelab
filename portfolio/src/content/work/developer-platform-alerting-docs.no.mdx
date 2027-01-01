@@ -1,0 +1,48 @@
+---
+title: "Varsling og dokumentasjon bygget inn i en utviklerplattform"
+slug: "developer-platform-alerting-docs"
+kind: "professional"
+client: "Konfidensiell storkunde"
+role: "Konsulent, plattformingeniør med arkitekturansvar"
+period: "okt 2026 – nå"
+summary: "Jeg designet varsling og dokumentasjon som faste deler av utviklerplattformen i et stort konsern, og bygde dem inn i vending og selvbetjening, slik at produktteamene slipper å sette dem opp selv."
+stack:
+  - "Azure"
+  - "AKS"
+  - "Bicep"
+  - "GitHub Actions"
+  - "Grafana"
+  - "Prometheus"
+  - "Azure Monitor"
+  - "Python"
+  - "Confluence"
+  - "Claude Code"
+  - "MCP"
+outcomes:
+  - "Standard varsling er i produksjon for applikasjonene på plattformen, med varsler til teamet som eier applikasjonen og SMS ved kritiske feil."
+  - "Dokumentasjon som en tjeneste i plattformen er i produksjon, og brukes av både produktteam og plattformteamet."
+  - "Utviklerne har en plugin for Claude Code og dokumentasjon som AI-verktøy kan lese."
+cover: "/images/work/developer-platform-alerting-docs/front.webp"
+featured: false
+order: 0
+---
+
+## Utgangspunktet
+
+Kunden er et stort norsk konsern med virksomhet i flere sektorer. Konsernet har sin egen utviklerplattform på Kubernetes i Azure, der produktteamene bestiller miljøene de trenger i en portal. Oppdraget er å gjøre løsningene mer pålitelige, og å få IT-drift, plattformteamet og produktteamene til å jobbe bedre sammen.
+
+Standardene ble bygget inn i selve plattformen, for en standard som hvert team må sette opp for hånd, er vanskelig å holde i live.
+
+## Det jeg gjorde
+
+Standard varsling dekker applikasjonene i produksjon ut fra dataene plattformen allerede har, så ingen trenger å vedlikeholde en liste. Varslene går til teamet som eier applikasjonen, og kritiske feil går også på SMS til den som har vakt. Teamene justerer innstillingene i en fil i sitt eget repo. Reglene er kode, og jeg testet dem i et eget miljø og mot historiske data før de ble satt i produksjon.
+
+Dokumentasjon er en innstilling i portalen. Når et team slår den på, lager plattformen en dokumentasjonsside og et område i Confluence, og publiserer til begge fra Git. Jeg designet den felles standarden for innholdet, og bygde endringen på tvers av portalen, API-et, infrastrukturkoden og pipelinene.
+
+AI er en del av den samme løsningen. En plugin for Claude Code hjelper utviklerne med å sette opp, skrive og illustrere dokumentasjonen. Sidene publiseres også som ren Markdown med en indeks for AI-verktøy, og pluginen gir lesetilgang gjennom MCP.
+
+De viktigste valgene er skrevet ned som arkitekturbeslutninger (ADR), og plattformteamet gikk gjennom arbeidet før det ble tatt i bruk.
+
+## Hvorfor det er viktig
+
+En ny applikasjon får varsling fra starten, og et team får dokumentasjon med én innstilling. Forbedringer gjøres på ett sted og når alle teamene.
