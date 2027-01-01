@@ -1,0 +1,45 @@
+---
+title: "OpenSelf, en karriereprofil du eier selv"
+slug: "openself"
+kind: "homelab"
+client: "Personlig prosjekt, åpen kildekode"
+role: "Designer og vedlikeholder"
+period: "2026"
+summary: "Et åpent filformat for karrieren til en person. Profilen er vanlige filer med full historikk, både folk og AI kan lese den, og på GitHub ligger den bare kryptert."
+stack:
+  - "Python"
+  - "Markdown"
+  - "JSON Schema"
+  - "age"
+  - "Git"
+  - "GitHub Actions"
+outcomes:
+  - "En skriftlig spesifikasjon med JSON Schema, og et referansebibliotek i Python som bare bruker standardbiblioteket."
+  - "En lokal webapp for å redigere profilen, lese historikken og se profilen slik den var på en gitt dato."
+  - "Hele profilen og historikken krypteres til én fil, så repoet som lagrer den, kan være offentlig."
+  - "En vakt i Git-hooks og på GitHub stopper en commit som inneholder noe ukryptert."
+  - "OpenVita er en CV-bygger på toppen av formatet, og bruker profilen som eneste kilde til fakta."
+cover: "/images/work/openself/front.webp"
+featured: false
+order: 10.5
+---
+
+## Utgangspunktet
+
+En karriere havner mange steder. Det finnes en gammel CV, en LinkedIn-profil, et CV-verktøy hos arbeidsgiveren og en nettside, og etter noen år sier de ikke lenger det samme. Ingen av dem viser hvilken versjon som stemmer, eller hvor en påstand kommer fra.
+
+Jeg ville ha én profil som jeg eier selv, og som alle andre tekster skrives ut fra. Den måtte være lett å redigere for hånd, trygg å lagre og så tydelig at en AI-assistent kunne hjelpe til uten å finne på noe.
+
+## Det jeg gjorde
+
+Jeg designet formatet først. En profil er en mappe med små Markdown-filer, én for hver jobb og hvert oppdrag, med fakta i et fast felt øverst og historien i personens egne ord under. Hver fil har en fast id, så en CV kan vise hvor hver påstand kommer fra. Det som er ukjent, står tomt, og når to kilder sier ulike ting, blir det merket til eieren har avgjort det.
+
+Regelen som har formet resten, er at bare eieren legger til fakta. En assistent kan intervjue eieren og skrive ned svarene, men den kan ikke fylle et hull med en gjetning. Hver endring er en commit som viser hvem som gjorde den.
+
+Lagringen var det neste problemet, for en slik profil inneholder private opplysninger og kundenavn. De lesbare filene forlater aldri maskinen til eieren. Profilen og hele historikken pakkes og krypteres med age, og bare den filen går til GitHub. Kryptering krever bare den offentlige nøkkelen, så en assistent kan lagre en ny versjon, men aldri åpne en gammel. Vakten kjører før hver commit og en gang til på GitHub, og den stopper det den ikke kan lese.
+
+Hva andre kan se, er bestemt på ett sted. Den offentlige visningen tar bort private deler og viser navnet på en kunde bare når eieren har tillatt det.
+
+## Hvorfor det er viktig
+
+Vanene som holder en plattform i orden, fungerer også for en karriere. Det er én kilde til sannheten, alle endringer kan spores, og en sjekk stopper feilen før den blir publisert. Formatet, biblioteket og webappen er [åpen kildekode på GitHub](https://github.com/mortennordbye/openself), og med en mal for repoet kan hvem som helst lage sin egen profil.
