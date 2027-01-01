@@ -101,3 +101,22 @@ diagram names a new product. The card covers in the portfolio list are the same 
 On phones and with reduced motion the homelab cabinet is the still `cabinet-poster.webp` with a
 numbered marker on each device (`SPOTS` in `src/components/infrastructure/InfraBench.tsx`). The
 markers are percentages of that picture, so they move when the poster is captured again.
+
+## Career facts
+
+The career facts come from the owner's [OpenSelf](https://github.com/mortennordbye/openself)
+profile. A new fact goes into the profile first, then into `resume.ts` or a case study. The
+portfolio holds the public wording: edited, in two languages, and without customer names.
+
+`just portfolio check-facts` compares the two. It runs on the laptop only, because the readable
+profile is never in CI.
+
+| Output | Meaning |
+|---|---|
+| `wrong` | An employer, title or date differs, a case study has no link to the profile, or a hidden customer name is in this repo. The command fails. |
+| `note` | A case study lists technology that its profile entries do not mention. |
+| `changed` | The profile entry changed after its portfolio text was last read. Read the text again, then run `just portfolio check-facts --reviewed <id>`. |
+
+The links are in `portfolio/cv/openself.json`. The file is git-ignored, because the profile ids
+contain customer names. `.backup-manifest` covers it. A new case study needs a line in it. Set
+`OPENSELF_HOME` when the profile is not in `~/Documents/Code/github/openself/my-openself`.
