@@ -191,6 +191,14 @@ test("internal page links use the canonical trailing slash", async ({ page }) =>
   }
 });
 
+test("browsers keep a CV for an hour at most", async ({ request }) => {
+  for (const path of ["/resume.pdf", "/cv-1111.pdf"]) {
+    const res = await request.get(path);
+    expect(res.status(), path).toBe(200);
+    expect(res.headers()["cache-control"], path).toBe("public, max-age=3600");
+  }
+});
+
 test("/sitemap.xml gives each page its own change date", async ({ request }) => {
   const xml = await (await request.get("/sitemap.xml")).text();
   const pages = xml.split("<url>").slice(1);
