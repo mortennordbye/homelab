@@ -109,8 +109,9 @@ spec:
             # between: what is open between him and each animal or visitor, a promise, a question, a theft or a gift. idle: what his paws and his mouth do while he sits.
             # evening: a short nap at dusk, an evening at the fire, what he does before he sleeps, and the work of tomorrow in his own words.
             # stirs: his mood is his needs and a limited part from what really happened. The bar Happy is lower with it, and that is right.
+            # order: what he lays down goes to a fitting place at his home, he has a long-term picture of his place, and he can make a wood stack. Way back: take this word out first, and only then an older image.
             - name: GROW
-              value: drive,matter,laws,ground,needs,pace,hangs,learns,lore,swift,trails,sprout,sense,wise,pets,birch,turns,interest,home,better,stone,restless,cup,voice,rows,quiet,knack,between,idle,evening,stirs
+              value: drive,matter,laws,ground,needs,pace,hangs,learns,lore,swift,trails,sprout,sense,wise,pets,birch,turns,interest,home,better,stone,restless,cup,voice,rows,quiet,knack,between,idle,evening,stirs,order
             # A folder inside the volume, because the root of the disk has a "lost+found" that is not his.
             - name: DATA_DIR
               value: /data/life
