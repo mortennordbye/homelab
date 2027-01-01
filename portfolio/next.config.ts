@@ -32,8 +32,13 @@ const nextConfig: NextConfig = {
         // Long-cache immutable build assets. gltf/glb/bin must stay in the list
         // or the /place models fall back to the edge's short default.
         source:
-          "/:path*.:ext(png|jpg|jpeg|gif|webp|avif|svg|ico|woff|woff2|ttf|pdf|gltf|glb|bin)",
+          "/:path*.:ext(png|jpg|jpeg|gif|webp|avif|svg|ico|woff|woff2|ttf|gltf|glb|bin)",
         headers: [{ key: "Cache-Control", value: "public, max-age=2592000" }],
+      },
+      {
+        // The CV keeps its URL when its content changes, so a long cache hands out an old CV.
+        source: "/:path*.pdf",
+        headers: [{ key: "Cache-Control", value: "public, max-age=3600" }],
       },
       {
         // Authoritative download name: the header beats `a.download` and also
