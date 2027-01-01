@@ -121,7 +121,7 @@ def main():
                     used.setdefault(a.id, set()).add("resume")
             # The Norwegian page translates titles and some employers, so only its dates are compared.
             if path.parent == CONTENT and LEGAL.sub("", job["company"]) != LEGAL.sub("", e.get("employer")):
-                wrong.append(f"{where}: employer is {e.get('employer')!r}")
+                wrong.append(f"{where}: the profile has another employer")
             if not same(end, ended):
                 wrong.append(f"{where}: the profile says it ended {ended}")
             if path.parent == CONTENT and job["role"] != e.get("title"):
