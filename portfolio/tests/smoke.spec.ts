@@ -123,7 +123,7 @@ test("the phone project list shows three per shelf and opens the rest", async ({
   const cards = page.locator("#portfolio li h4:visible");
   const before = await cards.count();
   expect(before).toBeLessThanOrEqual(6);
-  await page.getByText(/^Show \d+ more projects$/).click();
+  await page.getByText(/^Show \d+ more projects?$/).first().click();
   expect(await cards.count()).toBeGreaterThan(before);
 });
 
