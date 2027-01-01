@@ -169,6 +169,12 @@ Known gaps that the team agreed to leave for later. Each entry has four parts: *
 - **Unblock:** 2027-01-03, with no crawl errors for blog.nordbye.it in Search Console.
 - **Where:** the package page on GitHub.
 
+### CV: Norwegian version, shorter résumé, Nimtech text
+- **What:** Three improvements to the generated PDFs. The site is in Norwegian and English, but the CV is in English only. The résumé has a fourth page that holds only four certifications. The current job at Nimtech has one line, while the job before it has seven points.
+- **Why deferred:** The owner chose to do the CV content later, after the fix for the duplicate projects shipped.
+- **Unblock:** For the Norwegian version, decide how a visitor picks the language, then read the `.no.mdx` case studies and the Norwegian texts. For the résumé, set the certifications in a tighter list and keep all text. For Nimtech, the owner supplies raw notes.
+- **Where:** `portfolio/scripts/build-cv.ts` (`loadProjects`), `portfolio/scripts/lib/templates.ts` (`renderCertifications`), `portfolio/src/content/{resume,cv-variants}.ts`, `portfolio/src/content/no/`, `portfolio/src/components/resume/ResumeObject.tsx`.
+
 ### SEO: the content-shaped half of the 2026-09-16 audit
 - **What:** A 132-finding search/AI-visibility audit of nordbye.it was acted on for metadata only. The content and component findings were left out on purpose, except the case-study byline. The gaps are these. No direct-answer paragraph under the "How it went." heading: the first extractable block is the case-study title card on all 13 pages. No key-facts summary near the top of the 3,262-word homepage, which also has zero question-shaped headings. No outbound links to third-party authorities: every external link on the site is self-owned, while the pages state facts about GDPR, Microsoft's WAF Application Landing Zone and Norsk Helsenett. No figures on `healthcare-rhel-migration` or `postgres-tls-healthcare`: they carry zero numbers, while their siblings on the same template carry 7-8 substantive numbers each.
 - **Why deferred:** The user limited the work to metadata and config: "minimal function/visualizer changes, meta data and all of that is 100% allowed". Every item above is copy or component work. Several need facts that only the author has: host counts, migration windows, measured downtime, and whether client confidentiality permits publication at all.
