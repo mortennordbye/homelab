@@ -16,7 +16,7 @@ projects/
 
 ## Conventions
 
-- **Containerize everything.** No native `node`/`python` execution on the laptop — use a Dockerfile or a `make`-wrapped Docker invocation.
+- **Containerize everything.** No native `node`/`python` execution on the laptop — use a Dockerfile or a `just`-wrapped Docker invocation.
 - **Secrets stay out of the repo.** Local dev uses `.env` (gitignored); cluster deploys use ExternalSecrets.
 - **If deployed, manifests live in `k8s/talos/apps/<project-name>/`** — `ai/projects/<project-name>/` holds the source and image build.
 - **One project per folder.** Don't bundle unrelated experiments.

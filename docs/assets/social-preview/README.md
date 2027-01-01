@@ -8,7 +8,7 @@ place that unfurls a URL. It is not used on the site or in the README.
 | Source of truth | `source.svg` (hand authored, self contained) |
 | Shipped artifact | `social-preview.png`, rendered from that SVG |
 | Canvas | 1280x640 |
-| Render | `make social-preview` |
+| Render | `just social-preview` |
 | Upload | Settings > General > Social preview (no API for this, it is manual) |
 
 ## Canvas
@@ -35,7 +35,7 @@ Visible text avoids hyphens and dashes.
 
 ## Editing it
 
-Edit `source.svg`, run `make social-preview`, then look at the PNG, not the editor preview.
+Edit `source.svg`, run `just social-preview`, then look at the PNG, not the editor preview.
 Overflow, clipping, and label collisions show only in the real pixels.
 
 Never hand edit the PNG. It is generated.

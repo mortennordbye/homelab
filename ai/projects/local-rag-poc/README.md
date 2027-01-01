@@ -9,7 +9,7 @@ Before you run this, know what you're trading off vs. managed services (OpenAI +
 - **Quality ceiling.** A 7B–13B GGUF model in LM Studio is materially weaker than `gpt-4`-class models at multi-step legal reasoning, citation tracing, and edge-case extraction in technical specs. Expect more "I do not have enough information…" refusals and more shallow answers than a managed model would produce on the same chunks.
 - **Throughput.** LM Studio is single-process. One query at a time. Indexing a few thousand documents will take hours, not minutes.
 - **Operational toil.** You own GGUF quant selection, RAM/GPU pressure, Chroma persistence corruption, and BM25 index rebuilds on every cold start (BM25 is in-memory, not persisted). Managed services hide all of this.
-- **Hybrid retrieval isn't free.** A 50/50 ensemble is a guess. `make eval` measures retrieval precision on the fixtures; on your own corpus you need your own labelled questions.
+- **Hybrid retrieval isn't free.** A 50/50 ensemble is a guess. `just eval` measures retrieval precision on the fixtures; on your own corpus you need your own labelled questions.
 - **No observability.** No usage metrics, no eval scores, no drift detection. You'll add this yourself.
 
 ## Why local is still the right call here
@@ -58,7 +58,7 @@ This is the identifier the script uses by default (`EMBED_MODEL` in `main.py` / 
 
 Set `CHAT_MODEL` in `.env` to the exact identifier LM Studio shows on the Developer tab for the loaded chat model.
 
-**Stronger alternatives** (swap by editing `CHAT_MATCH`/`CHAT_REPO`/`CHAT_ID` at the top of `setup-lmstudio.sh` and re-running `make lm-setup`):
+**Stronger alternatives** (swap by editing `CHAT_MATCH`/`CHAT_REPO`/`CHAT_ID` at the top of `setup-lmstudio.sh` and re-running `just lm-setup`):
 - **Strongest reasoning, Apple-Silicon native:** `mlx-community/gpt-oss-20b` (MXFP4 MLX, ~12 GB). Reasoning + tool-use, OpenAI-aligned chat format that pairs naturally with the strict refusal prompt. Recommended chat upgrade if you have the RAM.
 - **General-purpose middle ground:** `mlabonne/gemma-3-12b-it-abliterated` (Q4_K_M, ~7.3 GB). Solid quality; "abliterated" removes safety refusals which can conflict with the deliberate refusal prompt — only switch if you've validated the behaviour.
 - **Code / technical docs:** `lmstudio-community/qwen3-coder-30b` (4-bit, ~17 GB). Strong on RFC-style content, error-code tables, API examples. Heavier RAM footprint.
@@ -78,14 +78,14 @@ Skip the GUI entirely. LM Studio ships a CLI (`lms`) that this project drives fr
 **Every time you want the stack ready:**
 
 ```bash
-make lm-setup
+just lm-setup
 ```
 
 That single command brings the local server to a known-good state with the two recommended models loaded under stable API identifiers. The model spec lives in `setup-lmstudio.sh` (top of the file) — change those four variables to swap models and re-run.
 
-Other Makefile targets:
-- `make lm-status` — show loaded models, server status, and `/v1/models` output.
-- `make lm-stop` — stop the local server (keeps the downloaded weights on disk).
+Other recipes:
+- `just lm-status` — show loaded models, server status, and `/v1/models` output.
+- `just lm-stop` — stop the local server (keeps the downloaded weights on disk).
 
 ### Manual setup (if you'd rather use the GUI)
 
@@ -118,24 +118,24 @@ Both identifiers should appear. If they don't, the script will fail on its first
 cd ai/projects/local-rag-poc
 # (optional) regenerate the four fictional contract fixtures — they ship in
 # the repo already, so you only need this if you edit the generator
-make sample
+just sample
 # add your own .pdf or .docx alongside the fixtures if you like
-make run
+just run
 ```
 
-The four `contracts/contract_<slug>.pdf` fixtures (FjordTech / Skyfall / Polaris / Havblikk) are committed to the repo, so cloning + `make run` works without extra setup. The loader walks `contracts/` for `*.pdf` and `*.docx`, so dropping your own documents in there picks them up automatically (and `.gitignore` keeps them local).
+The four `contracts/contract_<slug>.pdf` fixtures (FjordTech / Skyfall / Polaris / Havblikk) are committed to the repo, so cloning + `just run` works without extra setup. The loader walks `contracts/` for `*.pdf` and `*.docx`, so dropping your own documents in there picks them up automatically (and `.gitignore` keeps them local).
 
 Override the corpus directory at runtime with `DOC_DIR`:
 
 ```bash
-DOC_DIR=./my-docs make run
+DOC_DIR=./my-docs just run
 ```
 
-The Makefile builds a `python:3.12-slim` image, mounts this folder, and points the container at LM Studio on the host via `host.docker.internal:1234`.
+The `justfile` builds a `python:3.12-slim` image, mounts this folder, and points the container at LM Studio on the host via `host.docker.internal:1234`.
 
 Other targets:
-- `make shell` — interactive bash inside the container (poke at chunks, try alt queries).
-- `make clean` — removes `local_poc_db/`, `__pycache__/`, and the local image.
+- `just shell` — interactive bash inside the container (poke at chunks, try alt queries).
+- `just clean` — removes `local_poc_db/`, `__pycache__/`, and the local image.
 
 ### venv fallback
 
@@ -152,7 +152,7 @@ In venv mode, leave `LM_STUDIO_BASE_URL` at the default (`http://localhost:1234/
 
 ## Asking questions
 
-`make run` drops you into an interactive REPL after the load/chunk/embed steps finish:
+`just run` drops you into an interactive REPL after the load/chunk/embed steps finish:
 
 ```
 ================================================================================
@@ -174,7 +174,7 @@ Each question reuses the already-built Chroma store and BM25 index — only the 
 For scripting / CI you can skip the REPL entirely with the `QUESTION` env var:
 
 ```bash
-QUESTION="What is the late-payment interest rate?" make run
+QUESTION="What is the late-payment interest rate?" just run
 ```
 
 That runs one query and exits, with the same output format.
@@ -195,9 +195,9 @@ A few quick sanity checks against the four committed fixtures:
 `evals/qa.json` holds 24 labelled questions against the four fixtures: 15 single-document, 5 cross-document and 4 out-of-corpus. Each answerable question lists the contracts that hold the answer.
 
 ```bash
-make eval                         # hybrid retriever, then the refusal check
-MODE=bm25 make eval               # pick the retriever: vector | bm25 | hybrid
-MODE=bm25 SKIP_LLM=1 make eval    # retrieval only, no LM Studio needed
+just eval                         # hybrid retriever, then the refusal check
+MODE=bm25 just eval               # pick the retriever: vector | bm25 | hybrid
+MODE=bm25 SKIP_LLM=1 just eval    # retrieval only, no LM Studio needed
 ```
 
 The score is document-level precision@k: the share of the top `TOP_K` chunks that come from a contract the question is about, averaged over the answerable questions. The refusal check asks the 4 out-of-corpus questions through the full chain and fails if any answer is not the refusal string. BM25 alone scores a mean P@6 of 0.500.
@@ -214,9 +214,9 @@ The score is document-level precision@k: the share of the top `TOP_K` chunks tha
 |---|---|
 | `main.py` | The sequential pipeline (load → chunk → ensemble → QA → query). Heavily commented. |
 | `requirements.txt` | Pinned LangChain + Chroma + BM25 + parsers. |
-| `Dockerfile` | `python:3.12-slim` image used by the Makefile. |
-| `Makefile` | `make run`, `make eval`, `make shell`, `make clean`, plus `make lm-setup` / `lm-status` / `lm-stop`. |
-| `evals/` | The labelled QA set (`qa.json`) and the scorer (`run.py`) behind `make eval`. |
+| `Dockerfile` | `python:3.12-slim` image used by the `justfile`. |
+| `justfile` | `just run`, `just eval`, `just shell`, `just clean`, plus `just lm-setup` / `lm-status` / `lm-stop`. |
+| `evals/` | The labelled QA set (`qa.json`) and the scorer (`run.py`) behind `just eval`. |
 | `setup-lmstudio.sh` | Declarative LM Studio bootstrap — downloads, loads, and serves the two required models. Idempotent. |
 | `scripts/generate-samples.py` | reportlab-based generator that writes one PDF per `VARIANT` into `contracts/` (currently four fictional Norwegian Master Services Agreements with deliberately distinct payment terms, error-code namespaces, SLAs, and jurisdictions). |
 | `contracts/contract_*.pdf` | The generated fixtures themselves — ship with the repo via the `!contracts/contract_*.pdf` exception in `.gitignore`. Drop your own `.pdf`/`.docx` next to them; they'll be picked up by the loader but stay out of git. |

@@ -3,7 +3,7 @@ import { FLAT, SPOTS, at } from "../flat";
 /**
  * The layout of `light.bin`. One layer per thing that switches on its own;
  * layers add up. Change anything here or move a wall, and the file must be
- * baked again (`make room-light`).
+ * baked again (`just room-light`).
  */
 export const LAYERS = ["window", "screen", "lantern", "desk", "stove", "living", "kitchen", "bedroom", "bath"] as const;
 export type Layer = (typeof LAYERS)[number];

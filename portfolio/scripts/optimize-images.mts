@@ -1,6 +1,6 @@
 /**
  * Re-encode public/images/ in place with sharp, keeping every file's name,
- * format and pixel size. Run with `make images`.
+ * format and pixel size. Run with `just images`.
  */
 import fs from "node:fs/promises";
 import path from "node:path";

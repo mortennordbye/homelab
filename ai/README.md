@@ -15,7 +15,7 @@ AI-related work that lives inside the Homelab repo: Claude skills, self-containe
 
 - **Every leaf has a `README.md`** stating what it is and how to run/invoke it.
 - **No model weights committed.** `.gguf`, `.bin`, `.safetensors` and friends are gitignored under `ai/`.
-- **Containerize everything runnable.** Match the rest of the repo — no native `node`/`python` execution on the laptop; use Docker or `make` targets.
+- **Containerize everything runnable.** Match the rest of the repo — no native `node`/`python` execution on the laptop; use Docker or `just` recipes.
 - **Secrets via ExternalSecrets** if a project is deployed to the cluster. Otherwise `.env.example` only — never commit a real `.env`.
 - **Project names are kebab-case** and descriptive (`claude-pr-reviewer`, not `bot1`).
 

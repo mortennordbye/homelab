@@ -2,7 +2,7 @@
   <!-- GitHub social preview card, 1280x640. Colours and faces follow the
        portfolio tokens (portfolio/src/styles/tokens.css): one lamp from the
        upper left, paper tiles, brass rule, green once. Icons are inlined base64
-       from homarr-labs/dashboard-icons. Render with: make social-preview -->
+       from homarr-labs/dashboard-icons. Render with: just social-preview -->
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
       <stop offset="0" stop-color="#0f1410"/>

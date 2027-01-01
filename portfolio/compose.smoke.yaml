@@ -1,5 +1,5 @@
-# Playwright against the production image: the smoke tests (`make smoke`) and
-# the hero poster capture (`make hero-posters`).
+# Playwright against the production image: the smoke tests (`just smoke`) and
+# the hero poster capture (`just hero-posters`).
 services:
   web:
     image: ${IMAGE:-portfolio:dev}

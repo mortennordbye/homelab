@@ -26,7 +26,7 @@ GEMINI-VOICE-PROMPT.md
 
 # CV pipeline artifacts. All produced inside the multi-stage Dockerfile —
 # either baked into the production image (CI) or written to the cv-bundle
-# Docker volume (`make up`). If anything ever lands on the host (an IDE
+# Docker volume (`just dev`). If anything ever lands on the host (an IDE
 # integration running xelatex in-place, a stray docker run -v, etc.) keep
 # it out of git.
 latex/output/

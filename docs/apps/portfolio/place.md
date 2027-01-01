@@ -30,14 +30,14 @@ the site header and footer while the scene is mounted.
 
 ## Running it
 
-No native node. Everything runs through Docker, wrapped by the Makefile in `portfolio/`.
+No native node. Everything runs through Docker, wrapped by the `justfile` in `portfolio/`.
 
 ```bash
 cd portfolio
-make build          # start the dev stack → http://localhost:3000
-make typecheck      # tsc --noEmit
-make lint           # eslint
-make clean          # tear down, including named volumes
+just build          # start the dev stack → http://localhost:3000
+just typecheck      # tsc --noEmit
+just lint           # eslint
+just clean          # tear down, including named volumes
 ```
 
 Three Docker traps:
@@ -45,11 +45,11 @@ Three Docker traps:
 `/app/public` is the read-only `cv-bundle` named volume, not the bind mount. A comment in
 `compose.yaml` says so. A one-shot service fills the volume once, with a copy of the files in the
 image. So anything new under `public/` (models, textures, icons) 404s until you run
-`make clean && make build`.
+`just clean && just build`.
 
 Turbopack's persistence cache is also a named volume (`next-cache`). After you rename a route or
 a component directory, every route can return a 404 while the files are present in both the host
-and the container. `make clean && make build` fixes it. A plain `make build` does not.
+and the container. `just clean && just build` fixes it. A plain `just build` does not.
 
 The macOS bind mount can give Turbopack a truncated copy of a file during a write. The result is
 a syntax error at a line that is correct on disk. `touch` the file and reload.
@@ -125,7 +125,7 @@ Assets: `public/textures/shelf/` (shared with the home page), `public/textures/p
 models are CC0 from Poly Haven. They need no credit. The one
 model that does, the cat (CC BY 4.0), is credited in the card that the toolbox opens. No HDRI ships:
 `StudyEnvironment` builds the probe from two `Lightformer`s at no byte cost. Measure the cold
-`/place` payload against `make run-prod` on a port the browser has never seen. Never measure
+`/place` payload against `just run-prod` on a port the browser has never seen. Never measure
 against the dev server, and never on a port that served an older build.
 
 ---
@@ -546,7 +546,7 @@ the desk lamp and the cabinet lamp. They are live because they make a sharp pool
 the probes are too coarse to hold. Every other source is an entry in `SOURCES` in
 `light/grids.ts` and costs nothing per frame.
 
-Run `make -C portfolio room-light` again after a change that moves a wall or a large piece,
+Run `just portfolio room-light` again after a change that moves a wall or a large piece,
 repaints a large surface, or changes a lamp. Nothing fails if you forget: the room only keeps
 the light of the old layout. It takes a minute or more and needs the laptop's GPU, so CI does not
 do it. A live lamp takes part in the bake through `userData.bakeLayer`, which `Lamp` sets; one without it gives no
@@ -765,10 +765,10 @@ On phones, the loading screen lights one of the scene's fittings over the poster
 stage (`LoadStage` in `RoomLoading.tsx`): the lantern when the code arrives, the desk lamp when
 the assets are in, the stove while the scene builds. The stove flicker is an opacity animation,
 because only the compositor keeps running through the build. The glows are placed in the
-poster's own pixels. So a re-cut `public/images/room-flat.webp` (`make hero-posters`) must move
+poster's own pixels. So a re-cut `public/images/room-flat.webp` (`just hero-posters`) must move
 `LIGHTS` with it if the framing changed. Give a new cut a new file name: pictures are cached for 30
 days, in browsers and at the edge. The dev server reads `public/` from a volume, so a new file there
-needs `make build`.
+needs `just build`.
 
 A lost WebGL context must unmount the Canvas, never re-render it. `postprocessing`'s
 `EffectComposer` throws out of `addPass` when it renders against a dead context. That throw
@@ -818,8 +818,8 @@ Always confirm that the hooks are gone before you commit: `grep -n "__cam\|TempC
 
 ## Before committing
 
-- `make typecheck` clean.
-- `make lint` with 0 errors. There is a standing baseline of pre-existing warnings. Group the
+- `just typecheck` clean.
+- `just lint` with 0 errors. There is a standing baseline of pre-existing warnings. Group the
   output by file, and do not trust the total. If a file you touched appears, the warning is
   yours.
 - Routes 200: `/`, `/place`, `/infrastructure`, `/work/<slug>`.

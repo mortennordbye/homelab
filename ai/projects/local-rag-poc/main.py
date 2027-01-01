@@ -96,7 +96,7 @@ TOP_K = 6
 # enough that it usually returns hits on either contract-style or technical-
 # spec corpora. Override at runtime with the QUESTION env var to skip the
 # REPL entirely (useful for scripting / CI):
-#     QUESTION="What is the late-payment interest rate?" make run
+#     QUESTION="What is the late-payment interest rate?" just run
 EXAMPLE_QUERY = "What are the specific payment terms or error codes mentioned?"
 
 
@@ -126,7 +126,7 @@ def find_documents() -> list[Path]:
     if not DOC_DIR.exists():
         print(
             f"ERROR: corpus directory {DOC_DIR} does not exist. Run "
-            f"`make sample` to generate the fictional fixture set, or drop "
+            f"`just sample` to generate the fictional fixture set, or drop "
             f"your own .pdf/.docx files in there and re-run.",
             file=sys.stderr,
         )
@@ -139,7 +139,7 @@ def find_documents() -> list[Path]:
     if not files:
         print(
             f"ERROR: no .pdf or .docx files found in {DOC_DIR}. Run "
-            f"`make sample` to generate the fictional fixture set, or drop "
+            f"`just sample` to generate the fictional fixture set, or drop "
             f"your own documents in there and re-run.",
             file=sys.stderr,
         )

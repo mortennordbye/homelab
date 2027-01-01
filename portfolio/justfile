@@ -1,0 +1,90 @@
+# Lets `just portfolio <recipe>` and the root recipes work from this folder too.
+set fallback
+
+IMAGE := env("IMAGE", "portfolio:dev")
+PROD_PORT := env("PROD_PORT", "8080")
+PROD_NAME := env("PROD_NAME", "portfolio-prod")
+SMOKE_PROJECT := env("SMOKE_PROJECT", "portfolio-smoke")
+
+# Show all commands
+default:
+    @just --list
+
+# Start the dev stack on http://localhost:3000 with the current images. The first run builds them
+dev:
+    docker compose up -d
+    @echo "→ http://localhost:3000"
+
+# Rebuild and restart the dev stack. Run it after any change to public/ or the CV
+build:
+    @if [ -n "$(docker compose ps -q 2>/dev/null)" ]; then \
+      echo "→ stack is running, bringing it down first..."; \
+      docker compose down; \
+    fi
+    docker compose up -d --build
+    @echo "→ http://localhost:3000"
+
+# Stop and remove the dev containers. The volumes stay, `just clean` drops them
+stop:
+    docker compose down
+
+# Follow the dev container logs
+logs:
+    docker compose logs -f
+
+# Open a shell in the dev container
+sh:
+    docker compose exec dev sh
+
+# Run ESLint (same check as CI)
+lint:
+    docker run --rm -v "$PWD":/app -w /app node:24-alpine sh -c "npm ci --no-audit --no-fund && npm run lint"
+
+# Run tsc --noEmit (same check as CI)
+typecheck:
+    docker run --rm -v "$PWD":/app -w /app node:24-alpine sh -c "npm ci --no-audit --no-fund && npm run typecheck"
+
+# Re-encode public/images/ in place (names, formats and sizes unchanged)
+images:
+    docker run --rm -v "$PWD":/app -w /app node:24-alpine sh -c "npm ci --no-audit --no-fund && node scripts/optimize-images.mts"
+
+# Write featured.webp beside each post's featured.png in public/blog/
+covers:
+    docker run --rm -v "$PWD":/app -w /app node:24-alpine sh -c "npm ci --no-audit --no-fund && node scripts/post-covers.mts"
+
+# Bake the bounced light of /place into light.bin (needs `just dev` and playwright-cli)
+room-light:
+    playwright-cli -s=room-light open --config=scripts/bake-room-light.json
+    playwright-cli -s=room-light run-code --filename=scripts/bake-room-light.js; rc=$?; playwright-cli -s=room-light close; exit $rc
+
+# Re-capture the hero posters in public/images/ from the scenes in a fresh prod image
+hero-posters: image
+    IMAGE={{IMAGE}} docker compose -p portfolio-posters -f compose.smoke.yaml run --rm posters; \
+      rc=$?; docker compose -p portfolio-posters -f compose.smoke.yaml down -v; exit $rc
+
+# Build the production image (same path as CI)
+image:
+    docker build --build-arg BUILD_SHA=$(git rev-parse --short HEAD 2>/dev/null || echo dev) -t {{IMAGE}} .
+
+# Build the production image and run it on http://localhost:8080 (PROD_PORT)
+run-prod: image
+    docker rm -f {{PROD_NAME}} 2>/dev/null || true
+    docker run -d --name {{PROD_NAME}} -p {{PROD_PORT}}:3000 {{IMAGE}}
+    @echo "→ http://localhost:{{PROD_PORT}}"
+
+# Build the production image and run the Playwright smoke tests against it
+smoke: image smoke-run
+
+# Run the Playwright smoke tests against an image that is already built (IMAGE)
+smoke-run:
+    IMAGE={{IMAGE}} docker compose -p {{SMOKE_PROJECT}} -f compose.smoke.yaml up --abort-on-container-exit --exit-code-from smoke; \
+      rc=$?; docker compose -p {{SMOKE_PROJECT}} -f compose.smoke.yaml down -v; exit $rc
+
+# Stop the dev stack and drop its volumes (CV bundle, Turbopack cache, node_modules)
+clean: stop
+    rm -rf out
+    docker volume rm \
+      portfolio_cv-bundle \
+      portfolio_next-cache \
+      portfolio_node_modules \
+      2>/dev/null || true

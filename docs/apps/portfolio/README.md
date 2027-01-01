@@ -44,7 +44,7 @@ mcp-publisher publish
 
 The hero shows stills before or instead of WebGL: `public/images/globe-poster.webp`,
 `globe-poster-mobile.webp` and `room-flat.webp`. They are frames of the live scenes. After a
-change to the globe or the scene, run `make hero-posters` in `portfolio/` to capture them again.
+change to the globe or the scene, run `just hero-posters` in `portfolio/` to capture them again.
 The target builds the prod image and screenshots both scenes with headless Chromium on
 SwiftShader (`scripts/hero-posters.mts`).
 
@@ -64,7 +64,7 @@ is the slug, and the build fails when they differ. The frontmatter schema is
 Covers live in `public/blog/<slug>/`: `cover.svg` is the source, and `featured.png` is that
 SVG rendered with librsvg at 2400x1260 (the command is in `portfolio/branding/blog/IMAGE-STYLE.md`). `/blog`
 fetches `cover.svg` and animates it, so the two must match. The post page shows
-`featured.webp`, and `featured.png` stays the share image. Run `make covers` in `portfolio/`
+`featured.webp`, and `featured.png` stays the share image. Run `just covers` in `portfolio/`
 after you add or change a cover. Post images are in `public/blog/images/`, and `Img` and
 `Figure` read each file's size so the page keeps its space while it loads.
 

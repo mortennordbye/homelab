@@ -3,7 +3,7 @@ local_poc_db/
 
 # Sample documents — sensitive content stays on the laptop.
 # Exception: the generated contract fixtures under contracts/contract_<slug>.pdf
-# ship with the repo so anyone cloning can `make run` immediately. The
+# ship with the repo so anyone cloning can `just run` immediately. The
 # exception is scoped tightly so any other PDFs/DOCX (including user-dropped
 # files in contracts/) stay local.
 *.pdf

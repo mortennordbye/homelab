@@ -10,14 +10,14 @@ A 100% local, offline hybrid-retrieval RAG POC for legal contracts and technical
 
 | Component | State |
 |---|---|
-| **Pipeline** | Works end-to-end. `make run` → REPL. `QUESTION="…" make run` → one-shot. |
-| **LM Studio bootstrap** | `make lm-setup` is idempotent, downloads via HF fallback when `lms get` hits its case-normalization bug. |
+| **Pipeline** | Works end-to-end. `just run` → REPL. `QUESTION="…" just run` → one-shot. |
+| **LM Studio bootstrap** | `just lm-setup` is idempotent, downloads via HF fallback when `lms get` hits its case-normalization bug. |
 | **Models loaded (default)** | Embedder: `text-embedding-nomic-embed-text-v1.5`. Chat: `llama-3.1-8b-instruct` (Q4_K_M, 4.58 GiB resident). |
-| **Corpus** | Four fictional contracts in `contracts/` — FjordTech, Skyfall, Polaris, Havblikk. Distinct on currency, payment terms, error-code namespaces, SLAs, jurisdictions. Generated via `make sample`. Committed via `!contracts/contract_*.pdf` exception in `.gitignore`. |
+| **Corpus** | Four fictional contracts in `contracts/` — FjordTech, Skyfall, Polaris, Havblikk. Distinct on currency, payment terms, error-code namespaces, SLAs, jurisdictions. Generated via `just sample`. Committed via `!contracts/contract_*.pdf` exception in `.gitignore`. |
 | **Chroma store** | Persisted at `./local_poc_db` with `.doc_fingerprint` sidecar. Auto-rebuilds when the corpus fingerprint (name + size + mtime) changes. |
 | **Prompt** | Strict (no outside knowledge, exact refusal string) but permits cross-source synthesis. Includes a baked-in `Document inventory:` block listing every file in the corpus. |
 | **TOP_K** | 6 per retriever. Bumped from 4 in Iteration 13 for broader queries. |
-| **Tests / eval** | `make eval`: document-level precision@k on 20 labelled questions plus 4 refusals (`evals/`). BM25 baseline mean P@6 = 0.500. Vector and hybrid baselines need LM Studio. |
+| **Tests / eval** | `just eval`: document-level precision@k on 20 labelled questions plus 4 refusals (`evals/`). BM25 baseline mean P@6 = 0.500. Vector and hybrid baselines need LM Studio. |
 
 ## What just worked, what just failed
 
@@ -36,7 +36,7 @@ Last test session (Iteration 14 in `BUILD-JOURNAL.md`):
 
 **Root cause.** Customer names appear once on page 0 (the title chunk: "Master Services Agreement — Polaris Energi ASA"). Subsequent chunks ("Undisputed invoices not paid by the due date shall accrue interest at the rate of 11.00% per annum…") never repeat the name. Both retrievers see those late-page chunks as semantically/lexically unrelated to "Polaris", so they aren't retrieved when the query mentions the customer.
 
-**Reproducible.** Run `make run`, ask `What is the late-payment interest rate for Polaris?`. The 11.00% chunk will not be in the retrieved set despite being in the corpus.
+**Reproducible.** Run `just run`, ask `What is the late-payment interest rate for Polaris?`. The 11.00% chunk will not be in the retrieved set despite being in the corpus.
 
 **Recommended fix.** Inject document-level context into every chunk during ingestion. Two viable patterns:
 
@@ -46,7 +46,7 @@ Last test session (Iteration 14 in `BUILD-JOURNAL.md`):
 
 **Recommendation: do (1).** It fixes retrieval AND attribution with a single change. ~20 lines in `load_and_chunk()`. (2) is a partial fix.
 
-**Caveat.** Run `make eval` for each `MODE` before and after (1). The single-document questions name the customer, so a working fix raises their precision.
+**Caveat.** Run `just eval` for each `MODE` before and after (1). The single-document questions name the customer, so a working fix raises their precision.
 
 ## Pointers
 
@@ -58,8 +58,8 @@ Last test session (Iteration 14 in `BUILD-JOURNAL.md`):
 
 ## How to verify the handover before starting work
 
-1. `make lm-setup` → both models reload cleanly, server up, `/v1/models` reports both.
-2. `make run` → corpus loads, REPL appears, ask `which customers do we have` → expect all 4 named.
+1. `just lm-setup` → both models reload cleanly, server up, `/v1/models` reports both.
+2. `just run` → corpus loads, REPL appears, ask `which customers do we have` → expect all 4 named.
 3. Ask `What is the late-payment interest rate for Polaris?` → **expect failure** (refusal). If this now works, someone fixed the open issue and this handover is stale — update it.
 4. Ask `What is the capital of Madagascar?` → exact refusal string.
 

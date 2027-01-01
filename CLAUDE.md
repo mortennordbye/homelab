@@ -126,7 +126,7 @@ into the site before each build: the page title comes from the `# ` heading (no 
 matter, GitHub renders it as a table), `README.md` becomes the folder page, and links to
 code outside `docs/` go to GitHub. `docs/backlog/` is excluded from the site. The sidebar
 groups areas by layer in `docs-site/astro.config.mjs`: a new page in an existing folder
-shows up on its own, a new folder needs an entry there. Preview with `make docs`.
+shows up on its own, a new folder needs an entry there. Preview with `just docs`.
 
 ```
 docs/
@@ -157,7 +157,7 @@ docs/
   Kubernetes resource icons for k8s objects, Iconify for the rest. Keep the rendered width at
   1000px or less (the `width` on the outer `<svg>`): the docs column is 688px and anything
   wider shrinks past readable. No ASCII box-drawing flows; directory trees stay as text.
-  `make diagram` renders locally and `render-assets.yaml` re-renders on `main`.
+  `just diagram` renders locally and `render-assets.yaml` re-renders on `main`.
 - No torrent tracker or subtitle provider names anywhere in the repo. They live only in the
   apps' own config.
 
@@ -233,8 +233,8 @@ tests; everything else is validated by rendering or planning.
 | Changed | Run |
 |---|---|
 | `k8s/**` | `kubectl diff -f <path>` against the cluster, or `kustomize build <dir>`. Confirm the ArgoCD `Application` still points at the right path. |
-| `portfolio/**` | `docker build -t portfolio:dev portfolio/`, run it on a local port and load the affected routes plus one unrelated route. Say so when a UI change is not browser-verified. Also `make -C portfolio smoke`. |
+| `portfolio/**` | `docker build -t portfolio:dev portfolio/`, run it on a local port and load the affected routes plus one unrelated route. Say so when a UI change is not browser-verified. Also `just portfolio smoke`. |
 | `terraform/**` | `terraform fmt -check`, `terraform validate`, `terraform -chdir=terraform/proxmox/hyper-cluster/k8s plan` or `-chdir=terraform/azure/state`. Never `apply`. |
 | `.github/workflows/**` | `actionlint` if available, otherwise read the workflow end to end. |
-| `docs-site/**` | `make docs` and load the affected pages plus one unrelated page. The docs workflow builds and checks links on the PR. |
+| `docs-site/**` | `just docs` and load the affected pages plus one unrelated page. The docs workflow builds and checks links on the PR. |
 | `README.md`, `docs/**`, this file | Nothing locally. The docs workflow builds and checks links on the PR. |

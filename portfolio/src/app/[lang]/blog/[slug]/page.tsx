@@ -257,7 +257,7 @@ export default async function PostPage({ params }: Params) {
             )}
             {headings.length > 0 && <PostTocFolded headings={headings} lang={lang} />}
             <div className="post-cover">
-              {/* `make covers` writes the WebP; the PNG stays the share image. */}
+              {/* `just covers` writes the WebP; the PNG stays the share image. */}
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={p.cover.replace(/\.png$/, ".webp")} alt="" width={1200} height={630} decoding="async" />
             </div>

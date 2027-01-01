@@ -51,9 +51,9 @@ for days (Gidney, 2025). The largest chips today have a few hundred to about a t
 
 ```bash
 cd quantum/shor
-make sim                        # noiseless simulator, no account needed
-make backends                   # chips the token can see
-make hardware BACKEND=ScQ-P5    # submit both circuits, poll until they complete
+just sim                        # noiseless simulator, no account needed
+just backends                   # chips the token can see
+just hardware ScQ-P5            # submit both circuits, poll until they complete
 ```
 
 Results are written to `quantum/shor/results/` as JSON. The JSON holds the decoded counts,
@@ -64,25 +64,25 @@ the circuit as the chip transpiled it.
 
 The hardware is [Quafu](https://quafu.baqis.ac.cn), the quantum cloud of the Beijing Academy
 of Quantum Information Sciences. Sign-up needs an email and a phone number. A Norwegian
-number works. The API token is the Secrets Manager item `laptop-quafu-api-token`. The Makefile passes
+number works. The API token is the Secrets Manager item `laptop-quafu-api-token`. The `justfile` passes
 it to the container as `QUAFU_TOKEN`.
 
 A free account can submit only to ScQ-P5 (5 qubits) and the ScQ-Sim10 simulator. It gets
-1000 tasks a month. `make backends` lists every chip Quafu has, including the 100+ qubit
+1000 tasks a month. `just backends` lists every chip Quafu has, including the 100+ qubit
 ones. A submit to one of those fails with "you do not have permission to use this chip"
 and does not spend a task.
 
 A chip listed as Online may not be running jobs. Compare the queue length from
-`make backends` a few hours apart before you wait on it.
+`just backends` a few hours apart before you wait on it.
 
-`make hardware` writes the task ids to `results/pending-<backend>.json` before it polls.
+`just hardware` writes the task ids to `results/pending-<backend>.json` before it polls.
 A rerun picks up those tasks instead of submitting new ones.
 
 ## Traps
 
 - pyquafu publishes Linux wheels for x86_64 only, so the container runs as `linux/amd64`.
   An arm64 Mac emulates it.
-- Under that emulation the bundled C++ simulator (`quafu.simulate`) hangs. `make sim` uses
+- Under that emulation the bundled C++ simulator (`quafu.simulate`) hangs. `just sim` uses
   the pure-Python `py_simulate` instead, which handles 5 qubits instantly.
 - Quafu bitstrings put classical bit 0 first. The script reverses them so the counting
   register reads as a little-endian number. With the wrong order, N=15 peaks at 0 to 3

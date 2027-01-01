@@ -33,5 +33,5 @@ COPY web ./web
 ENV LM_STUDIO_BASE_URL=http://host.docker.internal:1234/v1 \
     LM_STUDIO_API_KEY=lm-studio
 
-# Default entrypoint is the CLI. `make web` overrides CMD to launch uvicorn.
+# Default entrypoint is the CLI. `just web` overrides CMD to launch uvicorn.
 CMD ["python", "main.py"]
