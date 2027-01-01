@@ -55,10 +55,13 @@ export const experience: typeof En.experience = [
     period: "okt 2026 – nå",
     current: true,
     description: [
-      "Jeg jobber med plattform, arkitektur og drift av skyinfrastruktur og Kubernetes for Nimtechs kunder.",
+      "Jeg jobber som konsulent i Nimtech, og er senior plattformingeniør hos kundene til selskapet. Arbeidet kombinerer arkitektur, praktisk plattformutvikling og SRE.",
+      "Oppdraget nå er hos et stort norsk konsern med virksomhet i flere sektorer, som har sin egen utviklerplattform på Kubernetes i Azure. Jeg har arkitekturansvar for standard varsling og dokumentasjon, og bygger begge deler inn i vending og selvbetjening i plattformen, slik at produktteamene får dem når de bestiller et miljø.",
+      "Jeg har bygget AI-støtte inn i dokumentasjonsløsningen, med en plugin for Claude Code laget for hele organisasjonen og dokumentasjon som AI-verktøy kan lese gjennom MCP.",
+      "Jeg rapporterer til CIO og CTO hos kunden, og avklarer retningen med dem annenhver uke.",
     ],
     timeline: {
-      note: "Platform engineering for Nimtechs kunder.",
+      note: "Konsulent. Platform engineering, arkitektur og SRE.",
     },
   },
   {

@@ -40,10 +40,13 @@ const experienceRaw: Experience[] = [
     period: "Oct 2026 — Present",
     current: true,
     description: [
-      "Platform work, architecture and operations of cloud infrastructure and Kubernetes for Nimtech's customers.",
+      "Consultant at Nimtech, working as a senior platform engineer for the company's customers. The work combines architecture, hands-on platform engineering and SRE.",
+      "Current assignment is with a large Norwegian enterprise with business in several sectors, which runs its own developer platform on Kubernetes in Azure. Has architecture responsibility for default alerting and documentation, and builds both into the platform's vending and self-service, so that product teams get them when they order an environment.",
+      "Built AI support into the documentation platform, with a Claude Code plugin made for the whole organisation and documentation that AI tools can read through MCP.",
+      "Reports to the customer's CIO and CTO, and agrees direction with them every second week.",
     ],
     timeline: {
-      note: "Platform engineering for Nimtech's customers.",
+      note: "Consultant. Platform engineering, architecture and SRE.",
     },
   },
   {
