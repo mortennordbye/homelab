@@ -19,6 +19,7 @@ npm-debug.log*
 *.pem
 
 # CV workspace — local-only drafts shared via the CV.md interview flow.
+/cv/
 CV-RAW.md
 CV-POLISHED.md
 CV.md

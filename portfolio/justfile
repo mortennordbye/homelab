@@ -44,6 +44,10 @@ lint:
 typecheck:
     docker run --rm -v "$PWD":/app -w /app node:24-alpine sh -c "npm ci --no-audit --no-fund && npm run typecheck"
 
+# Compare jobs, dates, technology and hidden names with the OpenSelf profile (laptop only)
+check-facts *args:
+    python3 scripts/check-facts.py {{args}}
+
 # Re-encode public/images/ in place (names, formats and sizes unchanged)
 images:
     docker run --rm -v "$PWD":/app -w /app node:24-alpine sh -c "npm ci --no-audit --no-fund && node scripts/optimize-images.mts"

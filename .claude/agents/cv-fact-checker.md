@@ -32,7 +32,7 @@ WHAT TO FLAG:
 
 5. **SCALE NUMBERS**: any number in the polished version that doesn't trace to the raw notes, or is rounded in a misleading direction.
 
-6. **CUSTOMER NAME LEAK**: the polished version is anonymised by convention. Flag any deanonymised customer name (Rikstoto, Norwegian Air Shuttle, Diffia, Dossier, Aidn, Deepinsight, Dips, Utdanningsdirektoratet, Ruter). These belong only in CV-RAW.md.
+6. **CUSTOMER NAME LEAK**: the polished version is anonymised by convention. Flag any deanonymised customer name. The real names are in CV-RAW.md and belong only there.
 
 WHAT NOT TO FLAG:
 - Style, voice, weak verbs (reviewer's job).
