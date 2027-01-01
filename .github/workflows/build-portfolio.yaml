@@ -224,8 +224,11 @@ jobs:
       - name: Load the image
         run: docker load --input /tmp/portfolio.tar
 
+      - uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4
+
       - name: Smoke tests
         working-directory: portfolio
         env:
+          IMAGE: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ needs.image.outputs.tag }}
           PLAYWRIGHT_ARGS: ${{ matrix.args }}
-        run: make smoke-run IMAGE=${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ needs.image.outputs.tag }}
+        run: just smoke-run

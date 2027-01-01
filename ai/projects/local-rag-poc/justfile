@@ -1,0 +1,103 @@
+# Everything runs in Docker except LM Studio, which the container reaches on the host
+# through host.docker.internal.
+
+# Lets `just rag <recipe>` and the root recipes work from this folder too.
+set fallback
+
+IMAGE := "local-rag-poc:dev"
+WEB_PORT := env("WEB_PORT", "8000")
+
+# Show all commands
+default:
+    @just --list
+
+# Download and load the two LM Studio models and start the server. Safe to run again
+lm-setup:
+    bash setup-lmstudio.sh
+
+# Show what LM Studio serves now
+lm-status:
+    @echo "--- loaded models ---"
+    @lms ps || true
+    @echo "--- server status ---"
+    @lms server status || true
+    @echo "--- /v1/models ---"
+    @curl -fsS http://localhost:1234/v1/models || echo "(server unreachable)"
+
+# Stop the LM Studio server. The downloaded models stay on disk
+lm-stop:
+    -lms server stop
+
+# Generate the fictional contract fixtures, one PDF for each VARIANT in the script
+sample:
+    docker run --rm \
+        -v "$PWD":/work -w /work \
+        python:3.12-slim \
+        sh -c "pip install --quiet --no-cache-dir reportlab && python scripts/generate-samples.py"
+
+# Build the image
+build:
+    docker build -t {{IMAGE}} .
+
+# Ask questions in a REPL. Env: QUESTION (one-shot), DOC_DIR, MODE=vector|bm25|hybrid
+run: build
+    docker run --rm -it \
+        --add-host=host.docker.internal:host-gateway \
+        -e QUESTION \
+        -e DOC_DIR \
+        -e MODE \
+        -v "$PWD":/app \
+        {{IMAGE}}
+
+# Score retrieval on evals/qa.json, then check the refusals. Env: MODE, SKIP_LLM=1
+eval: build
+    docker run --rm \
+        --add-host=host.docker.internal:host-gateway \
+        -e MODE \
+        -e SKIP_LLM \
+        -v "$PWD":/app \
+        {{IMAGE}} \
+        python -m evals.run
+
+# Open a shell in the container
+shell: build
+    docker run --rm -it \
+        --add-host=host.docker.internal:host-gateway \
+        -v "$PWD":/app \
+        --entrypoint /bin/bash \
+        {{IMAGE}}
+
+# Start LM Studio with its models, then the web UI
+up: lm-setup web
+
+# Start the web UI that compares the three retrievers, on http://localhost:8000 (WEB_PORT)
+web: build
+    @echo ""
+    @echo "  ▸ local-rag-poc web UI →  http://localhost:{{WEB_PORT}}"
+    @echo "    (cold start: chunking + index build — first request after 'ready' is fast)"
+    @echo ""
+    docker run --rm -it \
+        --add-host=host.docker.internal:host-gateway \
+        -e DOC_DIR \
+        -v "$PWD":/app \
+        -p {{WEB_PORT}}:8000 \
+        {{IMAGE}} \
+        uvicorn web.app:app --host 0.0.0.0 --port 8000
+
+# Open a shell in the web UI container, to run uvicorn with other flags
+web-shell: build
+    docker run --rm -it \
+        --add-host=host.docker.internal:host-gateway \
+        -v "$PWD":/app \
+        -p {{WEB_PORT}}:8000 \
+        --entrypoint /bin/bash \
+        {{IMAGE}}
+
+# Remove the vector database, the Python cache and the image
+clean:
+    rm -rf local_poc_db __pycache__
+    docker image rm -f {{IMAGE}} || true
+
+# Delete the fixture PDFs. `just sample` generates them again
+clean-samples:
+    rm -f contracts/contract_*.pdf

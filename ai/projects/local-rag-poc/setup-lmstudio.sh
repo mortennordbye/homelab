@@ -13,7 +13,7 @@
 # Run:
 #     bash setup-lmstudio.sh
 #     # or:
-#     make lm-setup
+#     just lm-setup
 
 set -euo pipefail
 
@@ -38,7 +38,7 @@ EMBED_ID="text-embedding-nomic-embed-text-v1.5"
 # Default chat model: Llama 3.1 8B Instruct (Q4_K_M, ~4.9 GB GGUF).
 # Solid general-purpose baseline that pairs cleanly with the strict
 # "answer only from context" prompt. To swap, change all three fields below
-# and re-run `make lm-setup` — the new model will load alongside (or replace)
+# and re-run `just lm-setup` — the new model will load alongside (or replace)
 # the currently loaded one, depending on LM Studio's RAM budget.
 #
 # Other models already on this machine you can swap in (per `lms ls`):
@@ -254,7 +254,7 @@ verify() {
     fi
   done
 
-  log "LM Studio is configured and ready for: make run"
+  log "LM Studio is configured and ready for: just run"
 }
 
 # ---------------------------------------------------------------------------

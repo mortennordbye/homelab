@@ -1,5 +1,5 @@
 // Bakes src/components/place/light/light.bin from the running dev server.
-// `make room-light`. playwright-cli takes one bare expression, so no final semicolon.
+// `just room-light`. playwright-cli takes one bare expression, so no final semicolon.
 // Runs as a playwright-cli script: it needs the laptop's GPU.
 async (page) => {
   await page.goto("http://localhost:3000/place/");

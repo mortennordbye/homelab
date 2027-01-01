@@ -15,7 +15,7 @@ All amounts, codes, companies, and addresses are invented. The fixture
 exists to exercise retrieval and prompt behaviour, not to model real legal
 documents.
 
-Run via:  make sample
+Run via:  just sample
 """
 
 from __future__ import annotations

@@ -1,0 +1,26 @@
+# Lets `just shor <recipe>` and the root recipes work from this folder too.
+set fallback
+
+IMAGE := "quafu-shor"
+RUN := 'docker run --rm --platform linux/amd64 -v "$PWD:/work"'
+TOKEN := 'QUAFU_TOKEN="$(BWS_ACCESS_TOKEN=$(bws-token) bws secret get 48a4423f-ad2b-4f13-8cbc-b4fb00b8ca1f --output json | jq -r .value)"'
+
+# Show all commands
+default:
+    @just --list
+
+# Build the image
+image:
+    @docker build -q --platform linux/amd64 -t {{IMAGE}} . >/dev/null
+
+# Noiseless simulator, writes results/n*-simulator.json
+sim: image
+    @{{RUN}} {{IMAGE}} sim
+
+# List the Quafu chips this token can use
+backends: image
+    @{{TOKEN}} {{RUN}} -e QUAFU_TOKEN {{IMAGE}} backends
+
+# Run on a real chip: just hardware <backend>
+hardware backend: image
+    @{{TOKEN}} {{RUN}} -e QUAFU_TOKEN {{IMAGE}} hardware {{backend}}

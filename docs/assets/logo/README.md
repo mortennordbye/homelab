@@ -7,7 +7,7 @@ The mark at the top of the README: the tree of the garden, one ripe fruit hangin
 | Source of truth | `source.jpg` (1024x1024, the full orchard frame) |
 | Shipped artifact | `logo.png`, cropped and masked from that photo |
 | Canvas | 512x512, transparent outside the circle |
-| Render | `make logo` locally, or push the source and let [`render-assets.yaml`](../../../.github/workflows/render-assets.yaml) do it |
+| Render | `just logo` locally, or push the source and let [`render-assets.yaml`](../../../.github/workflows/render-assets.yaml) do it |
 
 The workflow renders again on any change to `source.jpg` and commits the PNG back to `main`.
 It does this in the same run that renders the D2 diagrams. Never hand edit the PNG. It is

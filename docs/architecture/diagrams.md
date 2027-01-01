@@ -109,7 +109,7 @@ committed SVG for that diagram and writes a warning. The next push renders it ag
 
 1. Edit the `.d2` file. To add a part, copy a sibling card in the same group and change the
    label and the icon.
-2. Render locally with `make diagram`. The target runs D2 in Docker, so you install nothing.
+2. Render locally with `just diagram`. The recipe runs D2 in Docker, so you install nothing.
 3. Open the SVG or PNG and check the layout.
 4. Open a pull request with the `.d2` change. The rendered images on `main` come from the
    workflow.
@@ -146,7 +146,7 @@ result.
    Also give it one existing `.d2` file as an example of the style.
 2. Ask it for a list first: the parts that run but are not in the diagram, and the parts in
    the diagram that no longer run. Read the list before the agent edits.
-3. Let the agent edit the `.d2` file and render it with `make diagram`.
+3. Let the agent edit the `.d2` file and render it with `just diagram`.
 4. Open the image and check it. An agent reads the code, not the live system. A part that is
    in the repo but switched off can still show on the diagram.
 
@@ -166,7 +166,7 @@ repo only.
 You need three things:
 
 1. One or more `.d2` files.
-2. The `diagram` target in the [`Makefile`](../../Makefile) for local renders.
+2. The `diagram` recipe in the [`justfile`](../../justfile) for local renders.
 3. A copy of [`render-assets.yaml`](../../.github/workflows/render-assets.yaml) without the
    logo step. Change the paths and the `github.repository_owner` check.
 

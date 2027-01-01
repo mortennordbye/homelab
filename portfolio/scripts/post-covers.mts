@@ -1,7 +1,7 @@
 /**
  * Write featured.webp beside each post's featured.png. The page shows the WebP;
  * the PNG stays as the share image, which not every network reads as WebP.
- * Run with `make covers` after adding or changing a cover.
+ * Run with `just covers` after adding or changing a cover.
  */
 import fs from "node:fs/promises";
 import path from "node:path";

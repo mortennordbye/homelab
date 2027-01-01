@@ -1,7 +1,7 @@
 /**
  * Generate Awesome-CV LaTeX source files from the website's TS content.
  *
- * Usage: `npx tsx scripts/build-cv.ts` (or `make cv:gen`).
+ * Usage: `npx tsx scripts/build-cv.ts`, as the Dockerfile does.
  *
  * Emits, into `latex/`:
  *   - One entry-point .tex per variant defined by enumerateVariants():
@@ -138,7 +138,7 @@ function main() {
   // Frontend manifest — toggle state → /public PDF URL.
   writeManifest(variants);
 
-  console.log(`\n✓ done — ${variants.length} entry points + manifest. Run \`make cv-pdf\` next.`);
+  console.log(`\n✓ done — ${variants.length} entry points + manifest.`);
 }
 
 try {

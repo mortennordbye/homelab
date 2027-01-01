@@ -1,6 +1,6 @@
 """Score retrieval precision@k on evals/qa.json, and check refusals.
 
-Run with `make eval` (MODE=vector|bm25|hybrid, default hybrid).
+Run with `just eval` (MODE=vector|bm25|hybrid, default hybrid).
 SKIP_LLM=1 skips the refusal check, which needs the chat model.
 """
 

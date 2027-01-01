@@ -1,7 +1,7 @@
 /**
  * Re-capture the hero posters from the live scenes: globe-poster.webp and
  * globe-poster-mobile.webp from the hero globe, room-flat.webp from /place.
- * Run with `make hero-posters`.
+ * Run with `just hero-posters`.
  */
 import path from "node:path";
 import { chromium, type Page } from "@playwright/test";

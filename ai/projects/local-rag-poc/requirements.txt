@@ -25,7 +25,7 @@ rank_bm25==0.2.2
 # Tokenizer used by langchain-openai's embedding context checks
 tiktoken==0.14.0
 
-# Web UI — FastAPI + Jinja templates served by uvicorn. Started by `make web`,
+# Web UI — FastAPI + Jinja templates served by uvicorn. Started by `just web`,
 # not pulled in by the CLI path. python-multipart is required for form posts.
 fastapi==0.169.1
 uvicorn[standard]==0.58.0
