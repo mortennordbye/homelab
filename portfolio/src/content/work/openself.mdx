@@ -1,0 +1,45 @@
+---
+title: "OpenSelf, a Career Record You Own"
+slug: "openself"
+kind: "homelab"
+client: "Personal project, open source"
+role: "Designer and maintainer"
+period: "2026"
+summary: "An open file format for a person's career record. The record is plain files with full history, people and AI can both read it, and it is stored on GitHub only in encrypted form."
+stack:
+  - "Python"
+  - "Markdown"
+  - "JSON Schema"
+  - "age"
+  - "Git"
+  - "GitHub Actions"
+outcomes:
+  - "A written specification with JSON Schemas, and a reference library in Python that uses only the standard library."
+  - "A local web app to edit the record, read its history, and see it as it was on any date."
+  - "The whole record and its history are encrypted into one file, so the repository that stores it can be public."
+  - "A guard in the git hooks and on GitHub refuses a commit that holds anything unencrypted."
+  - "OpenVita, a CV builder on top of the format, uses the record as its only source of facts."
+cover: "/images/work/openself/front.webp"
+featured: false
+order: 10.5
+---
+
+## The brief
+
+A career ends up in many places. There is an old CV, a LinkedIn profile, an employer's CV tool and a website, and after a few years they no longer agree. None of them says which version is right, or where a claim came from.
+
+I wanted one record that I own, with every other text written from it. It had to be easy to edit by hand, safe to store, and clear enough that an AI assistant could help without making things up.
+
+## What I did
+
+I designed the format first. A profile is a folder of small Markdown files, one for each job and each assignment, with the facts in a strict header and the story in the person's own words. Every entry has a permanent id, so a CV can point each claim back to its source. What is not known stays empty, and a conflict between two sources is marked until the owner settles it.
+
+The rule that shaped the rest is that only the owner adds facts. An assistant can interview the owner and write down the answers, but it cannot fill a gap with a guess. Every change is a commit that says who made it.
+
+Storage was the second problem, because a career record holds private details and customer names. The readable files never leave the owner's machine. The profile and its full history are packed and encrypted with age, and only that file goes to GitHub. Encrypting needs just the public key, so an assistant can save a new version but can never open an old one. The guard runs before each commit and again on GitHub, and it refuses what it cannot read.
+
+What others may see is decided in one place. The public view leaves out private sections and shows a customer by name only when the owner allows it.
+
+## Why it matters
+
+The same habits that keep a platform healthy work for a career record. There is one source of truth, every change is tracked, and a check stops the mistake before it is published. The format, the library and the web app are [open source on GitHub](https://github.com/mortennordbye/openself), and a template repository lets anyone start their own.

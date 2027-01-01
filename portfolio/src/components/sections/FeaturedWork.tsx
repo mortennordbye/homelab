@@ -30,7 +30,7 @@ const text: Dict<{
       "Selected case studies from client engagements and the homelab. Each one carries the design rationale, the trade-offs, and what shipped.",
     shelfHint: "Pull a volume off the shelf to open it.",
     shelves: { professional: "Client engagements", homelab: "Homelab" },
-    more: (n) => `Show ${n} more projects`,
+    more: (n) => `Show ${n} more ${n === 1 ? "project" : "projects"}`,
     fewer: "Show fewer",
   },
   no: {
@@ -39,7 +39,7 @@ const text: Dict<{
       "Et utvalg fra kundeoppdrag og fra homelaben min. Hvert prosjekt viser hvorfor løsningen ble som den ble, hva som ble valgt bort og hva som ble levert.",
     shelfHint: "Ta et bind ut av hylla for å åpne det.",
     shelves: { professional: "Kundeoppdrag", homelab: "Homelab" },
-    more: (n) => `Vis ${n} prosjekter til`,
+    more: (n) => `Vis ${n} ${n === 1 ? "prosjekt" : "prosjekter"} til`,
     fewer: "Vis færre",
   },
 };
