@@ -10,6 +10,7 @@ resources:
 - nfs-volumes.yaml
 - deployment.yaml
 - cpu-schedule.yaml
+- film-render.yaml
 - service.yaml
 - httproute.yaml
 - middleware-authentik.yaml

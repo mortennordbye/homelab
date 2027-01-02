@@ -45,6 +45,15 @@ other times. The Deployment keeps 6 CPU, so a new pod starts with 6 and gets the
 the next run. The job has its own ServiceAccount that can only read pods and patch
 `pods/resize` in `verksted`. The sessions do not get its token.
 
+## Film render
+
+`truestory-render` ([`film-render.yaml`](../../../k8s/talos/apps/verksted/film-render.yaml)) is a
+CronJob. It runs every 10 minutes and draws the films that the sessions on this pod make. It uses
+the iGPU of `genesis-worker-01`, because the CPU of this pod is too slow. It shares the iGPU with
+Plex and Tdarr ([`gpu-passthrough.md`](../../platform/cluster/gpu-passthrough.md)). The script is
+`/data/truestory/cluster-render.sh` on the data PVC, and its log is `render.log` next to it. Without
+a ready film the run ends at once.
+
 ## Storage
 
 | Mount | Source | Access | Holds |
