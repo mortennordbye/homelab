@@ -148,7 +148,7 @@ schematic. The fleet-wide `install.image` pin reverts it at the next install.
 Workloads reach the iGPU through the Intel GPU device plugin in
 `k8s/talos/infra/intel-gpu-plugin/`, not through a `hostPath` mount. The DaemonSet runs on the GPU
 node. It advertises `gpu.intel.com/i915` and injects `/dev/dri` into each container that requests
-it. It runs with `-shared-dev-num=2`, so Plex and Tdarr can each claim the device.
+it. It runs with `-shared-dev-num=3`, so Plex, Tdarr and the verksted film render can each claim the device.
 
 Talos enforces PodSecurity `baseline` on the whole cluster. That level forbids `hostPath`. Only
 `intel-gpu-plugin` runs `enforce: privileged`, with audit and warn left at baseline. That namespace
