@@ -1,0 +1,62 @@
+# Draws the finished frames of the films that verksted makes, on the iGPU of genesis-worker-01. The script and the
+# films are on the data PVC. A run without a ready film ends at once, and a stopped run continues from its last frame.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: truestory-render
+  namespace: verksted
+spec:
+  schedule: "*/10 * * * *"
+  timeZone: Europe/Oslo
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 300
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 1
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      activeDeadlineSeconds: 21600
+      template:
+        metadata:
+          labels:
+            app: truestory-render
+        spec:
+          restartPolicy: Never
+          enableServiceLinks: false
+          automountServiceAccountToken: false
+          securityContext:
+            runAsNonRoot: true
+            # The NAS maps root to this user and refuses ids that it does not know.
+            runAsUser: 1024
+            runAsGroup: 100
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: render
+              image: ghcr.io/mortennordbye/verksted:0.0.7
+              command: ["/bin/bash", "/data/truestory/cluster-render.sh"]
+              env:
+                - name: TZ
+                  value: Europe/Oslo
+              securityContext:
+                allowPrivilegeEscalation: false
+                capabilities:
+                  drop:
+                    - ALL
+              resources:
+                # A low CPU request: Plex and Tdarr on this node come first.
+                requests:
+                  cpu: 100m
+                  memory: 1Gi
+                  gpu.intel.com/i915: "1"
+                limits:
+                  cpu: "4"
+                  memory: 7Gi
+                  gpu.intel.com/i915: "1"
+              volumeMounts:
+                - name: data
+                  mountPath: /data
+          volumes:
+            - name: data
+              persistentVolumeClaim:
+                claimName: verksted-data
