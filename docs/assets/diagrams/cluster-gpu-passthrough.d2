@@ -31,7 +31,7 @@ hyper1: hyper1 {
   igpu -> vm: VFIO passthrough
 }
 
-plugin: "intel-gpu-plugin DaemonSet\nadvertises gpu.intel.com/i915\n-shared-dev-num=2" {class: card; icon: ${k8s}/ds.svg}
+plugin: "intel-gpu-plugin DaemonSet\nadvertises gpu.intel.com/i915\n-shared-dev-num=3" {class: card; icon: ${k8s}/ds.svg}
 plex: "Plex\nplex-media-stack" {class: card; icon: ${di}/plex.svg}
 tdarr: "Tdarr\narr-stack" {class: card; icon: ${di}/tdarr.svg}
 
