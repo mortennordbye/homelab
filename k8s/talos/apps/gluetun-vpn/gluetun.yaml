@@ -42,7 +42,7 @@ spec:
       initContainers:
         # The built-in server list goes stale when PIA moves servers, and then no handshake completes.
         - name: gluetun-servers-update
-          image: qmcgaw/gluetun:v3.41.3
+          image: qmcgaw/gluetun:v3.41.4
           args:
             - update
             - -enduser
@@ -64,7 +64,7 @@ spec:
               mountPath: /gluetun
         # Gluetun VPN - runs as sidecar with restartPolicy: Always (K8s 1.29+)
         - name: gluetun
-          image: qmcgaw/gluetun:v3.41.3
+          image: qmcgaw/gluetun:v3.41.4
           restartPolicy: Always
           securityContext:
             allowPrivilegeEscalation: false
